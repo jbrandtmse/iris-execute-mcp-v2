@@ -43,7 +43,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach } from
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseXml, validateCobertura } from "../../../../scripts/lib/cobertura-dtd.mjs";
 import { loadAllPrompts } from "../../../../scripts/lib/prompt-catalog.mjs";
 import {
@@ -782,13 +782,17 @@ describe("Story 40.4 QA: the corrected annotations and the stated defaults throu
 
   it("B1: tools/list declares iris_execute_tests with the hints of a write under full, core and developer, and the coverage pair only where the presets show it", async (testCtx) => {
     if (skipReason) return skipTest(GATE_TAG, skipReason, testCtx);
-    for (const [preset, count, pair] of [["full", 33, true], ["core", 15, false], ["developer", 33, true]] as const) {
+    // `full` and `developer` advertise every dev package tool plus the framework's `iris_server_profiles`, so their size follows the built
+    // package roster and a later story adding a dev tool moves nothing here; `core` is the fixed 15 the presets pin (14 package tools plus the framework tool).
+    const roster = (await import(pathToFileURL(path.join(REPO_ROOT, "packages", "iris-dev-mcp", "dist", "tools", "index.js")).href)) as { tools: unknown[] };
+    const advertisedWhole = roster.tools.length + 1;
+    for (const [preset, count, pair] of [["full", advertisedWhole, true], ["core", 15, false], ["developer", advertisedWhole, true]] as const) {
       const session = await openWireSession(wireOptions("iris-dev-mcp"), { IRIS_TOOLS_PRESET: preset });
       try {
         const tools = await session.listTools();
         const byName = new Map(tools.map((tool): [string, WireTool] => [tool.name, tool]));
         expect(byName.get("iris_execute_tests")?.annotations, `${preset}: the hints of a write, not read-only and not idempotent`).toEqual(HINTS_OF_A_WRITE);
-        expect(tools.length, `${preset}: no tool or preset row was added`).toBe(count);
+        expect(tools.length, `${preset}: the advertised count is the whole package roster plus the framework tool (core: the pinned 15)`).toBe(count);
         expect(byName.get("iris_test_coverage")?.annotations, `${preset}: the coverage tool`).toEqual(pair ? HINTS_OF_A_STOPPING_TOOL : undefined);
         expect(byName.get("iris_test_status")?.annotations, `${preset}: its companion`).toEqual(pair ? HINTS_OF_A_STOPPING_TOOL : undefined);
         for (const tool of tools) {
