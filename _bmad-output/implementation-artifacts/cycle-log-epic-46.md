@@ -33,3 +33,8 @@
 2026-11-30T07:21:29Z	Story 46.1	committed	sha=091d7ba1 submodules= ci=pending run=46373060915 amendments=epics.md:AC46.1.3,AC46.1.4,AC46.1.6;prd.md:FR167+counts;spine:AD-4,AD-12,AD-26,AD-35,conv_frozen_goldens
 2026-11-30T07:21:29Z	Story 46.1	story_cycle	plan_to_commit_min=n/a(plan_halt+owner_decision) implement_passes=1 reviews=1 rework=0 first_ci=pending models=plan:claude-opus-5-5,implement:claude-sonnet-5-5,qa:claude-sonnet-5-5,cr:claude-opus-5-5
 2026-11-30T07:21:29Z	Story 46.2	stage_spawned	stage=plan spawn_at=2026-11-30T07:21:29Z model=claude-opus-5-5 agent_name=46-2-objcode-plan-1 cycle_iteration=1 ledger_inbox=none
+2026-11-30T07:40:46Z	Story 46.2	plan_clarification_requested	blocking=intent_gap(Node_zstdDecompressSync_Experimental) answer=yes(lead;Stack_row;owner_may_overrule) spec_status=blocked->gate_after_46.1_rework epics_amended=AC46.2.2,AC46.2.3 spine=Stack_row+AD-4_parent_objcode
+2026-11-30T07:40:46Z	Story 46.1	ci_resolved	story=46.1 run=46373060915 result=failure resolved_at=next_plan(gates_failed;throwaway_job_still_running_no_failed_step)
+2026-11-30T07:40:46Z	Story 46.1	ci_red_classified	run=46373060915 class=story test=docdb-register.test.ts>Story_44.1_AD-33_UrlMap_pin(data_pkg_not_in_46.1_Verification)
+2026-11-30T07:40:46Z	Story 46.1	rework_opened	cycle_iteration=2 iteration=1 trigger=ci items=CI:data_UrlMap_pin scope_baseline=pending
+2026-11-30T07:40:46Z	Story 46.1	stage_spawned	stage=implement spawn_at=2026-11-30T07:40:46Z model=claude-sonnet-5-5 agent_name=46-1-hex-dump-implement-2 cycle_iteration=2 rework=1

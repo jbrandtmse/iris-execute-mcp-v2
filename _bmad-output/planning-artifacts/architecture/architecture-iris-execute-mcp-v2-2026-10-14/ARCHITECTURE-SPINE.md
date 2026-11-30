@@ -126,7 +126,8 @@ Solid arrows are the only permitted runtime dependencies. Dotted arrows start pr
   - **Parent keys** *(lands in Story 38.4)*. A new key that re-exposes an existing key's capability declares that key as its `parent`:
     - `iris_doc_edit:apply` has the parent `iris_doc_put`;
     - `iris_sql_query` has the parent `iris_sql_execute`;
-    - `iris_global_hexdump` has the parent `iris_global_get` (Story 46.1): an operator who turns off `iris_global_get` also turns off the hex dump of the same node values, unless the hex dump's own key is set.
+    - `iris_global_hexdump` has the parent `iris_global_get` (Story 46.1): an operator who turns off `iris_global_get` also turns off the hex dump of the same node values, unless the hex dump's own key is set;
+    - `iris_routine_objcode` has the parent `iris_global_get` (Story 46.2): it re-exposes `^rOBJ` values that `iris_global_get` can already read. It stays on under `block` (owner decision 3, 2026-11-29: it reads code, not data).
 
     The precedence rule is in AD-6.
   - **Frozen-baseline tools.** An `action` enum is never added to a frozen-baseline tool, because that renames its key. A new operation goes on a companion tool instead.
@@ -810,6 +811,7 @@ Versions are the tested lockfile versions as of 2026-10-14. The code owns them a
 | IRIS CI images | `intersystems/iris-community:2026.2` and `:2026.1` (the bootstrap guard, `USER`; Community license keys expire, so the oldest leg uses the oldest tag whose key is still valid for months ahead: 2024.3 to 2025.2 had expired by 2026-10-22; 2025.3 passed the guard in CI run 39749804619 on 2026-10-22, but its key expires 2026-11-13, so Story 42.4 moved the leg to 2026.1, valid to 2027-03-27; every CI image is moved forward before its key expires, DW-686, wave-8 decisions #65 and #66), and `intersystems/irishealth-community:2026.2` (the armed rosters, integration suites, process gates and launcher live files, `HSCUSTOM`), each pinned by its manifest-list digest (Story 42.3, wave-8 decisions #56 and #60). The README states the tested range 2026.1 to 2026.2 (Story 42.9) |
 | TypeScript | 5.9.3 |
 | @modelcontextprotocol/sdk (v1) | Removed in Story 43.1; 1.29.0 is only the provenance of the frozen goldens |
+| Zstandard decompression (`iris_routine_objcode`, Story 46.2) | Node's built-in `node:zlib` `zstdDecompressSync`, marked "Stability: 1 - Experimental" on every supported Node line (22.17.0 to 26.x; present without a flag or warning, byte-exact on `^rOBJ` frames in the 46.2 probes). Project Lead decision 2026-11-29 (46.2 plan halt): no third-party decoder dependency. IRIS's `$System.Util.Decompress` refuses a bare frame, and raising the floor makes nothing stable. Safeguards: every output length is checked against the header and bounded by `maxOutputLength` (AD-35), CI runs 22.x, 24.x and 26.x, and a failed or changed decompression fails open to raw bytes with the reason. Revisit if a Node release changes or removes the API |
 | @modelcontextprotocol/server (runtime, `@iris-mcp/shared` only) and client (tests: shared, dev, `iris-mcp-all`) | 2.4.0, pinned exactly (Story 42.6: bundles fast-uri 3.1.8, closing DW-637; the wire is byte-identical to 2.3.1 on every frozen golden). 2.3.1 was pinned in Story 43.1. `core` is not a direct dependency |
 | MCP specification | 2025-11-25 and 2026-07-28, both served over stdio by one process (Story 43.2), with form elicitation for the confirmation gates on both (Story 43.3) |
 | zod | 4.3.6 |
