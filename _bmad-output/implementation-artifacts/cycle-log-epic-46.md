@@ -38,3 +38,7 @@
 2026-11-30T07:40:46Z	Story 46.1	ci_red_classified	run=46373060915 class=story test=docdb-register.test.ts>Story_44.1_AD-33_UrlMap_pin(data_pkg_not_in_46.1_Verification)
 2026-11-30T07:40:46Z	Story 46.1	rework_opened	cycle_iteration=2 iteration=1 trigger=ci items=CI:data_UrlMap_pin scope_baseline=pending
 2026-11-30T07:40:46Z	Story 46.1	stage_spawned	stage=implement spawn_at=2026-11-30T07:40:46Z model=claude-sonnet-5-5 agent_name=46-1-hex-dump-implement-2 cycle_iteration=2 rework=1
+2026-11-30T07:57:41Z	Story 46.1	dev_complete	model=claude-sonnet-5-5 build_sha=d97d4748 baseline_revision=0ee6de25 review_loop_iteration=1 followup_review_recommended=false deferred=0 cycle_iteration=2 rework=1 fix=data_UrlMap_pin(LATER_STORY_ROUTES) mutations=3 suites=data,admin,interop,ops,all1/3_pass
+2026-11-30T07:57:41Z	Story 46.1	ci_red_classified	run=46373060915 class=story test=story-40-4-qa-live-gate.test.ts>B1_preset_count_33(armed,prepublish-all;log_late)
+2026-11-30T07:57:41Z	Story 46.1	rework_opened	cycle_iteration=3 iteration=2 trigger=ci items=CI:40.4_B1_preset_count,armed_gate_count_sweep scope_baseline=pending
+2026-11-30T07:57:41Z	Story 46.1	stage_spawned	stage=implement spawn_at=2026-11-30T07:57:41Z model=claude-sonnet-5-5 agent_name=46-1-hex-dump-implement-3 cycle_iteration=3 rework=2
