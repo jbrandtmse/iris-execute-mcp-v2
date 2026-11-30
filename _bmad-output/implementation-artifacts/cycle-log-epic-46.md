@@ -44,3 +44,9 @@
 2026-11-30T07:57:41Z	Story 46.1	stage_spawned	stage=implement spawn_at=2026-11-30T07:57:41Z model=claude-sonnet-5-5 agent_name=46-1-hex-dump-implement-3 cycle_iteration=3 rework=2
 2026-11-30T08:42:35Z	Story 46.1	dev_complete	model=claude-sonnet-5-5 build_sha=b9b97096 baseline_revision=09aa0bcf review_loop_iteration=1 followup_review_recommended=false deferred=0 cycle_iteration=3 rework=2 fix=40.4_B1_count_derived(roster+1) sweep=no_other_pins live=prepublish-all_902p/0f/4allowlisted all_shards=pass dev=1638p mutations=1
 2026-11-30T08:42:35Z	Story 46.1	stage_spawned	stage=code-review spawn_at=2026-11-30T08:42:35Z model=claude-opus-5-5 agent_name=46-1-hex-dump-cr-2 cycle_iteration=3 scope=0ee6de25..HEAD(rework1+2)
+2026-11-30T08:49:37Z	Story 46.1	cr_complete	model=claude-opus-5-5 cycle_iteration=3 scope=0ee6de25..HEAD review_outcome=CLEAN failed_layers=none layers=4/4 entries: high=0 med=1 low=2 rows=13 unresolved_high_med=0 routed=DW-798(46-2) patched=2 rejected=6 checklist=3/3_fixed armed_B1_product_mutation=red(throwaway) status=done
+2026-11-30T08:49:37Z	Story 46.1	ledger_routed_planned	story=46-2-object-code-inspector-header-segments-and-payload entries=1(DW-798) excess=0 by=cr
+2026-11-30T08:49:37Z	Story 46.1	ledger_adjudicated	owned=0 resolved=0 reowned=0 terminal=0 slice=empty cycle_iteration=3
+2026-11-30T08:49:37Z	Story 46.1	smoke_complete	method=cli result=pass iterations=2 defects_caught=0 note=no_product_change_since_smoke_091d7ba1(test-only_rework);evidence=lead_smoke_11/11+armed_prepublish-all_902p/0f(rework2)+CR_armed_B1_mutation
+2026-11-30T08:49:37Z	Story 46.1	fresh_check	env=recipe(fresh_throwaway_rework2)+closed-port tests=docdb-register30,story-40-4_B1 result=pass order=forward,full_suite
+2026-11-30T08:49:37Z	Epic 46	report_error	fault=lead field=dev_complete.mutations reported=16 actual=17(implement_10+cr_7) impact=telemetry_only

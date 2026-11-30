@@ -4537,3 +4537,8 @@ See _bmad/custom/skill-rules.md Rule 15 (entry grammar) and Rule 17 (the drain).
 - evidence: sdk-golden-sanctioned-changes.json adds 5 replace entries beyond the insert (old/new differ only by the iris_global_hexdump key and visibleTools 33->34, verified by CR); AD-15 requires a recorded Project Lead decision; 46.3 (iris_routine_objcode) will need the same
 - 2026-11-30T06:32:37Z status=decision-pending owner=burndown by=cr note=human=Lead records the sanction (AD-15 list and/or Frozen-goldens row: a new tool's governance key in discovery+resource rows), Rule 20
 - 2026-11-30T06:57:32Z status=resolved-by:46-1-hex-dump-of-a-global-node owner=46-1-hex-dump-of-a-global-node by=adjudication note=Lead_decision_2026-11-29:spine_Frozen-goldens_row_now_sanctions_governance-row_replace_for_a_new_tool_key(S-46.1-hexdump-governance);AD-4_parent+AD-26_block_list_updated
+
+### DW-798: 46.2 adds /routine/objcode to Dispatch.cls but its spec never names the data-package 44.1 UrlMap pin (docdb-register.test.ts LATER_STORY_ROUTES), so CI test @iris-mcp/data goes red again as in run 46373060915
+- source: spec-46-1-hex-dump-of-a-global-node.md | severity: med | fix-risk: low | footprint: in-epic
+- evidence: spec-46-2 Code Map line 91 / Tasks line 97 / Shared surfaces line 203 name the Dispatch routes but not packages/iris-data-mcp/src/__tests__/docdb-register.test.ts; 46.1 rework 1 added LATER_STORY_ROUTES whose doc comment says a later story appends its entry; epic-46-context.md silent too
+- 2026-11-30T08:48:26Z status=routed owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=46.2: add a 46.2 entry with its exact /routine/objcode line to LATER_STORY_ROUTES; list the file in Shared surfaces

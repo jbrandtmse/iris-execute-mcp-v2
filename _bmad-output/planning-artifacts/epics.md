@@ -6699,6 +6699,7 @@ This story ships the tool with a complete response shape. Structure decoding ins
 - **AC 46.2.7** — Oracle (Rule #36): fixtures are bytes captured from the live instance and never edited: single-segment, multi-segment, a `.0` and `.1` pair, a system routine, and a deployed class. Expected lengths come from the header and `^rINDEX`. Rule #54: no fixture has a shape the live system did not produce.
 - **AC 46.2.8** — A routine that does not exist, and a class with source but no object code, each return a clear not-found response, not an error from deep in the decoder (Rule #41).
 - **AC 46.2.9** — Live proof: the route in two namespaces, a system routine mapped from another database, and a least-privilege leg (Rule #34).
+- DW-798: add the new `/routine/objcode` route line, attributed to 46.2, to `LATER_STORY_ROUTES` in `packages/iris-data-mcp/src/__tests__/docdb-register.test.ts`, and list that file and the armed `story-40-4-qa-live-gate.test.ts` count (derived since 46.1) under Shared surfaces. Run the admin/data/interop/ops suites and the armed `prepublish-all` on a throwaway before commit. (ledger; routed by cr 2026-11-30)
 
 ### Story 46.3: Object-Code Inspector — Method Table, Name Pool and Method Blocks
 

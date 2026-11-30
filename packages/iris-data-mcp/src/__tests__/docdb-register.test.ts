@@ -154,7 +154,7 @@ describe("Story 44.1 AC 44.1.7 -- list and drop results are unchanged", () => {
   });
 });
 
-describe("Story 44.1 AD-33 -- the Dispatch UrlMap keeps every route and gains two", () => {
+describe("Story 44.1 AD-33 -- the Dispatch UrlMap keeps every route and gains two, plus the named later-story routes", () => {
   const NEW_ROUTES = [
     '  <Route Url="/security/docdb" Method="GET" Call="ExecuteMCPv2.REST.Security:DocDbGet" />',
     '  <Route Url="/security/docdb" Method="POST" Call="ExecuteMCPv2.REST.Security:DocDbManage" />',
