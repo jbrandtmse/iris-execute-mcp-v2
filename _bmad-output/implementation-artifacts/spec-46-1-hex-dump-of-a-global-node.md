@@ -2,7 +2,7 @@
 title: 'Story 46.1: Hex Dump of a Global Node'
 type: 'feature'
 created: '2026-11-29'
-status: 'draft'
+status: 'ready-for-dev'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
@@ -69,19 +69,23 @@ deferred: []
 
 ## Code Map
 
-- `src/ExecuteMCPv2/REST/Global.cls` -- holds `GetGlobal` (l.14, the sibling to model on), `BuildGlobalRef` (l.257, Private, hardened in Story 36.4) and `ValidateGlobalName` (l.332, Private). The new `DumpGlobal` lives in this class so it can call both privately.
+- `src/ExecuteMCPv2/REST/Global.cls` -- holds `GetGlobal` (l.14-57, the sibling to model on: read params, `ValidateRequired`, `ValidateGlobalName`, `SwitchNamespace`, `BuildGlobalRef`, restore, one render, catch restores first), `BuildGlobalRef` (l.257, Private, hardened in Story 36.4) and `ValidateGlobalName` (l.332, Private). The new `DumpGlobal` and `FormatDump` live in this class, so both validators stay private and no new bootstrapped class (no roster change, Rule #39). File sha256 at `01d00cd44a28e52953befdd021ce735a308cbda5` (last changed at `8de37a3db2e7bc6cc30df79527e4bed02ca032d3`) is `72771ea0660af8c96c00274d46be858a43986ae695f2985640e4e75905741599`.
+- `src/ExecuteMCPv2/Utils.cls:50-60` -- `SwitchNamespace` returns `ex.AsStatus()` on a failed switch, so a `<PROTECT>` raised at the switch reaches `SanitizeError` like one raised at the read.
 - `src/ExecuteMCPv2/REST/Dispatch.cls:34-37` -- the four `/global` routes. Add `/global/dump` GET after `/global/list`.
-- `irissys/ISCzzdump.inc` -- the functional spec for the layout (read-only, never copied).
-- `packages/iris-dev-mcp/src/tools/global.ts:23-89` -- `globalGetTool`, with its inline zod `global`/`subscripts`/`namespace` fields (l.29-41), its URL building (l.56-63) and its `IrisApiError` handling (l.74-87). No shared field helper exists yet.
+- `irissys/ISCzzdump.inc:18-34` -- the functional spec for the layout (read-only, never copied): vector guard l.19, wideness over the whole value l.22, label `$TR($J($ZHEX(i),4)," ","0")` l.25, hex groups l.27, `?1C` to `.` l.28, `?62` text column l.30.
+- `packages/iris-dev-mcp/src/tools/global.ts:23-89` -- `globalGetTool`, with its inline zod `global`/`subscripts`/`namespace` fields (l.29-41), its URL building (l.56-63), its pass-through of `response.result` as `structuredContent` (l.66-73) and its `IrisApiError` handling (l.74-87). No shared field helper exists yet.
 - `packages/iris-dev-mcp/src/tools/sql.ts:383-384` -- the governed read-tool pattern (`scope:"NS"`, `mutates:"read"`).
 - `packages/iris-dev-mcp/src/tools/index.ts:49-82` -- the tool array (32 entries).
 - `packages/iris-dev-mcp/src/tools/presets.ts` -- `core.exclude` (l.64-83), `developer.include` (l.86-119), the rationale header (l.18-38) and the "32-tool" text (l.12, 14).
 - `packages/shared/src/data-policy.ts:186-221` -- `DATA_POLICY_BLOCK_KEYS` (15 keys) and `DATA_POLICY_BLOCK_KEYS_AS_OF = "2026-11-26"`. `buildDataPolicyWarning` (l.283) derives the startup warning from it.
 - `packages/iris-mcp-all/src/__tests__/data-policy-scope.ts` -- `DATA_POLICY_SCOPE_DATE` (l.23) and one row per tool (`iris_global_get` at l.108). The `"off"` rows must equal the constant.
 - `scripts/lib/golden-sanctioned-changes.mjs` and `packages/iris-mcp-all/src/__tests__/fixtures/sdk-golden-sanctioned-changes.json` -- the ledger over the frozen goldens. Today `insert` is legal only on the handler `startup` section (l.171-178). The dev `main` session's `tools-list` row of `sdk-wire-golden.json` gains the new tool, and nothing else changes it (the `core-preset` session excludes the tool).
-- `packages/iris-mcp-all/src/__tests__/story-43-4-sanctioned-golden-changes.test.ts:416-575, 959-1006` -- the per-sanction `shapes` registry and the check that every sanction id appears in the CHANGELOG entry headed `Story <n>:`.
+- `packages/iris-mcp-all/src/__tests__/story-43-4-sanctioned-golden-changes.test.ts:416-575, 959-1006, 1085-1108` -- the per-sanction `shapes` registry, the check that every sanction id appears in the CHANGELOG entry headed `Story <n>:`, and the malformed-entry test that today refuses "an insert elsewhere". The spine's Frozen-goldens row now sanctions one tools-list `insert` per new tool (lead, 01d00cd4).
 - `packages/iris-dev-mcp/src/__tests__/global.test.ts` with `test-helpers.ts` (`createMockHttp`, `createMockCtx`, `envelope`) -- the unit-test pattern.
-- `packages/iris-dev-mcp/src/__tests__/sql-privileges-live-gate.test.ts` -- the least-privilege live-gate precedent: a `liveGateTarget` arm, `throwawayEnvProblems`, the role recipe `%Development:U,<db resource>:R(W)` (l.203-205, 288), and cleanup with an "assert nothing left" check.
+- `packages/iris-dev-mcp/src/__tests__/sql-privileges-live-gate.test.ts` -- the least-privilege live-gate precedent: the header (l.1-37), the `liveGateTarget` arm and `REQUIRE_LIVE` (l.54-61), `throwawayEnvProblems` loaded from the harness URL (l.84), `namespaceDatabaseResource()` (l.195-205, the sibling to extract), the role and user recipe (l.277-295) and cleanup with an "assert nothing left" check.
+- `packages/iris-dev-mcp/src/__tests__/live-principal-helpers.ts` -- shared live-principal helpers (`isMissingUserError`); `namespaceDatabaseResource` moves here.
+- `scripts/throwaway-iris.mjs` -- `up` / `exec` / `session` / `down` (contract l.14-50); `exec` sets `IRIS_REQUIRE_LIVE=1`, `IRIS_THROWAWAY`, `IRIS_HOST=127.0.0.1`; `session --namespace <NS> --script <file>` pipes a script into `iris session` (`docker exec -i`, so `!` is LF, P1). `IRISHEALTH_COMMUNITY_IMAGE` l.105.
+- `scripts/ci-seed-throwaway.mjs` -- deploys the bootstrap embed (never `src/`) into an interoperability namespace and the `Tests`/`QAFixtures` docs. CI runs it, then `prepublish-dev`, on an IRIS for Health throwaway with `--namespace HSCUSTOM` (`.github/workflows/ci.yml:196-218`), so a file in `gateTestFiles` runs armed in CI.
 - `packages/iris-dev-mcp/scripts/prepublish-gate.mjs:79-130` -- `gateTestFiles`.
 - `packages/iris-data-mcp/src/__tests__/fixtures/dispatch-routes-pre-44-1.txt` -- an existing route pin. Adding a route keeps it green.
 - Count and doc pins that move. Re-derive the list with `rg` at implementation time:
@@ -96,32 +100,46 @@ deferred: []
   - `tool_support.md:25` ("(32)"), the row list ending at row 32, and `:409-423` (the PHI scope table and its date);
   - `packages/iris-mcp-all/README.md:34`, `docs/migration-v1-v2.md:11,29`.
 - `packages/iris-mcp-all/src/__tests__/fixtures/tools-list-snapshot.json` -- append-only. Regenerate with `node scripts/gen-tools-list-snapshot.mjs --force`.
-- `packages/shared/src/bootstrap-classes.ts` -- generated. `BOOTSTRAP_VERSION` is currently `1.3.0+13.864f12b75f7b`.
+- `packages/shared/src/bootstrap-classes.ts` -- generated (l.34 `BOOTSTRAP_VERSION = "1.3.0+13.864f12b75f7b"`). `scripts/gen-bootstrap.mjs:44-79` roster already lists `REST/Global.cls` and `REST/Dispatch.cls`: no roster change.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/ExecuteMCPv2/REST/Global.cls` -- add `ClassMethod DumpGlobal() As %Status`, modelled on `GetGlobal`. It reads `global`, `subscripts`, `namespace`, `offset` and `maxLength` and validates them: the name with `..ValidateGlobalName`, `offset ?1.N`, and `maxLength ?1.N` within 1–4096. A missing value gets the default (0 or 1024); a bad one gets a `$$$GeneralError` naming the parameter and its bounds. It then switches the namespace, builds the reference with `..BuildGlobalRef`, and reads `$Data(@ref)` and then `$Get(@ref)`. A non-empty `$vector` is converted. It then restores the namespace and takes the window `$Extract(v, offset+1, offset+maxLength)`. It renders `{dollarData, length, wide ($ZISWIDE over the whole value), vector, offset, returned, codes}`, where `codes` is each window character's `$Ascii` as 4 uppercase hex digits, concatenated. The four existing methods stay byte-identical. -- This is the thin, lossless route (AD-12; AC 46.1.3/46.1.5).
+- [ ] `src/ExecuteMCPv2/REST/Global.cls` -- add two class methods; the four existing methods and both private helpers stay byte-identical.
+  - `ClassMethod FormatDump(pValue As %String, pOffset As %Integer, pCount As %Integer, pWide As %Boolean) As %String` (public, pure, no I/O, no globals): dumps `$Extract(pValue, pOffset+1, pOffset+pCount)` in the intent's layout (`pWide` 8 per line / 4 digits, else 16 / 2). Each line's label is the hex of `pOffset + i` (absolute, so a window starting at `pOffset` puts its first line at that label); each hex group is followed by one space; the line is padded with spaces to 62 characters, then the text, where a `?1C` character becomes `.`. Lines joined with `$C(10)`; no leading or trailing newline; an empty window gives `""`. Built as a string, never with `Write` (the `?62` tab is not honored under redirection, AC 46.1.1). An independent implementation of the functional spec in `ISCzzdump.inc`, not a copy (AD-12).
+  - `ClassMethod DumpGlobal() As %Status`, modelled on `GetGlobal`: reads `global`, `subscripts`, `namespace`, `offset`, `maxLength` from `%request.Data`; validates `ValidateRequired`, `..ValidateGlobalName`, then `offset` (empty → 0, else `?1.N`) and `maxLength` (empty → 1024, else `?1.N` and 1–4096). A bad bound renders `$$$ERROR($$$GeneralError, "Invalid offset '<v>': must be an integer >= 0")` / `"Invalid maxLength '<v>': must be an integer from 1 to 4096"` through `SanitizeError`, before any namespace switch or read. Then `SwitchNamespace`, `..BuildGlobalRef`, `Set tData = $Data(@tRef)`, `Set tValue = $Get(@tRef)`, restore the namespace; if `$IsVector(tValue) && (tValue '= "")` convert with `$ZU(220,tValue,3)` and set vector true; `tWide = $ZISWIDE(tValue)` over the whole value; `returned = max(0, min(maxLength, length - offset))`; render once `{dump: ..FormatDump(...), defined (boolean, tData > 0), dollarData (number), length, wide (boolean), vector (boolean), offset, returned, truncated (boolean, offset + returned < length)}` in that key order. Catch restores the namespace first and renders `SanitizeError(ex.AsStatus())`. -- AC 46.1.3/46.1.4/46.1.5 (AD-11, AD-12 recorded exception, AD-13).
 - [ ] `src/ExecuteMCPv2/REST/Dispatch.cls` -- add `<Route Url="/global/dump" Method="GET" Call="ExecuteMCPv2.REST.Global:DumpGlobal" />` directly after `/global/list`. -- The route is additive (AD-33, AD-35).
-- [ ] `packages/shared/src/bootstrap-classes.ts` -- regenerate with `pnpm run gen:bootstrap` and record `BOOTSTRAP_VERSION` from `1.3.0+13.864f12b75f7b` to the new value in Design Notes. No roster change: no new class is added. -- Rules #18 and #24.
-- [ ] `packages/iris-dev-mcp/src/tools/hex-dump.ts` -- new, pure, with no I/O. Export `HEX_DUMP_TEXT_COLUMN = 62` and `formatHexDump(codes: readonly number[], options: { wide: boolean; startOffset: number }): string`, implementing the Always rules. Non-ASCII characters in the source are written as `\u` escapes (Rule 14). -- One formatter; 46.2 reuses it for bytes.
-- [ ] `packages/iris-dev-mcp/src/tools/global.ts` -- extract `globalNameField`, `globalSubscriptsField` and `globalNamespaceField`, export them, and use them in `globalGetTool`, whose output must stay byte-identical; the wire golden pins it. Add `globalHexdumpTool` (zod: `global`, `subscripts`, `namespace`, `offset`, `maxLength`). The handler always sends `offset` and `maxLength`, and sends `subscripts` only when it is non-empty, as get does. It parses `codes` into numbers and builds `structuredContent` `{dump, defined: dollarData>0, dollarData, length, wide, vector, offset, returned, truncated: offset+returned<length}`. The `content` text is a one-line summary (length, narrow or wide, the window, and on truncation `truncated — pass offset=<n> to continue`), a blank line, and then the dump. An `IrisApiError` becomes `Error dumping global '^<name>': <message>` with `isError:true`. Update the file header. -- AC 46.1.2/46.1.4 (Rule #47 reuse).
+- [ ] `packages/shared/src/bootstrap-classes.ts` -- regenerate with `pnpm run gen:bootstrap` and record `BOOTSTRAP_VERSION` from `1.3.0+13.864f12b75f7b` to the new value under Design Notes. No roster change. -- Rules #18 and #24.
+- [ ] `packages/iris-dev-mcp/src/tools/global.ts` -- extract `globalNameField`, `globalSubscriptsField` and `globalNamespaceField` (the exact zod chains at l.30-40), export them, and use them in `globalGetTool`, whose `tools/list` output must stay byte-identical (the wire golden pins it). Add `globalHexdumpTool`: name `iris_global_hexdump`, title `Hex Dump Global`, scope `NS`, `mutates: "read"`, the four hints, zod `{global, subscripts, namespace, offset: z.number().int().min(0).optional(), maxLength: z.number().int().min(1).max(4096).optional()}` with descriptions stating the defaults and the ceiling. The handler sends `global`, `subscripts` (only when non-empty, as get does), `namespace` (`ctx.resolveNamespace`), and always `offset` (default 0) and `maxLength` (default 1024) to `GET /global/dump`. `structuredContent` is the route's `result` unchanged (no re-render, no TS formatter). `content` is one summary line, a blank line, then `dump` (the blank line and dump omitted when `dump` is `""`). Summary, ASCII only (Rule 14): `^<global>[(<subscripts>)] in <ns>: <length> characters, <narrow|wide>[, $vector], $Data <dollarData>; showing <returned> from offset <offset>` plus `; truncated, pass offset=<offset+returned> to continue` when `truncated`. An `IrisApiError` becomes `Error dumping global '^<name>': <message>` with `isError:true`. Update the file header (five tools). -- AC 46.1.2/46.1.4 (Rule #47 reuse, Rule #10).
 - [ ] `packages/iris-dev-mcp/src/tools/index.ts` and `presets.ts` -- append the tool at the end of the array. In presets, add it to `developer.include` and `core.exclude`, add a rationale line ("byte-level debugging, not the everyday loop"), and change the counts to 33. `core` stays at 15 runtime tools. -- AC 46.1.2, Rule #53.
 - [ ] `packages/shared/src/data-policy.ts` -- insert `iris_global_hexdump` after `iris_global_list`, move `DATA_POLICY_BLOCK_KEYS_AS_OF`, and update the doc comment. Then update `data-policy-scope.ts` (an `"off"` row and the date) and every 15→16 pin listed in the Code Map, including a `story-45-4-block-seed-wire` case for the new key. -- AC 46.1.6.
 - [ ] `scripts/lib/golden-sanctioned-changes.mjs` -- allow `op:"insert"` on a `wire` change whose row label is `tools-list` and whose pointer is `/result/tools/<index>` (0 ≤ index ≤ the length at that point). `new` must be one tool object, and the entry has no `old`. Every other insert stays refused. Update the CONTRACT header. In `sdk-golden-sanctioned-changes.json`, add one entry (id `46.1/insert/iris_global_hexdump@dev-main`, sanction `S-46.1-hexdump-tool`, story `46.1`, session `main`) whose `new` is exactly the tool's `tools/list` object from the built server. In `story-43-4-sanctioned-golden-changes.test.ts`, register the shape (count 1, wire, insert), and update any loader-contract test that asserted "insert only on startup" so it pins the new rule and both refusals: an insert outside `tools-list`, and an out-of-range index. -- Back-compat (AD-15): the frozen goldens are never edited.
-- [ ] `packages/iris-dev-mcp/src/__tests__/hex-dump.test.ts` with `fixtures/zzdump-captures.json` and `fixtures/zzdump-capture-session.txt` -- capture each fixture from the real ZZDUMP with the command under Verification. Every fixture stores its ObjectScript expression, the code units IRIS reports (`$Ascii` of the dumped string, so the converted form for a vector), and the capture text between markers, UTF-8-decoded, with the one leading `\n` that ZZDUMP's first `!` writes removed. Nothing is hand-edited. A slice of a capture is stored with its line range. Test that `formatHexDump(codes)` equals each capture. -- AC 46.1.7, Rule #36.
-- [ ] `packages/iris-dev-mcp/src/__tests__/global-hexdump.test.ts` -- with a mock HTTP client, test: the URL carries explicit `offset=0&maxLength=1024` and the resolved namespace; every matrix row's mapping (undefined, `$Data` 10, vector, truncated, offset past end); zod refusal of the bounds; the `IrisApiError` text; the annotations; and `mutates`. -- The handler contract.
-- [ ] `packages/iris-dev-mcp/src/__tests__/global-routes-backcompat.test.ts` -- test that `Dispatch.cls` and the generated embed contain the four `/global` route lines verbatim, plus exactly one `/global/dump` route. The source text of `GetGlobal`, `SetGlobal`, `KillGlobal` and `ListGlobals` must equal their text at `05314f7c` (pin a sha256 captured from `git show 05314f7c:src/ExecuteMCPv2/REST/Global.cls`). -- AC 46.1.9, Rule #19.
-- [ ] `packages/iris-dev-mcp/src/__tests__/global-hexdump-live-gate.test.ts` and `scripts/prepublish-gate.mjs` -- a live gate armed only by `IRIS_REQUIRE_LIVE`, which also requires `throwawayEnvProblems()` to be empty. It writes `^ZZ46HexGate` with the fixture values in USER and different values in HSCUSTOM, and asserts the dump equals the capture and that the two namespaces differ. It also runs the undefined, `$Data` 10, truncation and offset-past-end legs and a direct-route bad-bounds refusal. A least-privilege leg uses user `Qa461Lp` with role `Qa461Role` (`%Development:U` plus the USER database resource `:R`, no `%All`): USER reads succeed, and HSCUSTOM gives `isError` with `<PROTECT>`, with nothing changed. A get/set/kill/list leg shows the existing shapes unchanged. `afterAll` kills the globals, deletes the user and role, and asserts that nothing named `ZZ46HexGate`/`Qa461` is left. Add the file to `gateTestFiles`, with a comment naming what it writes. -- AC 46.1.8; Rules #26 and #34.
+- [ ] `packages/iris-dev-mcp/scripts/capture-zzdump-fixtures.mjs` -- new capture tool (Rule #36, Rule #55). Holds the fixture definitions `{id, setup, lines?}` (Design Notes table); `--state <file>` is required (a throwaway state file; there is no default target). It writes a session script to a temp file: `Do ##class(%SYS.NLS.Device).SetIO("UTF8")`, `Write "@@ZZ46 ZV ",$ZV,!`, then per fixture ONE line `Kill v <setup> Write !,"@@ZZ46 BEGIN <id>" ZZDUMP v Write !,"@@ZZ46 END <id>",! Set x=v If $IsVector(x),x'="" { Set x=$ZU(220,x,3) } Write "@@ZZ46 META <id> ",$Length(x),",",$ZISWIDE(x),",",($IsVector(v)&&(v'="")),!`, then `Halt`. It runs `node scripts/throwaway-iris.mjs session --state <file> --namespace USER --script <tmp>`, decodes the output as UTF-8, refuses any `\r`, and per fixture takes the text S between the BEGIN and END marker texts: S must start and end with `\n`; `dump` is S without them (`""` when S is `"\n"`). When `lines` is given it keeps only that 1-based inclusive range and records `lineRange`. It writes `src/__tests__/fixtures/zzdump-captures.json` `{capturedWith, zv, capturedAt, fixtures: [{id, setup, dump, length, wide, vector, lineRange?}]}` (2-space JSON, trailing newline) after parsing its own output back. Nothing in the JSON is hand-edited.
+- [ ] `packages/iris-dev-mcp/src/__tests__/fixtures/zzdump-captures.json` -- produced by the script above on the throwaway (command under Verification). -- AC 46.1.7; the shared oracle 46.2 and 46.3 pin to.
+- [ ] `packages/iris-dev-mcp/src/__tests__/global-hexdump.test.ts` -- offline, mock HTTP (`createMockHttp`, `createMockCtx`, `envelope`): the URL carries `offset=0&maxLength=1024` explicitly and the resolved namespace, and `subscripts` only when non-empty; a route `result` (taken from a capture, e.g. `narrow-300` truncated) passes through as `structuredContent` unchanged and the summary line names the window and `offset=32`; undefined (`defined:false, dollarData:0, dump:""`) gives a summary with no dump block; zod refuses `maxLength: 5000`, `maxLength: 0`, `offset: -1`, `offset: 1.5` with no HTTP call; `IrisApiError` gives the error text; annotations, title, scope and `mutates`. Plus a fixture-integrity block over `zzdump-captures.json` (the header carries `capturedWith` and `zv`; every full capture has `ceil(length / (wide ? 8 : 16))` lines with consecutive labels; every `dump` line of a narrow fixture has its text at index 62). The test header cites the capture command. -- The handler contract (AC 46.1.2/46.1.4) and fixture sanity.
+- [ ] `packages/iris-dev-mcp/src/__tests__/global-routes-backcompat.test.ts` -- test that `Dispatch.cls` and the generated embed contain the four `/global` route lines verbatim plus exactly one `/global/dump` route, and that the source text of `GetGlobal`, `SetGlobal`, `KillGlobal`, `ListGlobals`, `BuildGlobalRef` and `ValidateGlobalName` (each method's text from its doc comment to its closing brace) hashes to the sha256 values captured from `git show 01d00cd44a28e52953befdd021ce735a308cbda5:src/ExecuteMCPv2/REST/Global.cls` (the capture command in the test comment). A second block statically checks `DumpGlobal`'s source text for the REST rules: no `New $NAMESPACE`, no `$Get(` around a method call (Rule #15's grep `\$Get\([a-zA-Z_]+\.`), and the first statement of its `Catch` is `Set $NAMESPACE = tOrigNS`. -- AC 46.1.5/46.1.9, Rule #19.
+- [ ] `packages/iris-dev-mcp/src/__tests__/live-principal-helpers.ts` and `sql-privileges-live-gate.test.ts` -- move `namespaceDatabaseResource` into the helpers as `namespaceDatabaseResource(client, namespace)` and call it from the 45.1 gate unchanged in behaviour. -- Rule 2 (extend, don't copy).
+- [ ] `packages/iris-dev-mcp/src/__tests__/global-hexdump-live-gate.test.ts` and `scripts/prepublish-gate.mjs` -- the route oracle. Armed only by `IRIS_REQUIRE_LIVE`; every leg also requires `throwawayEnvProblems()` to be empty, else it skips with that reason before any request (the route exists only where the changed embed is deployed). Namespaces: `IRIS_NAMESPACE` (HSCUSTOM in CI and the local recipe; "NS1") and `USER` ("NS2"), both named explicitly. Setup as `_SYSTEM`, through the real `/command` route: for each capture, `Kill v <setup> Set ^ZZ46HexGate("<id>")=v` in NS1; in NS2, `^ZZ46HexGate("narrow-13")` holds the `narrow-16` value. Legs, all through `globalHexdumpTool.handler` with a real `IrisHttpClient`:
+  - every full capture in NS1: `structuredContent.dump` equals the capture byte for byte, and `length`/`wide`/`vector` equal its META values; `surrogate` compares only the first 62 characters of each line (the hex column; see Design Notes);
+  - `narrow-300` with `maxLength:32` equals capture lines 1-2 (`returned:32, truncated:true`), and with `offset:32, maxLength:32` lines 3-4;
+  - `long-65539` with `offset:65520, maxLength:32` equals its captured `lineRange` (labels `FFF0` and `10000`);
+  - NS2 `narrow-13` equals the `narrow-16` capture while NS1's equals `narrow-13` (the namespaces differ, Rule #34);
+  - undefined `("absent")`, `$Data` 10 (`^ZZ46HexGate("parent","child")=1`, dumped at `"parent"`), offset past end (`narrow-13`, `offset:20`): the matrix values;
+  - direct route (`client.get`) with `maxLength=5000`, `offset=-1`, `maxLength=1.5`: each an `IrisApiError` naming the parameter; through the handler, `global:"1x"` gives `isError:true` with the existing `Invalid global name` text;
+  - `iris_global_get` / `set` / `kill` / `list` on a `^ZZ46HexGate("compat")` node return exactly their pre-story keys;
+  - least privilege: role `Qa461Role` = `%Development:U,<namespaceDatabaseResource(NS1)>:R` (no `%All`, no NS2 database resource), user `Qa461Lp` with a random password. First, as `_SYSTEM`, assert the NS2 database resource's public permission (`GET /security/resource`) has no `R`, else fail naming it. As `Qa461Lp`: NS1 `narrow-13` dumps equal the capture; NS2 `narrow-13` gives `isError:true` whose text contains `<PROTECT>`; then as `_SYSTEM` the NS2 node still equals the `narrow-16` value. If the NS1 read needs `W` as well, use `:RW` and record it under Design Notes (still no NS2 resource, no `%All`).
+  - `afterAll` kills `^ZZ46HexGate` in both namespaces, deletes the user and role (tolerating `isMissingUserError`), and asserts nothing named `ZZ46HexGate` (both namespaces) or `Qa461` (users, roles) is left. The header states the arming, the target, what it writes and the capture command. Add the file to `gateTestFiles` with a comment naming what it writes. -- AC 46.1.7/46.1.8 and the Integration AC; Rules #26, #34, #36, #59.
 - [ ] Count, snapshot and docs -- move every pin listed in the Code Map: dev 32→33, server 33→34, suite 110→111 and 115→116, `developer` 82→83 and 87→88, the tool_support rollup row to `| 20 | 13 | 0 | **33** | **34** |`. Regenerate `tools-list-snapshot.json`. Re-measure with `pnpm measure:tools-payload` and transcribe the README payload table. In the dev README, add a table row and a details block (inputs, defaults, ceiling, response fields, "enabled by default; off under `dataPolicy: block`"). In `tool_support.md`, add row 33, the heading (33) and the PHI scope row and date. In the root README 45.5 section, add the block list entry and change "(15 keys)" to "(16 keys)". -- Rules #30, #43 and #51 (count mechanically).
 - [ ] `CHANGELOG.md` and `.changeset/story-46-1-hex-dump-of-a-global-node.md` -- add a top entry `## [Unreleased] - Story 46.1: Hex Dump of a Global Node` that names `` `S-46.1-hexdump-tool` ``, the new tool, its default state and the `block` coverage. Add a changeset that bumps `@iris-mcp/dev` and `@iris-mcp/shared` `minor` and carries the same summary. -- Each story ships its own changeset; no release.
 
 **Acceptance Criteria:**
 - Given the probes P1–P7, when the spec is read, then each AC 46.1.1 question (a), (b) and (c) has a recorded answer with its capture command.
-- Given the built dev server on the throwaway, when a real `IrisHttpClient` calls `iris_global_hexdump` for each fixture value stored in `^ZZ46HexGate`, then `structuredContent.dump` equals the committed ZZDUMP capture byte for byte in USER, and HSCUSTOM returns its own value's dump. This is the Integration AC: the consumer is the `iris_global_hexdump` handler, which reads `formatHexDump` and produces an observable `dump`.
-- Given `dataPolicy: block` for a profile, when the server starts, then `iris_global_hexdump` is disabled there and the startup `[WARN]` line names it. Under `redact` it is listed among the covered tools that are enabled.
-- Given no call to the new tool, when the wire-golden, handler-golden and tools-list-snapshot suites run, then every pre-existing byte is identical, and the only difference is the one sanctioned tools-list insert and the snapshot's `added` entry.
-- Given a least-privilege account without read on HSCUSTOM's database, when it dumps a node there, then the result is `isError: true` carrying IRIS's `<PROTECT>` text, and nothing changed.
+- Given a seeded throwaway running the regenerated embed and the fixture values stored in `^ZZ46HexGate`, when the `iris_global_hexdump` handler calls `GET /global/dump` through a real `IrisHttpClient`, then `structuredContent.dump` equals the committed ZZDUMP capture byte for byte for every fixture (hex column only for `surrogate`), the truncation and `0x10000` windows equal their capture slices, and USER returns its own value's dump. This is the Integration AC: consumer `iris_global_hexdump` reads the route and produces the observable `dump` and fields.
+- Given the same throwaway, when the undefined, `$Data` 10 and offset-past-end nodes are dumped, then each is a normal response with the matrix values; and when bad bounds are sent straight to the route, then each is an error envelope naming the parameter and no read happens.
+- Given `dataPolicy: block` for a profile, when the server starts, then `iris_global_hexdump` is disabled there and the startup `[WARN]` line names it; under `redact` it is listed among the covered tools that are enabled.
+- Given no call to the new tool, when the wire-golden, handler-golden and tools-list-snapshot suites run, then every pre-existing byte is identical, and the only differences are the one sanctioned tools-list insert and the snapshot's `added` entry.
+- Given a least-privilege account (`%Development:U` plus read on HSCUSTOM's database, no `%All`, no USER database resource), when it dumps a node in HSCUSTOM and then in USER, then HSCUSTOM returns the captured dump and USER returns `isError: true` carrying IRIS's `<PROTECT>` text, and the USER node is unchanged.
+- Given the four existing `/global` routes and their handler methods, when `global-routes-backcompat.test.ts` runs, then the route lines and each method's source hash equal the pre-story revision.
 - Given `pnpm gen:governance-baseline:check` and `pnpm gen:ipm:check`, when they are run, then both pass with no file written.
 
 ## Spec Change Log
@@ -131,6 +149,7 @@ deferred: []
   - AC 46.1.4: "`defined` (`$Data`) ... `defined: 0`" became "`defined` (true when `$Data` > 0) and `dollarData` (0/1/10/11) ... plus `vector` ... `defined: false` and `dollarData: 0`". The reason is that `defined` is already the boolean `$Data > 0` in `iris_global_get` (`Global.cls:49`), and the Tool-results convention gives each field name one meaning. `vector` is P5.
 - Proposed, pending the lead (see Auto Run Result): AC 46.1.3's "formats on the server" becomes "returns the window's code units losslessly; one TypeScript formatter renders the layout".
 - 2026-11-29, lead (re-dispatch after the plan halt): **declined** the proposal above. The owner chose option B: formatting stays on IRIS, and AC 46.1.3 is unchanged in this respect. AD-12 gains the recorded exception, and the Frozen-goldens convention gains the tools-list `insert` row (spine, Rule 20). The intent's Approach is rewritten to match. Status is reset to `draft` for re-planning: the Code Map, Tasks, Matrix, Design Notes and Verification must move the formatter into `REST/Global.cls` (or a helper class it delegates to, named under Design Notes, with both bootstrap rosters updated if it is new, Rule #39). They must keep the oracle (Rule #36: IRIS's output equals real `ZZDUMP` for each fixture) and drop the TypeScript formatter and its offline tests. The probe results P1–P6 and the `epics.md` amendments to AC 46.1.3/46.1.4 stand.
+- 2026-11-29, plan stage (re-plan, iteration 2): Code Map, Tasks, ACs, Design Notes and Verification re-derived for option B. `FormatDump` + `DumpGlobal` in `REST/Global.cls` (no new class, no roster change); the TS tool passes the route's `result` through; `hex-dump.ts`, `formatHexDump` and the `codes` field are gone. The oracle moved to the armed throwaway gate `global-hexdump-live-gate.test.ts` (route output vs committed ZZDUMP captures); captures are produced by `capture-zzdump-fixtures.mjs` on the throwaway via `throwaway-iris.mjs session`, never on the shared instance. Least-privilege leg re-aimed: readable NS1 = `IRIS_NAMESPACE` (HSCUSTOM, where the seed deploys and 45.1's recipe worked), refused NS2 = USER (on IRIS for Health 2026.2 `%DB_USER` has no public permission, read live via `iris_resource_list` on the shared `default` profile). Added a `surrogate` fixture (hex column only). The back-compat pin moved to revision `01d00cd44a28e52953befdd021ce735a308cbda5` (Global.cls unchanged since `8de37a3d`).
 
 ## Review Triage Log
 
@@ -147,12 +166,39 @@ deferred: []
 
 **Defaults:** `maxLength` defaults to 1024 characters, with a ceiling of 4096. A full narrow window is about 20 KB of dump and a full wide one about 36 KB, both under the roughly 50 KB inline threshold of MCP clients.
 
+**Where the formatter lives:** `ExecuteMCPv2.REST.Global:FormatDump`, a public pure class method beside `DumpGlobal`, not a new helper class: the validators it is used with are private to this class, the class is already bootstrapped (no Rule #39 roster change), and the only caller is the route. Public so a later story can call it directly on a throwaway (`iris_execute_classmethod`) for a byte string without storing a global.
+
+**Why the oracle is a live gate, not a `%UnitTest`:** the expected values are terminal captures that exist once, in `zzdump-captures.json`. A `%UnitTest` class would need a second copy of them in ObjectScript (two copies drift) and would skip the real HTTP and JSON transport. The armed gate reads the one JSON and drives the deployed route through the real client (Rule #59: red on the path it guards). It runs armed in CI (`prepublish-dev` on the seeded throwaway) and locally via the throwaway recipe under Verification; on any other target it skips with the `throwawayEnvProblems` reason, because the shared instance must not receive the changed classes.
+
+**Fixture definitions** (in `capture-zzdump-fixtures.mjs`; `setup` leaves the value in local `v`):
+
+| id | setup | lines |
+|---|---|---|
+| `narrow-13` | `Set v="Hello, World!"` | |
+| `narrow-16` | `Set v="ABCDEFGHIJKLMNOP"` | |
+| `narrow-43` | `Set v="The quick brown fox jumps over the lazy dog"` | |
+| `narrow-300` | `Set v="" For i=0:1:299 { Set v=v_$C(33+(i#94)) }` | |
+| `control` | `Set v=$C(0,1,9,10,13,27,31,32,126,127,128,159,160,255)_"z"` | |
+| `wide` | `Set v="A"_$C(233,8364,20013)_"BCDEFGHIJ"` | |
+| `wide-control` | `Set v=$C(8364,0,10,133,8232,65279)_"x"` | |
+| `surrogate` | `Set v=$C(55357,56832,55296)_"x"` | |
+| `list` | `Set v=$LB(1,"ab",2.5)` | |
+| `vector` | `Set $VECTOR(v,1,"integer")=1,$VECTOR(v,2,"integer")=2` | |
+| `empty` | `Set v=""` | |
+| `long-65539` | `Set v="" For i=0:1:65538 { Set v=v_$C(65+(i#26)) }` | 4096-4097 |
+
+If IRIS rejects a `setup` as written (e.g. the `$VECTOR` type name), the implement stage fixes the setup, not the capture, and the `vector` META must still read length 320 (P5).
+
+**Unpaired surrogates (`surrogate` fixture):** the hex column is exact for every code unit. The text column of a lone surrogate (`D800`) is whatever IRIS's UTF-8 output and the client's decoder make of it, on the terminal capture and on the HTTP response alike, so only the first 62 characters of each line (label plus hex) are compared, and the response must be a normal one. Recorded as the known limit of a text-column transport; the hex is the authority.
+
+**`BOOTSTRAP_VERSION`:** from `1.3.0+13.864f12b75f7b`; the implement stage appends the regenerated value to this line (it is a content hash, known only after `gen:bootstrap`).
+
 **Governing ADs:**
 - AD-4: `mutates:"read"` and truthful hints.
 - AD-5: not in the frozen baseline.
 - AD-7: presets.
 - AD-11: one envelope, `SanitizeError`.
-- AD-12: a thin handler; the layout is rendered in TypeScript, and the reference is a functional spec only.
+- AD-12: the recorded IRIS-side exception: `GET /global/dump` renders ZZDUMP's layout on IRIS; `ISCzzdump.inc` is a functional spec only; 46.2/46.3 TypeScript byte dumps are pinned to this route's output.
 - AD-13: namespace save and restore.
 - AD-14: the embed is regenerated; the IPM tree is untouched.
 - AD-15: back-compat is proven mechanically through the golden ledger.
@@ -163,22 +209,21 @@ deferred: []
 - Conventions: Tool results (one name, one meaning), Error text, Live gates, Frozen goldens, and Live testing on a shared instance.
 
 **Extend, don't copy (Rule 2):**
-- `DumpGlobal` extends `GetGlobal`'s shape in the same class and reuses its validators.
-- `globalHexdumpTool` reuses `globalGetTool`'s extracted fields. It does not change `set` or `kill`, because that is out of scope.
-- `formatHexDump` has no sibling. It is the one ZZDUMP-layout implementation, and 46.2 extends it rather than copying it.
+- `DumpGlobal` extends `GetGlobal`'s shape in the same class and reuses `ValidateGlobalName`, `BuildGlobalRef` and the `Utils` validators.
+- `FormatDump` has no sibling in the codebase; `ISCzzdump.inc` is a functional spec, not a sibling.
+- `globalHexdumpTool` reuses `globalGetTool`'s extracted fields. It does not change `set` or `kill` (out of scope).
+- The live gate reuses `namespaceDatabaseResource` (moved into `live-principal-helpers.ts`) and `isMissingUserError`.
 
 **Integration ACs, Consumes and Consumed-by:**
-- Consumes: `ExecuteMCPv2.REST.Global` `ValidateGlobalName` and `BuildGlobalRef`, and `globalGetTool`'s field schemas.
+- Consumes: `ExecuteMCPv2.REST.Global` `ValidateGlobalName` and `BuildGlobalRef`; `ExecuteMCPv2.Utils` `ValidateRequired`, `SwitchNamespace`, `SanitizeError`; `globalGetTool`'s field schemas.
 - Consumed-by:
-  - Story 46.2 imports `formatHexDump` (with `wide:false`) for the decompressed-payload and raw-byte dumps, pinned to this story's narrow captures. This is the Rule #52 seam: 46.1 owns the formatter and the captures, and 46.2 never reopens either.
-  - Story 46.3's capstone `epic46-capstone-gate.test.ts` checks the hexdump against `zzdump-captures.json`. 46.3's method-block dumps also call `formatHexDump`.
-- The in-story Integration AC is the live-gate row above.
+  - Story 46.2: its TypeScript renderer for decompressed-payload and raw-byte dumps (46.2 owns it; 46.1 ships no TypeScript formatter) is pinned to this route's output: offline against the narrow captures in `zzdump-captures.json`, and live by dumping the same byte string through `GET /global/dump` (or `FormatDump`) on a throwaway. Rule #52 seam: 46.1 owns the route, `FormatDump` and the captures; 46.2 never reopens them.
+  - Story 46.3: method-block dumps use 46.2's renderer; the capstone `epic46-capstone-gate.test.ts` checks that renderer against `zzdump-captures.json` in the default suite, and its armed leg calls `iris_global_hexdump` live.
+- The in-story Integration AC is the live-gate AC above.
 
 **Ledger inbox:** none.
 
 **Count note for the lead:** `docs-visibility-roster-sync.test.ts` re-derives the README roster and payload counts live, so this story must move the root README counts from 32 to 33. AC 46.3.7's "32 → 34" therefore lands as 33 → 34 in 46.3, with the same end state.
-
-**Spine follow-up the lead owns (Rule 20):** the Frozen-goldens convention row gains "a wire entry can insert a new tool into a `tools-list` row (Story 46.1)", the same way it lists Story 44.4's startup insert.
 
 ## Verification
 
@@ -187,24 +232,23 @@ Closed-port env for every TypeScript command (written as `$CP` below): `IRIS_HOS
 **Commands:**
 - (loop) `pnpm turbo run build` -- expected: exit 0.
 - (loop) `pnpm run gen:bootstrap && git diff --stat packages/shared/src/bootstrap-classes.ts` -- expected: a second run produces no diff.
-- (loop) `$CP pnpm --filter @iris-mcp/dev exec vitest run src/__tests__/hex-dump.test.ts src/__tests__/global-hexdump.test.ts src/__tests__/global-routes-backcompat.test.ts src/__tests__/global.test.ts src/__tests__/index.test.ts src/__tests__/presets.test.ts` -- expected: all green.
+- (loop) `$CP pnpm --filter @iris-mcp/dev exec vitest run src/__tests__/global-hexdump.test.ts src/__tests__/global-routes-backcompat.test.ts src/__tests__/global.test.ts src/__tests__/index.test.ts src/__tests__/presets.test.ts src/__tests__/global-hexdump-live-gate.test.ts src/__tests__/sql-privileges-live-gate.test.ts` -- expected: all green; both live gates skip (unarmed).
 - (loop) `$CP pnpm --filter @iris-mcp/shared exec vitest run src/__tests__/data-policy-warning.test.ts src/__tests__/governance-cli-universe.test.ts src/__tests__/governance-data-policy-seed.test.ts src/__tests__/bootstrap.test.ts` -- expected: green.
 - (loop) `$CP pnpm --filter @iris-mcp/all exec vitest run src/__tests__/story-43-1-sdk-wire-golden.test.ts src/__tests__/story-43-4-sanctioned-golden-changes.test.ts src/__tests__/story-43-1-sanctioned-wire-changes.test.ts src/__tests__/story-43-4-qa-sanctioned-wire.test.ts src/__tests__/tools-list-snapshot.test.ts src/__tests__/docs-visibility-roster-sync.test.ts src/__tests__/data-policy-scope.test.ts src/__tests__/story-45-5-doc-claims.test.ts src/__tests__/story-45-4-block-seed-wire.test.ts src/__tests__/readonly-hint-crosscheck.test.ts` -- expected: green.
 - (loop) `pnpm gen:governance-baseline:check && pnpm gen:ipm:check && node scripts/gen-tools-list-snapshot.mjs --check` -- expected: pass, nothing written.
-- (loop) Live, on a throwaway only. Never the shared instance (`localhost:52773`).
-  1. `node scripts/throwaway-iris.mjs up --image <IRISHEALTH_COMMUNITY_IMAGE from that script> --namespace USER --host-port 52792 --state <scratchpad>/tw461.json`. First check that nothing listens on 52792.
-  2. `node scripts/throwaway-iris.mjs exec --state <scratchpad>/tw461.json -- pnpm --filter @iris-mcp/dev exec vitest run src/__tests__/global-hexdump-live-gate.test.ts` -- expected: every leg passes, and the not-left check is clean.
-  3. `node scripts/throwaway-iris.mjs down --state <scratchpad>/tw461.json`, then `docker ps -a --filter label=iris-mcp.owner=throwaway` -- expected: the header only.
+- (loop) Live, on a throwaway only. Never the shared instance (`localhost:52773`), never a tool's default target. Each step is its own foreground call.
+  1. `lsof -nP -iTCP:52792 -sTCP:LISTEN` -- expected: empty (port 52792 is also named by another project's `ocutalon-slot-c` profile; if it listens, use 52793 after the same check, else stop).
+  2. `node scripts/throwaway-iris.mjs up --image <IRISHEALTH_COMMUNITY_IMAGE from that script> --namespace HSCUSTOM --host-port 52792 --state <scratchpad>/tw461.json` -- expected: exit 0.
+  3. (first pass, and only when the fixture definitions change) `node packages/iris-dev-mcp/scripts/capture-zzdump-fixtures.mjs --state <scratchpad>/tw461.json`, then `git diff --stat packages/iris-dev-mcp/src/__tests__/fixtures/` and `node -e "JSON.parse(require('fs').readFileSync('packages/iris-dev-mcp/src/__tests__/fixtures/zzdump-captures.json','utf8'))"` -- expected: the JSON is text, parses, and holds all 12 fixtures. The capture is read-only (ZZDUMP of locals).
+  4. `node scripts/throwaway-iris.mjs exec --state <scratchpad>/tw461.json -- node scripts/ci-seed-throwaway.mjs` (after `pnpm turbo run build`; re-run after every `gen:bootstrap`) -- expected: exit 0, the embed deployed.
+  5. `node scripts/throwaway-iris.mjs exec --state <scratchpad>/tw461.json -- pnpm --filter @iris-mcp/dev exec vitest run src/__tests__/global-hexdump-live-gate.test.ts` -- expected: every leg passes, none skips, and the not-left check is clean.
+  6. `node scripts/throwaway-iris.mjs exec --state <scratchpad>/tw461.json -- pnpm --filter @iris-mcp/dev exec vitest run src/__tests__/sql-privileges-live-gate.test.ts` -- expected: green (the helper move changed nothing).
+  7. `node scripts/throwaway-iris.mjs down --state <scratchpad>/tw461.json`, then `docker ps -a --filter label=iris-mcp.owner=throwaway` -- expected: the header only.
 - (once) `$CP pnpm --filter @iris-mcp/dev test` -- expected: green (about 6 min).
 - (once) `$CP pnpm --filter @iris-mcp/shared test` -- expected: green.
 - (once) `$CP pnpm --filter @iris-mcp/all exec vitest run --shard=1/3`, then `--shard=2/3`, then `--shard=3/3`, each its own call -- expected: green. The whole suite takes about 12.5 min, so it runs as 3 shards.
 
-**Fixture capture (`zzdump-captures.json`):** `docker exec -i <container named explicitly> iris session IRIS -U USER < packages/iris-dev-mcp/src/__tests__/fixtures/zzdump-capture-session.txt`. The session file:
-- starts with `Do ##class(%SYS.NLS.Device).SetIO("UTF8")`;
-- per fixture, writes a marker, then `ZZDUMP <expr>`, then an end marker, plus a line of the `$Ascii` codes;
-- ends with `Halt`.
-
-It is read-only: ZZDUMP of literal expressions, and no global writes. The test comment and the JSON header record the command and `$ZV`.
+**Fixture capture (`zzdump-captures.json`):** `node packages/iris-dev-mcp/scripts/capture-zzdump-fixtures.mjs --state <throwaway state file>`, which drives `node scripts/throwaway-iris.mjs session --namespace USER` on that named throwaway (session shape under Tasks). Read-only: ZZDUMP of locals, no global writes. The JSON header and the test headers record the command and `$ZV`.
 
 **Shared surfaces:**
 - the dev tool roster and presets (32→33, `developer` 82/87→83/88, `core` unchanged);
@@ -216,20 +260,25 @@ It is read-only: ZZDUMP of literal expressions, and no global writes. The test c
 - `tool_support.md`: the heading, rows, rollup row and PHI table;
 - the `Dispatch` routes and the embed / `BOOTSTRAP_VERSION`;
 - `gateTestFiles`;
+- `live-principal-helpers.ts` (`namespaceDatabaseResource` moved; the 45.1 gate consumes it);
 - the CHANGELOG top entry.
 
 Every test added or changed passes on a fresh environment, in either order.
 
-**Planned mutations (Rule 19; the implement stage records the observed red):**
-- 46.1.3: the text column at 61 → `hex-dump.test.ts` red.
-- 46.1.4: `truncated` computed as `<=` → `global-hexdump.test.ts` red.
+**Planned mutations (Rule 19; the implement stage records the observed red).** Route mutations need `gen:bootstrap`, a build and a re-seed (steps 4-5) per mutation, then the revert, regen and re-seed; confirm `git status --short` and `git diff --stat` match the pre-mutation state.
+- 46.1.3: pad `FormatDump` lines to 61 → live gate (`narrow-13`) red.
+- 46.1.7: treat only codes 0–31 as control in `FormatDump` → live gate `control` red.
+- 46.1.3 (labels): pad the label with `$Extract` to exactly 4 digits → live gate `long-65539` red.
+- 46.1.4: compute `truncated` with `<=` in `DumpGlobal` → live gate truncation leg red.
+- 46.1.8: skip the vector conversion in `DumpGlobal` → live gate `vector` red; grant the role the NS2 resource → `<PROTECT>` leg red.
+- 46.1.2: drop the explicit `maxLength` from the handler → `global-hexdump.test.ts` URL test red.
 - 46.1.6: remove the key from `DATA_POLICY_BLOCK_KEYS` → `story-45-4-block-seed-wire` and `data-policy-scope` red.
-- 46.1.7: drop the `?1C` 127–159 range → the `control` fixture red.
-- 46.1.8: skip the vector conversion in `DumpGlobal` → the live gate's vector leg red (throwaway).
 - 46.1.9: edit one character of `GetGlobal` → `global-routes-backcompat` red.
-- 46.1.2: drop the explicit `maxLength` → the URL test red.
+- 46.1.5: add `New $NAMESPACE` to `DumpGlobal` → `global-routes-backcompat` REST-rules block red.
 
 ## Auto Run Result
 
-Status: blocked
-Blocking condition: intent gap: AC 46.1.3 contradicts AD-12. AC 46.1.3 (and the epic context's "hex-dump formatting runs on IRIS") requires the route to format the dump on the server. AD-12's Rule says a handler "returns raw data", and rendering on IRIS needs a recorded exception; the Diagram library is the precedent. None is recorded. Recommended amendment (option A, which this spec is planned on): reword AC 46.1.3 to "A new IRIS route (`GET /global/dump` in `REST/Global.cls`) returns the requested window of the node's value losslessly as raw data (each character's code as 4 hex digits), with `$Data`, the full length, `$ZISWIDE` over the whole value and whether it held a non-empty `$vector` (converted as ZZDUMP does). The tool renders ZZDUMP's layout in TypeScript, following `ISCzzdump.inc` as a functional spec: …(rest unchanged)…". Update the epic-46 context's split-of-work line to match. Option A answers both of the epic's reasons: IRIS still decides wideness, and hex code units survive JSON, whereas a lone surrogate does not survive as text. It also gives one formatter that 46.2 reuses (Rule 2) and offline oracle tests. Option B keeps formatting on IRIS: add the formatter behind `GET /global/dump` to AD-12's recorded IRIS-side exceptions, and reset this spec to `draft` for re-planning. Either way, before implementation the lead also adds the Frozen-goldens convention row for the wire tools-list `insert` (Design Notes, Rule 20). After the amendment, re-run the epic-46 context pre-warm, set this spec to `ready-for-dev` (option A), commit, and re-dispatch on the spec path.
+Status: ready-for-dev
+Blocking condition: none
+
+Plan stage, iteration 2 (re-plan for the owner's option B). The intent contract is unchanged. The formatter (`FormatDump`) and route (`DumpGlobal`) live in `src/ExecuteMCPv2/REST/Global.cls`; the TypeScript tool passes the route's result through and ships no formatter (46.2 owns the TypeScript byte-dump renderer, pinned to this route's output). The ZZDUMP oracle is the armed throwaway gate `global-hexdump-live-gate.test.ts` against captures made by `capture-zzdump-fixtures.mjs` on the throwaway; it runs armed in CI via `gateTestFiles`. No new bootstrapped class; `BOOTSTRAP_VERSION` moves from `1.3.0+13.864f12b75f7b`. Read-only checks this pass: the shared `default` profile (IRIS for Health 2026.2) lists namespace USER and `%DB_USER` with no public permission, the basis of the least-privilege refusal leg. Nothing was written to any IRIS instance and no container was started.
