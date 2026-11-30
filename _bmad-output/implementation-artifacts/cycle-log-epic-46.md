@@ -42,3 +42,5 @@
 2026-11-30T07:57:41Z	Story 46.1	ci_red_classified	run=46373060915 class=story test=story-40-4-qa-live-gate.test.ts>B1_preset_count_33(armed,prepublish-all;log_late)
 2026-11-30T07:57:41Z	Story 46.1	rework_opened	cycle_iteration=3 iteration=2 trigger=ci items=CI:40.4_B1_preset_count,armed_gate_count_sweep scope_baseline=pending
 2026-11-30T07:57:41Z	Story 46.1	stage_spawned	stage=implement spawn_at=2026-11-30T07:57:41Z model=claude-sonnet-5-5 agent_name=46-1-hex-dump-implement-3 cycle_iteration=3 rework=2
+2026-11-30T08:42:35Z	Story 46.1	dev_complete	model=claude-sonnet-5-5 build_sha=b9b97096 baseline_revision=09aa0bcf review_loop_iteration=1 followup_review_recommended=false deferred=0 cycle_iteration=3 rework=2 fix=40.4_B1_count_derived(roster+1) sweep=no_other_pins live=prepublish-all_902p/0f/4allowlisted all_shards=pass dev=1638p mutations=1
+2026-11-30T08:42:35Z	Story 46.1	stage_spawned	stage=code-review spawn_at=2026-11-30T08:42:35Z model=claude-opus-5-5 agent_name=46-1-hex-dump-cr-2 cycle_iteration=3 scope=0ee6de25..HEAD(rework1+2)
