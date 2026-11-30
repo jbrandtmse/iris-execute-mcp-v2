@@ -124,7 +124,7 @@
 # put new epic notes in epics.md, not here.
 
 generated: '2026-04-05'
-last_updated: '11-26-2026 20:48'
+last_updated: '11-29-2026 12:00'
 previous_update: '2026-09-16 (Story 37.1 dev complete via bmad-dev-story - ready-for-dev
   -> review. Fixed McpServerBase.start(): a default-profile health-check rejection
   no longer calls process.exit(1) - it logs (health-check-failed line + a new continuation
@@ -580,6 +580,12 @@ development_status:
   45-6-epic-45-burn-down-iris-side: done
   45-7-epic-45-burn-down-typescript-and-docs: done
   epic-45-retrospective: optional
+
+  epic-46: backlog
+  46-1-hex-dump-of-a-global-node: backlog
+  46-2-object-code-inspector-header-segments-and-payload: backlog
+  46-3-object-code-inspector-method-table-name-pool-and-method-bloc: backlog
+  epic-46-retrospective: optional
 action_items:
   - id: "epic-38-retro-item-1-decide-whether-to-build-a-streamable-htt"
     epic: 38
@@ -710,3 +716,12 @@ action_items:
     owner: "build"
     status: in-progress
     ref: "https://github.com/jbrandtmse/iris-execute-mcp-v2/issues/1"
+  - id: "epic-46-trigger-item-1-owner-request-hex-dump-and-object-code-inspector"
+    epic: 46
+    action: "Deliver Epic 46 (Value and Object-Code Inspection), the owner request
+      of 2026-11-29: iris_global_hexdump (46.1) and iris_routine_objcode (46.2, 46.3),
+      both read-only; no merge into main and no release until the owner has tested
+      the tools live and says so; the owner may add more tools to the epic"
+    owner: "build"
+    status: in-progress
+    ref: "_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-29.md"

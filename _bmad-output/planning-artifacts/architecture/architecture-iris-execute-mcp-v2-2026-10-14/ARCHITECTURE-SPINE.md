@@ -758,6 +758,17 @@ Solid arrows are the only permitted runtime dependencies. Dotted arrows start pr
     - **Hooks, as observed** (Claude Code 2.1.296, decision #20). The `Elicitation` hook fires on both eras. Headless `claude -p` with no hook, or with `--permission-prompts none`, cancels the dialog (`CONFIRMATION_DECLINED`, `response: "cancel"`).
     - **Clients, as observed.** Claude Code declares form elicitation on both eras. MCP Inspector CLI 2.9.0 declares none and gets the fallback.
 
+### AD-35 — Inspecting undocumented formats: bounded, inert, and labelled as inference [ADOPTED] (owner decision 2026-11-29; Epic 46)
+
+A tool that decodes a format InterSystems does not document (the `^rOBJ` object code):
+1. **is inert:** it parses bytes as data and never executes, evaluates, compiles or loads them, on IRIS or in the MCP process;
+2. **is bounded:** every length or offset read from the data is checked against the bytes actually present, and against a fixed ceiling, before it is used;
+3. **fails open to raw bytes:** what it cannot decode it returns as a hex dump with the reason, never as a guess and never as an error that hides the data;
+4. **labels inference:** structural fields say they are inferred, name the IRIS version they were observed on, and never present an inferred name as InterSystems terminology;
+5. **is read-only:** it has no write path to the format's storage.
+
+Routes: `GET /global/dump` (Story 46.1) and `GET /routine/objcode` (Story 46.2) are additive under AD-33; the story probes may rename them before they ship. No existing route changes.
+
 ## Consistency Conventions
 
 | Concern | Convention |
