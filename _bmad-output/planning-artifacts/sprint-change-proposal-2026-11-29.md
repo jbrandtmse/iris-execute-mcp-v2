@@ -236,6 +236,7 @@ And one action item: `epic-46-trigger-item-1-owner-request-hex-dump-and-object-c
 3. **Data policy:** the hex dump joins the `block` list; the inspector does not, because it reads code, not data. Agreed. String literals compiled into code do appear in the inspector's output.
 4. **Licensing:** no README note and no default restriction to non-`%` routines.
 5. **Delivery:** develop the feature on wave 11; **do not release it yet**. The owner will test it in a live scenario and may add more tools. No merge into `main` and no release until the owner says so.
+6. **Hex-dump formatting stays on IRIS** (2026-11-29, during the 46.1 spec gate; confirms §3 item 1). The 46.1 planner found that AD-12 recorded no exception for IRIS-side rendering, and proposed formatting in TypeScript instead. The owner restated the original request: "implement the formatting server-side". Applied as a one-off, with no change to scope or stories: AD-12 lists `GET /global/dump` as a recorded IRIS-side exception, and FR167 says where the formatting runs. Where 46.2/46.3 dump decompressed bytes in the same layout from TypeScript, a test pins that output to the route's output for the same bytes. The spine's Frozen-goldens convention also gained the tools-list `insert` row that both new tools need.
 
 ## Appendix — Change navigation checklist (record)
 

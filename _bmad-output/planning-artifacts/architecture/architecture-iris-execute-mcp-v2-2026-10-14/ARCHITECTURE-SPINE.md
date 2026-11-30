@@ -264,7 +264,8 @@ Solid arrows are the only permitted runtime dependencies. Dotted arrows start pr
     - redacting submitted secrets from IRIS error text (`SanitizeError`);
     - checks that must run before commit or atomically (the AD-25 caps, the AD-27 busy checks), with TypeScript passing in the limit;
     - validating identifiers and operators that the same handler builds into a statement (AD-26). Validation in TypeScript is only advisory;
-    - the IPM install guard's marker comparison (AD-14), which must run inside IPM's transaction.
+    - the IPM install guard's marker comparison (AD-14), which must run inside IPM's transaction;
+    - rendering a global node's value in ZZDUMP's hex-dump layout behind `GET /global/dump` (Epic 46, Story 46.1; the owner's request of 2026-11-29: "implement the formatting server-side"). Only IRIS reads `$ZISWIDE`, and the raw characters do not survive JSON. `ISCzzdump.inc` is the functional spec. The object-code inspector still decodes in TypeScript (AD-35). Where it dumps decompressed bytes in the same layout (46.2, 46.3), a test pins its output to this route's output for the same byte string, so the two renderings cannot drift.
   - **Reference code.** A reference implementation is a functional spec only, never copied.
 
 ### AD-13 — Namespace switching on the IRIS side [ADOPTED] (core decision; IRIS basics rule)
@@ -760,14 +761,15 @@ Solid arrows are the only permitted runtime dependencies. Dotted arrows start pr
 
 ### AD-35 — Inspecting undocumented formats: bounded, inert, and labelled as inference [ADOPTED] (owner decision 2026-11-29; Epic 46)
 
-A tool that decodes a format InterSystems does not document (the `^rOBJ` object code):
-1. **is inert:** it parses bytes as data and never executes, evaluates, compiles or loads them, on IRIS or in the MCP process;
-2. **is bounded:** every length or offset read from the data is checked against the bytes actually present, and against a fixed ceiling, before it is used;
-3. **fails open to raw bytes:** what it cannot decode it returns as a hex dump with the reason, never as a guess and never as an error that hides the data;
-4. **labels inference:** structural fields say they are inferred, name the IRIS version they were observed on, and never present an inferred name as InterSystems terminology;
-5. **is read-only:** it has no write path to the format's storage.
-
-Routes: `GET /global/dump` (Story 46.1) and `GET /routine/objcode` (Story 46.2) are additive under AD-33; the story probes may rename them before they ship. No existing route changes.
+- **Binds:** any tool that decodes a format InterSystems does not document (today the `^rOBJ` object code: `iris_routine_objcode`, Stories 46.2 and 46.3), its IRIS route and its TypeScript decoder
+- **Prevents:** running or loading what was read, unbounded allocation from lengths in the data, guesses presented as facts, and inferred names passed off as InterSystems terminology
+- **Rule:** such a tool
+  1. **is inert:** it parses bytes as data and never executes, evaluates, compiles or loads them, on IRIS or in the MCP process;
+  2. **is bounded:** every length or offset read from the data is checked against the bytes actually present, and against a fixed ceiling, before it is used;
+  3. **fails open to raw bytes:** what it cannot decode it returns as a hex dump with the reason, never as a guess and never as an error that hides the data;
+  4. **labels inference:** structural fields say they are inferred, name the IRIS version they were observed on, and never present an inferred name as InterSystems terminology;
+  5. **is read-only:** it has no write path to the format's storage.
+- **Routes:** `GET /global/dump` (Story 46.1) and `GET /routine/objcode` (Story 46.2) are additive under AD-33; the story probes may rename them before they ship. No existing route changes.
 
 ## Consistency Conventions
 
@@ -794,7 +796,7 @@ Routes: `GET /global/dump` (Story 46.1) and `GET /routine/objcode` (Story 46.2) 
 | Marked blocks | A block the suite owns inside a user file (an `AGENTS.md` section) sits between `<!-- IRIS-MCP-RULE:<name>:BEGIN -->` and `<!-- IRIS-MCP-RULE:<name>:END -->`, matched as exact whole lines. The block between them is owned and replaced whole; everything outside it is preserved byte for byte (AD-30; Story 41.2). A UTF-8 BOM at byte 0 is not part of line 1 and stays at byte 0. Own markers that are not exactly one BEGIN line followed by one END line are reported with their line numbers, never guessed at, and nothing is written. A last line without a line ending gets one, in the file's own style, before a block is appended, and uninstall removes it again (Story 41.6, wave-7 decision #30; DW-616). The hosts are `AGENTS.md` and `GEMINI.md`. |
 | Live testing on a shared instance | Never stop or restart the shared development IRIS, and simulate outages with a closed local port. Writes go only to disposable `ExecuteMCPv2.Temp.*` artifacts, or to namespaces the story creates, and are removed afterwards. The one system-level write allowed is `^%SYS("Ensemble","InstalledNamespace",<disposable namespace>)` for a disposable `EXECMCPTMP*` namespace that must run a production. It is set and killed by a fixture method that refuses any other name, and it is part of the leftovers check; `EnableNamespace` is never called (Story 40.3, decision #59). Fixtures are synthetic: no real configuration names and no PHI. A story never reads another project's namespace or messages. A check that deploys the `ExecuteMCPv2` package cannot be isolated in a namespace of the shared instance, because the `%ALL` package mapping wins; it runs in a throwaway container. Throwaway containers run in CI (Story 42.3). On the development machine one runs only with the Lead's explicit authorization, as given on 2026-10-22 for testing (wave-8 decisions #49, #55 and #64): the lead, and a stage the lead names, start one only through `scripts/throwaway-iris.mjs`, which creates, labels and removes only its own container and never touches another container or the shared instance. The lead checks that none is left afterwards, and removes the images the session pulled to probe. |
 | Turbo test tasks | Turbo `test` tasks are never cached (`cache: false`), because the suites read repository files that no input list fully names. A test that needs another package's build gets a `pkg#task` `dependsOn` edge, never a package dependency, so AD-2 holds (Story 41.7, wave-7 decision #40; DW-611). |
-| Frozen goldens | A frozen golden is never edited or recaptured. A sanctioned change to bytes it holds is one entry in `fixtures/sdk-golden-sanctioned-changes.json`: the golden, the row, a JSON pointer, the exact frozen value, the exact new value, and the sanction id its CHANGELOG entry names. The tests apply the entries and compare every other byte unchanged. An entry may come from any story after the capture. A description change appends, unless its sanction is a recorded correction, which replaces the text. A handler entry can address the server's `audit` array (Story 43.4, wave-8 decision #23, DW-639; Story 42.10, decision #40), or insert into its `startup` requests (Story 44.4, wave-9 decision #146). |
+| Frozen goldens | A frozen golden is never edited or recaptured. A sanctioned change to bytes it holds is one entry in `fixtures/sdk-golden-sanctioned-changes.json`: the golden, the row, a JSON pointer, the exact frozen value, the exact new value, and the sanction id its CHANGELOG entry names. The tests apply the entries and compare every other byte unchanged. An entry may come from any story after the capture. A description change appends, unless its sanction is a recorded correction, which replaces the text. A handler entry can address the server's `audit` array (Story 43.4, wave-8 decision #23, DW-639; Story 42.10, decision #40), or insert into its `startup` requests (Story 44.4, wave-9 decision #146). A new tool may be inserted into a session's tools-list row, one entry per tool with the sanction id of the story that adds it; nothing else in the row moves (Epic 46: `iris_global_hexdump`, `iris_routine_objcode`). |
 | Performance budgets | The PRD targets are: reads under 2 s, compile and deploy under 10 s, bootstrap under 60 s, and `tools/list` under 500 ms. A story that adds bootstrapped classes or a heavy read checks the relevant budget. |
 
 ## Stack

@@ -12,3 +12,8 @@
 2026-11-30T02:07:30Z	Epic 46	retro_review_skipped	reason=no_epic45_retro(owner_declined);ledger_only_owner-blocked_decision-pending(DW-719,720,722;same_as_epic45);action_items=epic45_trigger(complete_at_1.3.0,close_at_next_retro_with_user)+epic46_trigger
 2026-11-30T02:08:42Z	Epic 46	epic_context_compiled	reason=initial model=claude-opus-5-5 bytes=9246 header=ok
 2026-11-30T02:08:42Z	Story 46.1	stage_spawned	stage=plan spawn_at=2026-11-30T02:08:42Z model=claude-opus-5-5 agent_name=46-1-hex-dump-of-a-global-node-plan-1 cycle_iteration=1 ledger_inbox=none
+2026-11-30T04:19:04Z	Story 46.1	plan_clarification_requested	blocking=intent_gap(AC46.1.3_vs_AD-12) options=A(TS_format),B(IRIS_format) answer=B(owner_restated_original_request:"implement_the_formatting_server-side") spec_reset=draft probes=P1-P6_kept epics_amended=AC46.1.3,AC46.1.4(probe_facts)
+2026-11-30T04:19:04Z	Epic 46	spine_updated	ad=AD-12(recorded_exception_GET_/global/dump),conv(frozen_goldens_tools-list_insert),AD-35(reshaped_Binds/Prevents/Rule) reason=clarification by=lead story=46-1 lint=ok(0_findings;was_1_high_preexisting) memlog=145
+2026-11-30T04:19:04Z	Epic 46	planning_propagated	prd=FR167(formatted_on_IRIS;C1_reason_probe-corrected) proposal=s6_decision_6 stories_changed=none correct_course=not_needed(owner_asked;one-off)
+2026-11-30T04:19:04Z	Epic 46	epic_context_compiled	reason=planning_artifact_newer(epics,spine,prd,proposal) model=claude-opus-5-5 runs=2 header=ok lead_patch=C1_reason_line
+2026-11-30T04:19:04Z	Story 46.1	stage_spawned	stage=plan spawn_at=2026-11-30T04:19:04Z model=claude-opus-5-5 agent_name=46-1-hex-dump-of-a-global-node-plan-2 cycle_iteration=2 anchor=spec_path(status=draft) ledger_inbox=none
