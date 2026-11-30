@@ -2,11 +2,11 @@
 title: 'Story 46.1: Hex Dump of a Global Node'
 type: 'feature'
 created: '2026-11-29'
-status: 'in-progress'
-baseline_revision: '832cf16e4233d877f2eb47be37a4afd7e27900e9'
+status: 'done'
+baseline_revision: '0ee6de25469438e1fd574ff04762777c90b1cbf0'
 baseline_commit: '832cf16e4233d877f2eb47be37a4afd7e27900e9'
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-46-context.md'
   - '{project-root}/_bmad-output/planning-artifacts/architecture/architecture-iris-execute-mcp-v2-2026-10-14/ARCHITECTURE-SPINE.md'
@@ -160,7 +160,7 @@ Code review, 2026-11-29 (bmad-code-review, full mode; four layers delivered: bli
 - [x] [Review][Patch] LOW: the live gate sent `ping` and the version negotiation before its throwaway check: the check now runs first; the `prepublish-gate.mjs` roster comment no longer says the globals are written off a throwaway. [acceptance-auditor]
 - [x] [Review][Patch] LOW: the 45.4 replay header said never to re-capture on a build carrying the story's change; it now states the additive-key exception and the field-by-field proof it needs (done for this story, Design Notes). [verification-gap]
 - Rejected: `$DOUBLE`/numeric fixture (false: P5 probed numbers, and route and `ZZDUMP` both dump the string form); capture-script `lineRange` guard (low, guard for a fixed in-script fixture); "reads the node once" comment (low, the spec's own wording, and a comment change would move `BOOTSTRAP_VERSION`); the CHANGELOG warning claim under `core` (false: a hidden tool is not callable, so not named); the two warning assertions "that cannot fail" (false: they fail if the filter names off tools; membership is pinned elsewhere); the capture script has no test (already adjudicated); the default suite never runs the route (false: CI arms the gate through `gateTestFiles`, by the spec's design); the hand-counted mutation tally in the Auto Run Result and cycle log (a spec/cycle-log edit, for the lead: the implement list has 10, not 9); the gate skipping off a throwaway under `IRIS_REQUIRE_LIVE` (by design: the spec mandates the skip, and CI's live suite fails on an un-allowlisted skip); the `tool-visibility-backcompat.test.ts` pin edit (Design Notes record why; precedent 36.2/38.4/38.5/40.1); `FormatDump` resembling `ISCzzdump.inc` (by design: the Boundaries prescribe these expressions); AD-26's tool list in the spine (a lead spine edit, Rule 20).
-- [ ] [CI] gates (node 22.17.0 / 24.0.0 / 26.0.0), step `test @iris-mcp/data`: `packages/iris-data-mcp/src/__tests__/docdb-register.test.ts` > "Story 44.1 AD-33 -- the Dispatch UrlMap keeps every route and gains two" > "the only added route lines are the two /security/docdb routes" fails (`expected [ …(103) ] to deeply equal [ …(102) ]`), because the new `/global/dump` route line counts as an unexpected addition. Run https://github.com/jbrandtmse/iris-execute-mcp-v2/actions/runs/46373060915 at 091d7ba1; reproduced locally with `pnpm --filter @iris-mcp/data test` (closed-port env). The fix is test-only. Keep the 44.1 invariant: every pre-44.1 route is kept, in order, and the two `/security/docdb` lines are present. Add a named, story-attributed list of the route lines that later stories add (46.1: `  <Route Url="/global/dump" Method="GET" Call="ExecuteMCPv2.REST.Global:DumpGlobal" />`, copied from `Dispatch.cls`), so 46.2 extends it by one entry. The comparison excludes only those exact lines; any other unexpected line still fails. Then: add this file to the spec's `Shared surfaces:` line; run `pnpm --filter @iris-mcp/data test` green, plus admin, interop and ops (all four packages were never run in this story's Verification: add them as `(once)` lines); write a `mutation:` line (e.g. add a bogus route line to `Dispatch.cls` → this test red; revert).
+- [x] [CI] gates (node 22.17.0 / 24.0.0 / 26.0.0), step `test @iris-mcp/data`: `packages/iris-data-mcp/src/__tests__/docdb-register.test.ts` > "Story 44.1 AD-33 -- the Dispatch UrlMap keeps every route and gains two" > "the only added route lines are the two /security/docdb routes" fails (`expected [ …(103) ] to deeply equal [ …(102) ]`), because the new `/global/dump` route line counts as an unexpected addition. Run https://github.com/jbrandtmse/iris-execute-mcp-v2/actions/runs/46373060915 at 091d7ba1; reproduced locally with `pnpm --filter @iris-mcp/data test` (closed-port env). The fix is test-only. Keep the 44.1 invariant: every pre-44.1 route is kept, in order, and the two `/security/docdb` lines are present. Add a named, story-attributed list of the route lines that later stories add (46.1: `  <Route Url="/global/dump" Method="GET" Call="ExecuteMCPv2.REST.Global:DumpGlobal" />`, copied from `Dispatch.cls`), so 46.2 extends it by one entry. The comparison excludes only those exact lines; any other unexpected line still fails. Then: add this file to the spec's `Shared surfaces:` line; run `pnpm --filter @iris-mcp/data test` green, plus admin, interop and ops (all four packages were never run in this story's Verification: add them as `(once)` lines); write a `mutation:` line (e.g. add a bogus route line to `Dispatch.cls` → this test red; revert).
 
 ## Spec Change Log
 
@@ -206,6 +206,21 @@ Code review, 2026-11-29 (bmad-code-review, full mode; four layers delivered: bli
   - `[low]` `[patch]` Verification gap: `vi.spyOn` and the console mock leak out of the "bad bound" test — `afterEach(vi.restoreAllMocks)`.
   - `[low]` `[reject]` Verification gap: `capture-zzdump-fixtures.mjs` helpers have no test — its output is pinned by the fixture-integrity tests and the live gate; a one-shot tool.
   - `[false]` `[reject]` Intent audit: the default suite never executes the ObjectScript — the live gate is the route oracle by the spec's own design (Design Notes), armed in CI through `gateTestFiles`, and it was run green with mutations on a throwaway.
+
+### 2026-11-29 — Review pass (CI rework, iteration 1)
+- verdicts: 10 findings — high 0, medium 1, low 5, false 4, maybe-false 0 (rows merge duplicate sightings across layers)
+- findings:
+  - `[low]` `[patch]` Blind + Edge: the `it` title still said "only the two /security/docdb routes" while the test also tolerates the later-story lines — renamed to "... plus the named later-story routes".
+  - `[medium]` `[patch]` Blind + Verification gap: the recorded mutation (a bogus route) does not exercise "each route a later story adds is present exactly once" — two mutations applied (line deleted, line duplicated), each red on that test only, recorded under Observed mutations, CI rework.
+  - `[low]` `[reject]` Blind + Edge: later-story routes are not pinned to a UrlMap position — the 44.1 invariant is about the pre-44.1 routes' order, which is still enforced; `/global/dump` shares no prefix with any earlier route, so position cannot change dispatch; a position pin is a new guard for no reachable failure.
+  - `[low]` `[reject]` Blind: the route line is hard-coded in the data package, coupled to the dev route — the 44.1 pin is a text pin on `Dispatch.cls` by design, and the dev back-compat test already pins the same line; sharing a constant across packages would add a dependency for one string.
+  - `[false]` `[reject]` Blind: `review_loop_iteration` stays 0 and `baseline_commit` did not move — the counter is the build-auto repair loop's, not the lead's rework count, and `baseline_commit` records the story's first baseline; neither is a defect.
+  - `[false]` `[reject]` Blind: the `(once)` tallies are hand-authored — re-run in this pass: data 232 passed / 2 skipped (12 files), admin 518 / 8 (36), interop 754 (30), ops 350 (20), each equal to the line.
+  - `[false]` `[reject]` Blind: the `[CI]` item is ticked with no green CI run — the item's own acceptance is the local run plus the mutation; the lead owns the push and the CI run, and a fix cannot cite a run that has not happened.
+  - `[low]` `[reject]` Edge: a sanity guard for an empty or duplicating `LATER_STORY_ROUTES` entry — a duplicate of a pre-44.1 line would turn the "exactly once" test or the pre-story comparison red; guard-only fix.
+  - `[low]` `[reject]` Edge: exact-string matching is whitespace-brittle — fails safe (red, not silent); matches the file's existing style.
+  - `[false]` `[reject]` Edge: a later-story line deleted passes the "only added" test — the new "present exactly once" test turns red (mutation recorded).
+  - Intent alignment: descriptive report, no findings; it notes the pin reads `Dispatch.cls` text, which is the 44.1 pin's design and the live route is covered by the story's gate.
 
 ## Design Notes
 
@@ -302,6 +317,10 @@ Closed-port env for every TypeScript command (written as `$CP` below): `IRIS_HOS
   7. `node scripts/throwaway-iris.mjs down --state <scratchpad>/tw461.json`, then `docker ps -a --filter label=iris-mcp.owner=throwaway` -- expected: the header only.
 - (once) `$CP pnpm --filter @iris-mcp/dev test` -- expected: green (about 6 min).
 - (once) `$CP pnpm --filter @iris-mcp/shared test` -- expected: green.
+- (once) `$CP pnpm --filter @iris-mcp/data test` -- expected: green (CI rework; 12 files, 232 passed, 2 skipped).
+- (once) `$CP pnpm --filter @iris-mcp/admin test` -- expected: green (36 files, 518 passed, 8 skipped).
+- (once) `$CP pnpm --filter @iris-mcp/interop test` -- expected: green (30 files, 754 passed).
+- (once) `$CP pnpm --filter @iris-mcp/ops test` -- expected: green (20 files, 350 passed).
 - (once) `$CP pnpm --filter @iris-mcp/all exec vitest run --shard=1/3`, then `--shard=2/3`, then `--shard=3/3`, each its own call -- expected: green. The whole suite takes about 12.5 min, so it runs as 3 shards.
 
 **Fixture capture (`zzdump-captures.json`):** `node packages/iris-dev-mcp/scripts/capture-zzdump-fixtures.mjs --state <throwaway state file>`, which drives `node scripts/throwaway-iris.mjs session --namespace USER` on that named throwaway (session shape under Tasks). Read-only: ZZDUMP of locals, no global writes. The JSON header and the test headers record the command and `$ZV`.
@@ -315,6 +334,7 @@ Closed-port env for every TypeScript command (written as `$CP` below): `IRIS_HOS
 - the README rosters, payload table and 45.5 block list;
 - `tool_support.md`: the heading, rows, rollup row and PHI table;
 - the `Dispatch` routes and the embed / `BOOTSTRAP_VERSION`;
+- `packages/iris-data-mcp/src/__tests__/docdb-register.test.ts` (the 44.1 UrlMap route pin: a named, story-attributed list of later-story route lines, `46.1` first);
 - `gateTestFiles`;
 - `live-principal-helpers.ts` (`namespaceDatabaseResource` moved; the 45.1 gate consumes it);
 - the CHANGELOG top entry.
@@ -381,6 +401,11 @@ Every test added or changed passes on a fresh environment, in either order.
 - mutation: `parent: "iris_global_get"` removed from `globalHexdumpTool` -> `global-hexdump-governance.test.ts` red: the parent-key declaration test and the inherited-denial test (AD-4 parent keys)
 - mutation: zod `maxLength` ceiling `.max(5000)` -> `global-hexdump.test.ts` red: the invalid-params test, rewritten on a real `Client` (AC 46.1.2, refused by the MCP layer)
 
+**Observed mutations, CI rework** (2026-11-29).
+- mutation: a bogus `/global/bogus` route line added to `Dispatch.cls` after `/global/dump` -> `docdb-register.test.ts` red: "the only added route lines are the two /security/docdb routes plus the named later-story routes" (the later-story exclusion is exact lines only); `Dispatch.cls` restored (`git status` shows no change to it).
+- mutation: the `/global/dump` line deleted from `Dispatch.cls` -> `docdb-register.test.ts` red: "each route a later story adds is present exactly once" (the only red test); `Dispatch.cls` restored from a saved copy (`git diff --stat -- src` empty).
+- mutation: the `/global/dump` line duplicated in `Dispatch.cls` -> `docdb-register.test.ts` red: "each route a later story adds is present exactly once" (the only red test); `Dispatch.cls` restored (`git diff --stat -- src` empty).
+
 **Matrix notes, QA.** The undefined node is pinned live as `defined:false, dollarData:0, dump:"", length:0` (a normal response) and offline through the handler. The AC 46.1.6 sentence "the startup `[WARN]` line names it" holds under `redact` (the line lists the enabled covered keys, `story-45-4-block-seed-wire.test.ts` and the new governance test); under `block` the tool is `GOVERNANCE_DISABLED` and the line is not written for a key that is off, by the 45.4 design, unless an explicit governance key re-enables it (then it is named `from IRIS_GOVERNANCE`).
 
 ## Auto Run Result
@@ -406,3 +431,5 @@ Blocking condition: none
 **Verification.** Build green; `gen:bootstrap` idempotent; dev loop files green (both live gates skip unarmed); `shared` 2975 and `dev` 1624 passed; `@iris-mcp/all` shards 1 to 3 green after fixing the stale pins the first sweep found; `gen:governance-baseline:check`, `gen:ipm:check` and `gen-tools-list-snapshot.mjs --check` pass. Live on throwaways (`127.0.0.1:52792`, removed): the hexdump gate 31 of 31, the 45.1 SQL gate 17 of 17, including the least-privilege `<PROTECT>` leg. Mutations: nine from the implement stage and seven from the review pass (see `## Verification`), each red then restored.
 
 **Residual risks.** The route mutations were pushed through Atelier PUT, not `gen:bootstrap` plus a re-seed. The ledger's `new` tool object is a copy of the built tool's `tools/list` entry, so a later description change must update it. `docs/epic-summary.md` still says "110 tools" (history document, not pinned).
+
+**CI rework, iteration 1** (this pass only). Fixed the data-package 44.1 UrlMap pin (`packages/iris-data-mcp/src/__tests__/docdb-register.test.ts`, test-only): a named `LATER_STORY_ROUTES` list (`46.1` first) is excluded by exact line from the pre-44.1 comparison, the test is renamed to say so, and a new test requires each listed line exactly once in `Dispatch.cls`. Review: 10 findings, 1 medium and 1 low patched (title; two mutations recorded for the new test), 8 rejected with reasons (Review Triage Log); deferred none. `followup_review_recommended: false` (no high patched). Verification: `@iris-mcp/data` 232 passed / 2 skipped, admin 518 / 8, interop 754, ops 350, `@iris-mcp/all` shard 1/3 green (see below); mutation lines under Observed mutations, CI rework. Residual risk: CI on the pushed commit is the lead's to run; the open `[Review][Decision]` DW-797 is unchanged.

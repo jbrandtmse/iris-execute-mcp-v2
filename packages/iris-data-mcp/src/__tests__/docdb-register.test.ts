@@ -160,6 +160,16 @@ describe("Story 44.1 AD-33 -- the Dispatch UrlMap keeps every route and gains tw
     '  <Route Url="/security/docdb" Method="POST" Call="ExecuteMCPv2.REST.Security:DocDbManage" />',
   ];
 
+  /**
+   * Route lines that later stories add to the UrlMap, by story. A later story appends
+   * its own entry here; the comparison excludes only these exact lines, so any other
+   * unexpected line still fails.
+   */
+  const LATER_STORY_ROUTES: Record<string, string[]> = {
+    "46.1": ['  <Route Url="/global/dump" Method="GET" Call="ExecuteMCPv2.REST.Global:DumpGlobal" />'],
+  };
+  const LATER_ROUTES = Object.values(LATER_STORY_ROUTES).flat();
+
   const actualRoutes = (): string[] =>
     readFileSync(path.join(REPO_ROOT, "src", "ExecuteMCPv2", "REST", "Dispatch.cls"), "utf8")
       .split("\n")
@@ -175,10 +185,23 @@ describe("Story 44.1 AD-33 -- the Dispatch UrlMap keeps every route and gains tw
     expect(preStoryRoutes()).toHaveLength(102);
   });
 
-  it("the only added route lines are the two /security/docdb routes", () => {
+  it("the only added route lines are the two /security/docdb routes plus the named later-story routes", () => {
     const added = actualRoutes().filter((line) => NEW_ROUTES.includes(line));
     expect(added).toEqual(NEW_ROUTES);
-    expect(actualRoutes().filter((line) => !NEW_ROUTES.includes(line))).toEqual(preStoryRoutes());
+    expect(
+      actualRoutes().filter((line) => !NEW_ROUTES.includes(line) && !LATER_ROUTES.includes(line)),
+    ).toEqual(preStoryRoutes());
+  });
+
+  it("each route a later story adds is present exactly once", () => {
+    for (const [story, lines] of Object.entries(LATER_STORY_ROUTES)) {
+      for (const line of lines) {
+        expect(
+          actualRoutes().filter((l) => l === line),
+          `story ${story}: ${line}`,
+        ).toHaveLength(1);
+      }
+    }
   });
 });
 
