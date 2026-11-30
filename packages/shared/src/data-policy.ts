@@ -188,7 +188,8 @@ export function tightenDataPolicy(
  * and #172), declared once, in this order. Each key belongs to exactly one server of the suite.
  *
  * The set is exhaustive as of {@link DATA_POLICY_BLOCK_KEYS_AS_OF}. Its source is the PHI scope table of
- * `tool_support.md` plus the Rule #56 sweep of the 110 package tools. The tools it leaves out are residual
+ * `tool_support.md` plus the Rule #56 sweep of the 110 package tools, extended on 2026-11-29 by Story 46.1's `iris_global_hexdump`, which
+ * dumps the value of any global node like `iris_global_get`. The tools it leaves out are residual
  * rows of that table, each with its reason. `iris_docdb_document:delete` is a write, but it returns the
  * document it deletes, so it reads a stored document. The other write tools that run code (compile, load,
  * production start, cube build, task run) are not in it: the `read-only` preset covers them.
@@ -204,6 +205,7 @@ export const DATA_POLICY_BLOCK_KEYS: readonly string[] = Object.freeze([
   "iris_sql_execute",
   "iris_global_get",
   "iris_global_list",
+  "iris_global_hexdump",
   "iris_execute_command",
   "iris_execute_classmethod",
   "iris_execute_tests",
@@ -218,7 +220,7 @@ export const DATA_POLICY_BLOCK_KEYS: readonly string[] = Object.freeze([
 ]);
 
 /** The date {@link DATA_POLICY_BLOCK_KEYS} is exhaustive as of. */
-export const DATA_POLICY_BLOCK_KEYS_AS_OF = "2026-11-26";
+export const DATA_POLICY_BLOCK_KEYS_AS_OF = "2026-11-29";
 
 /** {@link DATA_POLICY_BLOCK_KEYS} as a set. */
 const BLOCK_KEY_SET: ReadonlySet<string> = new Set(DATA_POLICY_BLOCK_KEYS);

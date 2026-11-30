@@ -36,6 +36,7 @@ import {
   globalSetTool,
   globalKillTool,
   globalListTool,
+  globalHexdumpTool,
 } from "./global.js";
 import {
   executeCommandTool,
@@ -79,4 +80,5 @@ export const tools: ToolDefinition[] = [
   docEditTool,
   sqlQueryTool,
   testCoverageTool,
+  globalHexdumpTool,
 ];

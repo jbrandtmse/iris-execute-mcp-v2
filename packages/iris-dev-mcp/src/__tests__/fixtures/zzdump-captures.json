@@ -1,0 +1,107 @@
+{
+  "capturedWith": "node packages/iris-dev-mcp/scripts/capture-zzdump-fixtures.mjs --state <throwaway state file>",
+  "zv": "IRIS for UNIX (Ubuntu Server LTS for ARM64 Containers) 2026.2 (Build 221U) Fri Jun 26 2026 09:59:12 EDT",
+  "capturedAt": "2026-11-30T04:52:20.450Z",
+  "fixtures": [
+    {
+      "id": "narrow-13",
+      "setup": "Set v=\"Hello, World!\"",
+      "dump": "0000: 48 65 6C 6C 6F 2C 20 57 6F 72 6C 64 21                  Hello, World!",
+      "length": 13,
+      "wide": false,
+      "vector": false
+    },
+    {
+      "id": "narrow-16",
+      "setup": "Set v=\"ABCDEFGHIJKLMNOP\"",
+      "dump": "0000: 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50         ABCDEFGHIJKLMNOP",
+      "length": 16,
+      "wide": false,
+      "vector": false
+    },
+    {
+      "id": "narrow-43",
+      "setup": "Set v=\"The quick brown fox jumps over the lazy dog\"",
+      "dump": "0000: 54 68 65 20 71 75 69 63 6B 20 62 72 6F 77 6E 20         The quick brown \n0010: 66 6F 78 20 6A 75 6D 70 73 20 6F 76 65 72 20 74         fox jumps over t\n0020: 68 65 20 6C 61 7A 79 20 64 6F 67                        he lazy dog",
+      "length": 43,
+      "wide": false,
+      "vector": false
+    },
+    {
+      "id": "narrow-300",
+      "setup": "Set v=\"\" For i=0:1:299 { Set v=v_$C(33+(i#94)) }",
+      "dump": "0000: 21 22 23 24 25 26 27 28 29 2A 2B 2C 2D 2E 2F 30         !\"#$%&'()*+,-./0\n0010: 31 32 33 34 35 36 37 38 39 3A 3B 3C 3D 3E 3F 40         123456789:;<=>?@\n0020: 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50         ABCDEFGHIJKLMNOP\n0030: 51 52 53 54 55 56 57 58 59 5A 5B 5C 5D 5E 5F 60         QRSTUVWXYZ[\\]^_`\n0040: 61 62 63 64 65 66 67 68 69 6A 6B 6C 6D 6E 6F 70         abcdefghijklmnop\n0050: 71 72 73 74 75 76 77 78 79 7A 7B 7C 7D 7E 21 22         qrstuvwxyz{|}~!\"\n0060: 23 24 25 26 27 28 29 2A 2B 2C 2D 2E 2F 30 31 32         #$%&'()*+,-./012\n0070: 33 34 35 36 37 38 39 3A 3B 3C 3D 3E 3F 40 41 42         3456789:;<=>?@AB\n0080: 43 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50 51 52         CDEFGHIJKLMNOPQR\n0090: 53 54 55 56 57 58 59 5A 5B 5C 5D 5E 5F 60 61 62         STUVWXYZ[\\]^_`ab\n00A0: 63 64 65 66 67 68 69 6A 6B 6C 6D 6E 6F 70 71 72         cdefghijklmnopqr\n00B0: 73 74 75 76 77 78 79 7A 7B 7C 7D 7E 21 22 23 24         stuvwxyz{|}~!\"#$\n00C0: 25 26 27 28 29 2A 2B 2C 2D 2E 2F 30 31 32 33 34         %&'()*+,-./01234\n00D0: 35 36 37 38 39 3A 3B 3C 3D 3E 3F 40 41 42 43 44         56789:;<=>?@ABCD\n00E0: 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50 51 52 53 54         EFGHIJKLMNOPQRST\n00F0: 55 56 57 58 59 5A 5B 5C 5D 5E 5F 60 61 62 63 64         UVWXYZ[\\]^_`abcd\n0100: 65 66 67 68 69 6A 6B 6C 6D 6E 6F 70 71 72 73 74         efghijklmnopqrst\n0110: 75 76 77 78 79 7A 7B 7C 7D 7E 21 22 23 24 25 26         uvwxyz{|}~!\"#$%&\n0120: 27 28 29 2A 2B 2C 2D 2E 2F 30 31 32                     '()*+,-./012",
+      "length": 300,
+      "wide": false,
+      "vector": false
+    },
+    {
+      "id": "control",
+      "setup": "Set v=$C(0,1,9,10,13,27,31,32,126,127,128,159,160,255)_\"z\"",
+      "dump": "0000: 00 01 09 0A 0D 1B 1F 20 7E 7F 80 9F A0 FF 7A            ....... ~...\u00a0\u00ffz",
+      "length": 15,
+      "wide": false,
+      "vector": false
+    },
+    {
+      "id": "wide",
+      "setup": "Set v=\"A\"_$C(233,8364,20013)_\"BCDEFGHIJ\"",
+      "dump": "0000: 0041 00E9 20AC 4E2D 0042 0043 0044 0045                 A\u00e9\u20ac\u4e2dBCDE\n0008: 0046 0047 0048 0049 004A                                FGHIJ",
+      "length": 13,
+      "wide": true,
+      "vector": false
+    },
+    {
+      "id": "wide-control",
+      "setup": "Set v=$C(8364,0,10,133,8232,65279)_\"x\"",
+      "dump": "0000: 20AC 0000 000A 0085 2028 FEFF 0078                      \u20ac...\u2028\ufeffx",
+      "length": 7,
+      "wide": true,
+      "vector": false
+    },
+    {
+      "id": "surrogate",
+      "setup": "Set v=$C(55357,56832,55296)_\"x\"",
+      "dump": "0000: D83D DE00 D800 0078                                     \ud83d\ude00\ufffd\ufffd\ufffdx",
+      "length": 4,
+      "wide": true,
+      "vector": false
+    },
+    {
+      "id": "list",
+      "setup": "Set v=$LB(1,\"ab\",2.5)",
+      "dump": "0000: 03 04 01 04 01 61 62 04 06 FF 19                        .....ab..\u00ff.",
+      "length": 11,
+      "wide": false,
+      "vector": false
+    },
+    {
+      "id": "vector",
+      "setup": "Set $VECTOR(v,1,\"integer\")=1,$VECTOR(v,2,\"integer\")=2",
+      "dump": "0000: 00 8B 01 01 00 00 01 00 02 00 00 00 40 01 00 00         ............@...\n0010: 00 00 00 00 02 00 00 00 01 00 02 00 00 00 00 00         ................\n0020: 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n0030: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n0040: 02 80 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n0050: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n0060: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n0070: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n0080: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n0090: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n00A0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n00B0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n00C0: 02 00 00 00 01 00 00 00 00 00 00 01 01 10 00 02         ................\n00D0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n00E0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n00F0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n0100: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n0110: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n0120: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................\n0130: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00         ................",
+      "length": 320,
+      "wide": false,
+      "vector": true
+    },
+    {
+      "id": "empty",
+      "setup": "Set v=\"\"",
+      "dump": "",
+      "length": 0,
+      "wide": false,
+      "vector": false
+    },
+    {
+      "id": "long-65539",
+      "setup": "Set v=\"\" For i=0:1:65538 { Set v=v_$C(65+(i#26)) }",
+      "dump": "FFF0: 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50         ABCDEFGHIJKLMNOP\n10000: 51 52 53                                               QRS",
+      "lineRange": [
+        4096,
+        4097
+      ],
+      "length": 65539,
+      "wide": false,
+      "vector": false
+    }
+  ]
+}

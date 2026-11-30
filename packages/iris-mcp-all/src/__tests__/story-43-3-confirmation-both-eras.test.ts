@@ -437,14 +437,14 @@ describe("AC 43.3.1: the gate inventory, exhaustive as of 2026-10-21 (Rule #56)"
     iris_env_diff: "not gated: allowWide is a read",
   };
 
-  it("names every tool that carries a gating parameter, and the suite has 110 package tools of which 49 are destructive (36 before Story 42.10 flipped 13)", async () => {
+  it("names every tool that carries a gating parameter, and the suite has 111 package tools of which 49 are destructive (36 before Story 42.10 flipped 13)", async () => {
     const all = (await loadAllTools(REPO_ROOT)) as Array<{ pkg: string; tool: { name: string; scope?: string; inputSchema?: { shape?: Record<string, unknown> }; annotations?: { destructiveHint?: boolean } } }>;
     const carrying = all
       .filter(({ tool }) => Object.keys(tool.inputSchema?.shape ?? {}).some((key) => GATING_PARAMETERS.includes(key)))
       .map(({ tool }) => tool.name)
       .sort();
     expect(carrying).toEqual(Object.keys(NAMED).sort());
-    expect(all).toHaveLength(110);
+    expect(all).toHaveLength(111);
     expect(all.filter(({ tool }) => tool.annotations?.destructiveHint === true)).toHaveLength(49);
     // The audit entries these tests expect say %SYS for exactly the gated tools that declare `scope: "SYS"` (Story 42.10, DW-654).
     const gated = [...Object.entries(NAMED).filter(([, verdict]) => verdict.startsWith("gate:")).map(([name]) => name), "iris_doc_edit"];

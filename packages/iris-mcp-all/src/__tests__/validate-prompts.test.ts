@@ -658,7 +658,7 @@ describe("validate:prompts CLI on the real tree (AC 41.5.3)", () => {
     const run = runNode(root, "scripts/validate-prompts.mjs");
     expect(run.status, run.stderr).toBe(0);
     expect(run.stdout.split("\n").filter((line: string) => line !== "")).toEqual([
-      "validate-prompts: OK \u2014 52 source(s) checked (12 prompt(s) + 40 content file(s): 12 workflow, 21 pack, 6 knowledge, 1 rule), 111 known tool name(s).",
+      "validate-prompts: OK \u2014 52 source(s) checked (12 prompt(s) + 40 content file(s): 12 workflow, 21 pack, 6 knowledge, 1 rule), 112 known tool name(s).",
       "validate-prompts: OK \u2014 tool presets: 24 file(s) declare one (12 core, 6 developer, 6 full) and 16 tool-free file(s) declare none; no internal reference in 52 source(s), 2 adaptation header line(s) exempted.",
     ]);
   });

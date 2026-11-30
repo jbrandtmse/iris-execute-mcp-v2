@@ -231,7 +231,7 @@ describe("destructiveHint cross-check (Story 42.10, DW-560 / Rule #44)", () => {
       .filter(({ tool }) => tool.annotations?.destructiveHint === false && !(tool.name in JUSTIFIED_NON_DESTRUCTIVE_WRITES))
       .map(({ tool }) => tool.name);
     // The sweep is not vacuous: it sees the whole write surface, most of it destructive, and every justified tool.
-    expect(all).toHaveLength(110);
+    expect(all).toHaveLength(111);
     expect(writes.length).toBeGreaterThan(50);
     expect(writes.filter(({ tool }) => tool.annotations?.destructiveHint === true).length).toBeGreaterThan(40);
     expect(writes.filter(({ tool }) => tool.name in JUSTIFIED_NON_DESTRUCTIVE_WRITES)).toHaveLength(Object.keys(JUSTIFIED_NON_DESTRUCTIVE_WRITES).length);

@@ -112,12 +112,13 @@ const DENIED = { value: false, source: "dataPolicy" };
 const WORLD_COVERED = ["iris_sql_query", "iris_sql_execute", "iris_global_get", "iris_execute_command"];
 
 describe("the declaration", () => {
-  it("is the 12 keys of decisions #169 and #172 and the 3 iris_sql_analyze keys of Story 45.7 (DW-784), in order, as of 2026-11-26, and frozen", () => {
+  it("is the 12 keys of decisions #169 and #172, the 3 iris_sql_analyze keys of Story 45.7 (DW-784) and iris_global_hexdump of Story 46.1, in order, as of 2026-11-29, and frozen", () => {
     expect([...DATA_POLICY_BLOCK_KEYS]).toEqual([
       "iris_sql_query",
       "iris_sql_execute",
       "iris_global_get",
       "iris_global_list",
+      "iris_global_hexdump",
       "iris_execute_command",
       "iris_execute_classmethod",
       "iris_execute_tests",
@@ -130,7 +131,7 @@ describe("the declaration", () => {
       "iris_sql_analyze:running",
       "iris_sql_analyze:advise",
     ]);
-    expect(DATA_POLICY_BLOCK_KEYS_AS_OF).toBe("2026-11-26");
+    expect(DATA_POLICY_BLOCK_KEYS_AS_OF).toBe("2026-11-29");
     expect(Object.isFrozen(DATA_POLICY_BLOCK_KEYS)).toBe(true);
   });
 });

@@ -144,7 +144,7 @@ describe("the tools/list snapshot and the sanctioned golden", () => {
   it("every tool of the golden's main session has a snapshot entry that is the sanctioned golden's, field for field", () => {
     expect(parityProblems(snapshot, golden)).toEqual([]);
     const listed = Object.keys(golden.servers).flatMap((pkg) => toolsOf(golden, pkg, "main").map((tool) => `${pkg}/${tool.name}`));
-    expect(listed, "the golden lists the 115 tools the snapshot pins").toHaveLength(115);
+    expect(listed, "the golden lists the 116 tools the snapshot pins").toHaveLength(116);
   });
 
   it("each dev core-preset tool equals its main entry in the sanctioned golden, the 6 flipped ones included", () => {
@@ -166,11 +166,11 @@ describe("the tools/list snapshot and the sanctioned golden", () => {
     const chains = [...chainsOf(changes).values()];
     expect(Math.max(...chains.map((chain) => chain.length)), "a corrected or extended pointer is a chain of two entries").toBe(2);
     // The resend description (Story 43.4's sentence, then Story 42.10's correction), the iris_env_promote description (Story 43.4's
-    // sentence, then Story 42.11's Storage-guard paragraph) and the iris_docdb_manage description (Story 44.1's sentence, then Story 44.7's
-    // correction) are the three chains of two.
+    // sentence, then Story 42.11's Storage-guard paragraph), the iris_docdb_manage description (Story 44.1's sentence, then Story 44.7's
+    // correction) and the dev discovery text (Story 45.2's roster members, then Story 46.1's governance key) are the four chains of two.
     const chained = chains.filter((chain) => chain.length === 2);
-    expect(chained.map((chain) => chain[1]?.sanction).sort()).toEqual(["S-42.10-resend-text", "S-42.11-storage-guard-text", "S-44.7-docdb-manage-text"]);
-    expect(chained.map((chain) => chain[0]?.sanction).sort()).toEqual(["S-43.4-descriptions", "S-43.4-descriptions", "S-44.1-docdb-manage-text"]);
+    expect(chained.map((chain) => chain[1]?.sanction).sort()).toEqual(["S-42.10-resend-text", "S-42.11-storage-guard-text", "S-44.7-docdb-manage-text", "S-46.1-hexdump-governance"]);
+    expect(chained.map((chain) => chain[0]?.sanction).sort()).toEqual(["S-43.4-descriptions", "S-43.4-descriptions", "S-44.1-docdb-manage-text", "S-45.2-read-only-no-install"]);
   });
 });
 

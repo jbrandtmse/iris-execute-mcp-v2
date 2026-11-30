@@ -20,7 +20,7 @@
  */
 
 /** The date the classification is exhaustive as of. */
-export const DATA_POLICY_SCOPE_DATE = "2026-11-26";
+export const DATA_POLICY_SCOPE_DATE = "2026-11-29";
 
 export type DataPolicyScope = "governed" | "residual" | "notApplicable";
 
@@ -110,6 +110,13 @@ export const DATA_POLICY_SCOPE_ROWS: ReadonlyArray<readonly [string, DataPolicyS
     "iris_global_list",
     residual(
       "Lists the names of the globals of a namespace and no values. It is in the raw-read floor of the owner decision, so block turns it off (Story 45.4).",
+      "off",
+    ),
+  ],
+  [
+    "iris_global_hexdump",
+    residual(
+      "Dumps the value of any global node, message bodies included, byte by byte; it reads what iris_global_get reads (Story 46.1). Block turns it off. Restrict it with its governance key.",
       "off",
     ),
   ],

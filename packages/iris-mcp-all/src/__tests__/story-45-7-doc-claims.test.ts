@@ -118,10 +118,10 @@ describe("Story 45.7: the CHANGELOG section, the changeset and the doc sentences
 
   it("DW-784: block turns off the three actions; the table says off (stats, running, advise), explain and indexUsage stay on, and the default state is a read", () => {
     expect(readme).toContain("From `1.3.0`, `block` turns those three actions off, and `explain` and `indexUsage`, which run for the SQL the caller supplies, stay on.");
-    expect(readme).toContain("`iris_sql_analyze:stats`, `iris_sql_analyze:running` and `iris_sql_analyze:advise` (15 keys)");
+    expect(readme).toContain("`iris_sql_analyze:stats`, `iris_sql_analyze:running` and `iris_sql_analyze:advise` (16 keys)");
     expect(toolSupport).toContain("| `iris_sql_analyze` | residual | off (stats, running, advise) |");
     expect(toolSupport, "Rule #30: the default state is stated at the point of use").toContain("all five actions are reads, enabled by default; under `block` the three are seeded disabled");
-    expect(toolSupport).toContain("## PHI data policy scope (as of 2026-11-26)");
+    expect(toolSupport).toContain("## PHI data policy scope (as of 2026-11-29)");
     expect(section).toContain("The covered set is 15 keys");
     // The redact warning names only visible tools, and `core` hides iris_sql_analyze.
     expect(section).toContain("Under `redact` the dev server's startup `[WARN]` line also names the three keys when `iris_sql_analyze` is visible (it is under the default `full` preset; `core` hides it).");

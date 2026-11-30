@@ -212,6 +212,144 @@ ClassMethod ListGlobals() As %Status
     Quit tSC
 }
 
+/// Render a window of a value as a hex dump in the layout of the terminal
+/// <code>ZZDUMP</code> command.
+/// <p>Pure: no I/O, no globals. The window is <var>pCount</var> characters of
+/// <var>pValue</var> starting after the first <var>pOffset</var> characters.
+/// A narrow value (<var>pWide</var> false) gets 16 characters per line with 2 hex
+/// digits each; a wide value gets 8 per line with 4 digits. Every line is its
+/// label (the absolute character offset in uppercase hex, zero-padded to at least
+/// 4 digits and never truncated, then <code>": "</code>), one hex group per
+/// character each followed by a space, padding to 62 characters, and the text
+/// column, where codes 0-31 and 127-159 show as <code>.</code> and every other
+/// character shows as itself. Lines are joined with a line feed, with no leading
+/// or trailing one; an empty window gives <code>""</code>.</p>
+/// <p>The result is built as a string and never written to a device, because the
+/// tab to the text column is not honored under I/O redirection.</p>
+ClassMethod FormatDump(pValue As %String, pOffset As %Integer, pCount As %Integer, pWide As %Boolean) As %String
+{
+    Set tPerLine = $Select(pWide: 8, 1: 16)
+    Set tDigits = $Select(pWide: 4, 1: 2)
+    Set tWindow = $Extract(pValue, pOffset + 1, pOffset + pCount)
+    Set tLen = $Length(tWindow)
+    Set tDump = ""
+    For tIdx = 0:tPerLine:tLen - 1 {
+        Set tChunk = $Extract(tWindow, tIdx + 1, tIdx + tPerLine)
+        Set tLine = $Translate($Justify($ZHEX(pOffset + tIdx), 4), " ", "0") _ ": "
+        Set tText = ""
+        For tJ = 1:1:$Length(tChunk) {
+            Set tChar = $Extract(tChunk, tJ)
+            Set tLine = tLine _ $Translate($Justify($ZHEX($Ascii(tChar)), tDigits), " ", "0") _ " "
+            Set tText = tText _ $Select((tChar?1C): ".", 1: tChar)
+        }
+        If $Length(tLine) < 62 Set tLine = tLine _ $Justify("", 62 - $Length(tLine))
+        Set tDump = tDump _ $Select(tIdx = 0: "", 1: $Char(10)) _ tLine _ tText
+    }
+    Quit tDump
+}
+
+/// Hex dump of a window of a global node's value.
+/// <p>Reads query parameters <code>global</code>, <code>subscripts</code>,
+/// <code>namespace</code>, <code>offset</code> (integer &gt;= 0, default 0) and
+/// <code>maxLength</code> (integer 1 to 4096, default 1024) from
+/// <code>%request</code>. Reads the node once and returns <code>dump</code> (the
+/// window formatted by <method>FormatDump</method>), <code>defined</code>,
+/// <code>dollarData</code>, <code>length</code>, <code>wide</code>,
+/// <code>vector</code>, <code>offset</code>, <code>returned</code> and
+/// <code>truncated</code>. A non-empty <code>$vector</code> value is dumped as
+/// <code>$ZU(220,value,3)</code>, as <code>ZZDUMP</code> does.</p>
+ClassMethod DumpGlobal() As %Status
+{
+    Set tSC = $$$OK
+    Set tOrigNS = $NAMESPACE
+    Try {
+        ; Read query parameters
+        Set tGlobal = $Get(%request.Data("global", 1))
+        Set tSubscripts = $Get(%request.Data("subscripts", 1))
+        Set tNamespace = $Get(%request.Data("namespace", 1))
+        Set tOffsetText = $Get(%request.Data("offset", 1))
+        Set tMaxText = $Get(%request.Data("maxLength", 1))
+
+        ; Validate required inputs
+        Set tSC = ##class(ExecuteMCPv2.Utils).ValidateRequired(tGlobal, "global")
+        If $$$ISERR(tSC) { Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC)) Set tSC = $$$OK Quit }
+
+        ; Validate global name format
+        Set tSC = ..ValidateGlobalName(tGlobal)
+        If $$$ISERR(tSC) { Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC)) Set tSC = $$$OK Quit }
+
+        ; Validate the window bounds before any namespace switch or read
+        If tOffsetText = "" {
+            Set tOffset = 0
+        } ElseIf tOffsetText '? 1.N {
+            Set tSC = $$$ERROR($$$GeneralError, "Invalid offset '" _ tOffsetText _ "': must be an integer >= 0")
+            Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC))
+            Set tSC = $$$OK
+            Quit
+        } ElseIf $Length(tOffsetText) > 18 {
+            ; Far beyond the longest possible node: an empty window, without number overflow
+            Set tOffset = 999999999999999999
+        } Else {
+            Set tOffset = +tOffsetText
+        }
+        If tMaxText = "" {
+            Set tMaxLength = 1024
+        } ElseIf (tMaxText '? 1.N) || ($Length(tMaxText) > 15) || (+tMaxText < 1) || (+tMaxText > 4096) {
+            Set tSC = $$$ERROR($$$GeneralError, "Invalid maxLength '" _ tMaxText _ "': must be an integer from 1 to 4096")
+            Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC))
+            Set tSC = $$$OK
+            Quit
+        } Else {
+            Set tMaxLength = +tMaxText
+        }
+
+        ; Switch namespace if specified
+        If tNamespace '= "" {
+            Set tSC = ##class(ExecuteMCPv2.Utils).SwitchNamespace(tNamespace, .tOrigNS)
+            If $$$ISERR(tSC) { Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC)) Set tSC = $$$OK Quit }
+        }
+
+        ; Read the node once
+        Set tRef = ..BuildGlobalRef(tGlobal, tSubscripts)
+        Set tData = $Data(@tRef)
+        Set tValue = $Get(@tRef)
+
+        ; Restore namespace before rendering response
+        Set $NAMESPACE = tOrigNS
+
+        ; A non-empty $vector is dumped as its serialized form, as ZZDUMP does
+        ; ($IsVector("") is 1, hence the emptiness guard)
+        Set tVector = 0
+        If $IsVector(tValue) && (tValue '= "") {
+            Set tValue = $ZU(220, tValue, 3)
+            Set tVector = 1
+        }
+        Set tWide = $ZISWIDE(tValue)
+        Set tLength = $Length(tValue)
+        Set tReturned = tLength - tOffset
+        If tReturned > tMaxLength Set tReturned = tMaxLength
+        If tReturned < 0 Set tReturned = 0
+
+        ; Return result
+        Set tResult = {}
+        Do tResult.%Set("dump", ..FormatDump(tValue, tOffset, tReturned, tWide), "string")
+        Do tResult.%Set("defined", (tData > 0), "boolean")
+        Do tResult.%Set("dollarData", tData, "number")
+        Do tResult.%Set("length", tLength, "number")
+        Do tResult.%Set("wide", (tWide > 0), "boolean")
+        Do tResult.%Set("vector", tVector, "boolean")
+        Do tResult.%Set("offset", tOffset, "number")
+        Do tResult.%Set("returned", tReturned, "number")
+        Do tResult.%Set("truncated", ((tOffset + tReturned) < tLength), "boolean")
+        Do ..RenderResponseBody($$$OK, , tResult)
+    } Catch ex {
+        Set $NAMESPACE = tOrigNS
+        Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(ex.AsStatus()))
+        Set tSC = $$$OK
+    }
+    Quit tSC
+}
+
 /// Build a global reference string from a name and comma-separated subscripts.
 /// <p>Returns a string suitable for use with the <code>@</code> indirection operator.
 /// Subscripts are parsed from a comma-separated string. Numeric subscripts are

@@ -145,6 +145,20 @@ const STORY_44_7_IDS = [
 /** The Story 45.2 entries (S-45.2-read-only-no-install): per server, the roster entry of `structuredContent` and the text block of the `call:server-profiles` row. */
 const STORY_45_2_IDS = ["dev", "admin", "interop", "ops", "data"].flatMap((server) => [`45.2/discovery-roster/${server}`, `45.2/discovery-text/${server}`]);
 
+/**
+ * The Story 46.1 entries: `iris_global_hexdump` inserted into the dev `main` session's tools-list row (S-46.1-hexdump-tool), and the five
+ * changes that a new governed tool brings to the dev server's other answers (S-46.1-hexdump-governance): its key in the discovery tool's
+ * `policy` and `configSource` maps, the discovery text that carries them, the visible tool count, and the governance resource.
+ */
+const STORY_46_1_IDS = [
+  "46.1/insert/iris_global_hexdump@dev-main",
+  "46.1/discovery-text/dev",
+  "46.1/discovery-policy/dev",
+  "46.1/discovery-config-source/dev",
+  "46.1/discovery-visible-tools/dev",
+  "46.1/governance-resource/dev",
+];
+
 /** The entry ids of each story, in the order the ledger lists the stories (landing order). */
 const STORIES: Array<[string, string[]]> = [
   ["43.4", STORY_43_4_IDS],
@@ -154,6 +168,7 @@ const STORIES: Array<[string, string[]]> = [
   ["44.4", STORY_44_4_IDS],
   ["44.7", STORY_44_7_IDS],
   ["45.2", STORY_45_2_IDS],
+  ["46.1", STORY_46_1_IDS],
 ];
 
 /** The 13 tools Story 42.10 flips to `destructiveHint: true` (decision #39), by server. Written from the spec, never read from the ledger. */
@@ -266,7 +281,8 @@ function restoreAt(root: unknown, pointer: string, change: Change): void {
   let parent = root as Container;
   for (const token of tokens.slice(0, -1)) parent = (parent as Record<string, Container>)[token] as Container;
   const last = tokens[tokens.length - 1] as string;
-  if (change.op === "remove" && Array.isArray(parent)) parent.splice(Number(last), 0, structuredClone(change.old));
+  if (change.op === "insert" && Array.isArray(parent)) parent.splice(Number(last), 1);
+  else if (change.op === "remove" && Array.isArray(parent)) parent.splice(Number(last), 0, structuredClone(change.old));
   else (parent as Record<string, unknown>)[last] = structuredClone(change.old);
 }
 
@@ -411,7 +427,7 @@ function discoveryRosterProblems(change: Change): string[] {
   return [...problems, `${change.id}: the pointer must be the roster entry of structuredContent or the text block`];
 }
 
-/** The thirteen sanctions the ledger registers, written from the specs of Stories 43.4, 42.10, 42.11, 44.1, 44.4, 44.7 and 45.2. */
+/** The fifteen sanctions the ledger registers, written from the specs of Stories 43.4, 42.10, 42.11, 44.1, 44.4, 44.7, 45.2 and 46.1. */
 const SANCTIONS: Record<string, Shape> = {
   "S-43.4-descriptions": {
     story: "43.4",
@@ -552,6 +568,22 @@ const SANCTIONS: Record<string, Shape> = {
     text: "correction",
     check: (change) => discoveryRosterProblems(change),
   },
+  "S-46.1-hexdump-tool": {
+    story: "46.1",
+    count: 1,
+    golden: "wire",
+    op: "insert",
+    text: "none",
+    check: (change) => hexdumpToolProblems(change),
+  },
+  "S-46.1-hexdump-governance": {
+    story: "46.1",
+    count: 5,
+    golden: "wire",
+    op: "replace",
+    text: "correction",
+    check: (change) => hexdumpGovernanceProblems(change),
+  },
   "S-44.7-database-delete": {
     story: "44.7",
     count: 2,
@@ -572,6 +604,115 @@ const SANCTIONS: Record<string, Shape> = {
     ]),
   },
 };
+
+/**
+ * What is wrong with the S-46.1-hexdump-tool entry, written from the spec of Story 46.1 (AC 46.1.2, AD-4, AD-7): `iris_global_hexdump`
+ * is inserted into the dev server's `main` tools-list row, as the tool before the framework's `iris_server_profiles` (the last), so that
+ * its index is the number of tools the frozen row holds minus one. It is read-only with all four hints, has the title `Hex Dump Global`,
+ * and takes `global`, `subscripts`, `namespace`, `offset` and `maxLength`, of which only `global` is required.
+ */
+function hexdumpToolProblems(change: Change): string[] {
+  const tool = change.new as { name?: unknown; title?: unknown; inputSchema?: { required?: unknown; properties?: Record<string, unknown> }; annotations?: unknown } | undefined;
+  const frozenRow = wireRows(frozenWire).get("iris-dev-mcp/main/tools-list");
+  const frozenTools = frozenRow === undefined ? [] : (JSON.parse(frozenRow.line) as { result: { tools: Array<{ name: string }> } }).result.tools;
+  return [
+    ...unmet(change.server !== "iris-dev-mcp" || change.session !== "main" || change.label !== "tools-list", `${change.id}: must insert into the dev server's main tools-list row`),
+    ...unmet(change.id !== "46.1/insert/iris_global_hexdump@dev-main", `${change.id}: the id must be 46.1/insert/iris_global_hexdump@dev-main`),
+    ...unmet(hasOwn(change, "old"), `${change.id}: an insert has no old`),
+    ...unmet(change.pointer !== `/result/tools/${frozenTools.length - 1}`, `${change.id}: the tool goes just before the framework's iris_server_profiles (index ${frozenTools.length - 1} of the frozen row)`),
+    ...unmet(frozenTools.at(-1)?.name !== "iris_server_profiles", `${change.id}: the frozen row ends with the framework's iris_server_profiles`),
+    ...unmet(frozenTools.some((entry) => entry.name === "iris_global_hexdump"), `${change.id}: the frozen row does not hold the tool`),
+    ...unmet(tool?.name !== "iris_global_hexdump" || tool.title !== "Hex Dump Global", `${change.id}: the tool is iris_global_hexdump, titled Hex Dump Global`),
+    ...unmet(
+      JSON.stringify(tool?.annotations) !== JSON.stringify({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }),
+      `${change.id}: read-only with all four hints`,
+    ),
+    ...unmet(
+      JSON.stringify(Object.keys(tool?.inputSchema?.properties ?? {})) !== JSON.stringify(["global", "subscripts", "namespace", "offset", "maxLength", "server"]) ||
+        JSON.stringify(tool?.inputSchema?.required) !== JSON.stringify(["global"]),
+      `${change.id}: the inputs are global, subscripts, namespace, offset and maxLength, then the framework's server, and only global is required`,
+    ),
+  ];
+}
+
+/** `members` with the entry `[key, value]` inserted just before the framework's `iris_server_profiles`, the last member. */
+function withHexdumpKey(members: Record<string, unknown>, value: unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, member] of Object.entries(members)) {
+    if (key === "iris_server_profiles") out["iris_global_hexdump"] = value;
+    out[key] = member;
+  }
+  return out;
+}
+
+/** The discovery document / governance document `document` with the new key of `iris_global_hexdump` in its policy and configSource maps. */
+function withHexdumpGovernance(document: Record<string, unknown>, where: Record<string, unknown>): Record<string, unknown> {
+  const policy = where["policy"] as Record<string, unknown>;
+  const configSource = where["configSource"] as Record<string, unknown>;
+  where["policy"] = withHexdumpKey(policy, true);
+  where["configSource"] = withHexdumpKey(configSource, "default");
+  return document;
+}
+
+/**
+ * What is wrong with one S-46.1-hexdump-governance entry, written from the spec of Story 46.1 (AD-4, AD-6): a new governed read-only tool
+ * adds its governance key, enabled by default (`true`, source `default`), just before the framework's `iris_server_profiles` in the `policy`
+ * and `configSource` maps of the dev server's discovery document and governance resource, and raises the visible tool count by one. The two
+ * text entries are the JSON texts that carry those maps (the discovery text is `JSON.stringify(document, null, 2)`, the resource text is
+ * `JSON.stringify(document)`); each is the old text with exactly those changes.
+ */
+function hexdumpGovernanceProblems(change: Change): string[] {
+  const problems = [
+    ...unmet(change.server !== "iris-dev-mcp" || change.session !== "main", `${change.id}: must change the dev server's main session`),
+    ...unmet(hasOwn(change, "section") || hasOwn(change, "appendOnly"), `${change.id}: a plain row change`),
+  ];
+  const parsed = (text: unknown): Record<string, unknown> => JSON.parse(String(text)) as Record<string, unknown>;
+  switch (change.id) {
+    case "46.1/discovery-policy/dev":
+    case "46.1/discovery-config-source/dev": {
+      const policy = change.id.includes("policy");
+      const expected = withHexdumpKey(change.old as Record<string, unknown>, policy ? true : "default");
+      return [
+        ...problems,
+        ...unmet(change.label !== "call:server-profiles", `${change.id}: must change the call:server-profiles row`),
+        ...unmet(
+          change.pointer !== `/result/structuredContent/governance/${policy ? "policy" : "configSource"}`,
+          `${change.id}: must replace the ${policy ? "policy" : "configSource"} map of the governance block`,
+        ),
+        ...unmet(Object.keys(change.old as object).at(-1) !== "iris_server_profiles" || hasOwn(change.old as object, "iris_global_hexdump"), `${change.id}: the frozen map ends with iris_server_profiles and lacks the key`),
+        ...unmet(JSON.stringify(change.new) !== JSON.stringify(expected), `${change.id}: new must be the old map with the key just before iris_server_profiles (${policy ? "true" : '"default"'})`),
+      ];
+    }
+    case "46.1/discovery-visible-tools/dev":
+      return [
+        ...problems,
+        ...unmet(change.label !== "call:server-profiles" || change.pointer !== "/result/structuredContent/toolVisibility/visibleTools", `${change.id}: must change the visible tool count of the discovery document`),
+        ...unmet(typeof change.old !== "number" || change.new !== change.old + 1, `${change.id}: new must be old + 1`),
+      ];
+    case "46.1/discovery-text/dev": {
+      const document = parsed(change.old);
+      const governance = document["governance"] as Record<string, unknown>;
+      withHexdumpGovernance(document, governance);
+      (document["toolVisibility"] as { visibleTools: number }).visibleTools += 1;
+      return [
+        ...problems,
+        ...unmet(change.label !== "call:server-profiles" || change.pointer !== "/result/content/0/text", `${change.id}: must change the text block of the call:server-profiles row`),
+        ...unmet(change.new !== JSON.stringify(document, null, 2), `${change.id}: new must be the old document text with the two keys and the visible count + 1`),
+      ];
+    }
+    case "46.1/governance-resource/dev": {
+      const document = parsed(change.old);
+      withHexdumpGovernance(document, document);
+      return [
+        ...problems,
+        ...unmet(change.label !== "resources-read:default" || change.pointer !== "/result/contents/0/text", `${change.id}: must change the text of the default governance resource`),
+        ...unmet(change.new !== JSON.stringify(document), `${change.id}: new must be the old resource text with the two keys`),
+      ];
+    }
+    default:
+      return [...problems, `${change.id}: not a registered S-46.1-hexdump-governance entry`];
+  }
+}
 
 /** The rollback sentence the `provision-project-environment` prompt gains after each database delete (S-44.7-database-delete). */
 const PROVISION_ROLLBACK_SENTENCE =
@@ -685,6 +826,20 @@ const GOOD_AUDIT_CHANGE: Change = {
   new: "%SYS",
 };
 
+/** An in-memory wire tools-list insert that is valid until a test breaks one member. */
+const GOOD_TOOL_INSERT: Change = {
+  id: "t/tool",
+  sanction: "S-46.1-hexdump-tool",
+  story: "46.1",
+  golden: "wire",
+  server: "iris-dev-mcp",
+  session: "main",
+  label: "tools-list",
+  pointer: "/result/tools/0",
+  op: "insert",
+  new: { name: "iris_probe_tool", title: "Probe", inputSchema: { type: "object", properties: {} } },
+};
+
 /** An in-memory handler startup insert that is valid until a test breaks one member. */
 const GOOD_STARTUP_CHANGE: Change = {
   id: "t/startup",
@@ -714,7 +869,7 @@ describe("the ledger", () => {
     expect(readSanctionedChanges(REPO_ROOT)).toHaveLength(changes.length);
   });
 
-  it("holds the entries of Story 43.4, then Story 42.10, then Story 42.11, then Story 44.1, then Story 44.4, then Story 44.7, then Story 45.2, each story's ids in order, and no other entry", () => {
+  it("holds the entries of Story 43.4, then Story 42.10, then Story 42.11, then Story 44.1, then Story 44.4, then Story 44.7, then Story 45.2, then Story 46.1, each story's ids in order, and no other entry", () => {
     expect(changes.map((change) => change.id)).toEqual(STORIES.flatMap(([, ids]) => ids));
     for (const [story, ids] of STORIES) {
       expect(changes.filter((change) => change.story === story).map((change) => change.id), `Story ${story}`).toEqual(ids);
@@ -726,12 +881,14 @@ describe("the ledger", () => {
     expect(STORY_44_4_IDS).toHaveLength(15);
     expect(STORY_44_7_IDS).toHaveLength(5);
     expect(STORY_45_2_IDS).toHaveLength(10);
+    expect(STORY_46_1_IDS).toHaveLength(6);
     expect(SANCTIONED_CHANGES_RELATIVE_PATH).toBe("packages/iris-mcp-all/src/__tests__/fixtures/sdk-golden-sanctioned-changes.json");
   });
 
   it("every entry's old is the value before it: the frozen value at its pointer, or the new value of the entry before it for that pointer", () => {
     const lastNew = new Map<string, unknown>();
-    for (const change of changes.filter((candidate) => candidate.section !== "startup")) {
+    // A tools-list insert has no old: it adds a tool the frozen row never held.
+    for (const change of changes.filter((candidate) => candidate.section !== "startup" && candidate.op !== "insert")) {
       const row = change.section === "audit" ? change.server : keyOf(change);
       const chain = `${change.golden}|${change.section ?? "rows"}|${row}|${change.pointer}`;
       const expected = lastNew.has(chain) ? lastNew.get(chain) : frozenValueAt(change);
@@ -947,7 +1104,7 @@ describe("the sanctioned goldens", () => {
       const now = JSON.parse(sanctioned.get(key)!.line) as unknown;
       const then = JSON.parse(frozen.get(key)!.line) as unknown;
       for (const change of wireChanges.filter((candidate) => keyOf(candidate) === key).reverse()) {
-        if (change.op === "replace") expect(valueAt(now, change.pointer), `${change.id}: the sanctioned row holds new`).toEqual(change.new);
+        if (change.op === "replace" || change.op === "insert") expect(valueAt(now, change.pointer), `${change.id}: the sanctioned row holds new`).toEqual(change.new);
         else expect(valueAt(now, change.pointer), `${change.id}: the removed value is gone`).not.toEqual(change.old);
         restoreAt(now, change.pointer, change);
       }
@@ -996,6 +1153,8 @@ describe("the CHANGELOG names every sanction", () => {
       "44.7 S-44.7-docdb-manage-text",
       "44.7 S-44.7-docdb-property",
       "45.2 S-45.2-read-only-no-install",
+      "46.1 S-46.1-hexdump-governance",
+      "46.1 S-46.1-hexdump-tool",
     ]);
     expect(changelogProblems(changes, changelog)).toEqual([]);
   });
@@ -1119,6 +1278,53 @@ describe("the loader refuses what it cannot apply, naming the entry", () => {
     expect(() => validate({ ...handlerRow, golden: "handler", op: "insert" })).toThrow(/Sanctioned change 't\/good': an 'insert' change belongs to section 'startup'/);
     // Every request that no entry inserts is the frozen one, whatever the server.
     expect(() => applyHandler([{ ...GOOD_STARTUP_CHANGE, server: "iris-nope-mcp" }])).toThrow(/Sanctioned change 't\/startup': the golden has no startup array for iris-nope-mcp/);
+  });
+
+  it("a tools-list insert: accepted for one tool at /result/tools/<index>, refused outside a wire tools-list row, at another pointer, with an old, with a new that is not one tool or when appendOnly", () => {
+    const validate = (entry: Record<string, unknown>): unknown => validateSanctionedChanges({ description: "d", changes: [entry] });
+    expect(validate(GOOD_TOOL_INSERT)).toHaveLength(1);
+    // Outside a wire tools-list row: another wire row, a handler row, an audit element, another pointer of the same row.
+    expect(() => validate({ ...GOOD_TOOL_INSERT, label: "resources-list" })).toThrow(/Sanctioned change 't\/tool': an 'insert' change belongs to section 'startup', or to a wire 'tools-list' row at \/result\/tools\/<index>/);
+    const { session: _session, ...handlerInsert } = GOOD_TOOL_INSERT;
+    expect(() => validate({ ...handlerInsert, golden: "handler" })).toThrow(/Sanctioned change 't\/tool': an 'insert' change belongs to section 'startup', or to a wire 'tools-list' row/);
+    expect(() => validate({ ...GOOD_AUDIT_CHANGE, op: "insert" })).toThrow(/Sanctioned change 't\/audit': an 'insert' change belongs to section 'startup', or to a wire 'tools-list' row/);
+    for (const pointer of ["/result/tools", "/result/tools/-", "/result/tools/01", "/result/tools/1/description", "/result/resources/0", "/0"]) {
+      expect(() => validate({ ...GOOD_TOOL_INSERT, pointer }), pointer).toThrow(/Sanctioned change 't\/tool': an 'insert' change belongs to section 'startup', or to a wire 'tools-list' row/);
+    }
+    expect(() => validate({ ...GOOD_TOOL_INSERT, old: { name: "x" } })).toThrow(/Sanctioned change 't\/tool': an 'insert' change has no old/);
+    const { new: _new, ...withoutNew } = GOOD_TOOL_INSERT;
+    expect(() => validate(withoutNew)).toThrow(/Sanctioned change 't\/tool': an 'insert' change needs new/);
+    for (const bad of [{ title: "no name" }, { name: "" }, { name: 1 }, "iris_x", ["iris_x"], null]) {
+      expect(() => validate({ ...GOOD_TOOL_INSERT, new: bad }), JSON.stringify(bad)).toThrow(/Sanctioned change 't\/tool': new must be exactly one tool object/);
+    }
+    expect(() => validate({ ...GOOD_TOOL_INSERT, appendOnly: true })).toThrow(/Sanctioned change 't\/tool': an 'insert' change is never appendOnly/);
+  });
+
+  it("a tools-list insert applies: the tool is at its index, an index past the end is refused, and no other tool, row or server moves", () => {
+    const frozenRow = wireRows(frozenWire).get("iris-admin-mcp/main/tools-list")!;
+    const frozenTools = (JSON.parse(frozenRow.line) as { result: { tools: Array<{ name: string }> } }).result.tools;
+    const length = frozenTools.length;
+    const insert = (pointer: string, id = "t/tool"): Change => ({ ...GOOD_TOOL_INSERT, id, server: "iris-admin-mcp", pointer });
+    const toolsOf = (golden: unknown): Array<{ name: string }> =>
+      (JSON.parse(wireRows(golden as WireGolden).get("iris-admin-mcp/main/tools-list")!.line) as { result: { tools: Array<{ name: string }> } }).result.tools;
+
+    const middle = applySanctionedChanges(structuredClone(frozenWire), "wire", [insert("/result/tools/3")]);
+    expect(toolsOf(middle).map((tool) => tool.name)).toEqual([...frozenTools.slice(0, 3), GOOD_TOOL_INSERT.new, ...frozenTools.slice(3)].map((tool) => (tool as { name: string }).name));
+    expect(toolsOf(middle)[3]).toEqual(GOOD_TOOL_INSERT.new);
+    // The end of the array is in range; one past it is not; the count is the one after the earlier entries of the row.
+    expect(toolsOf(applySanctionedChanges(structuredClone(frozenWire), "wire", [insert(`/result/tools/${length}`)]))).toHaveLength(length + 1);
+    expect(() => applySanctionedChanges(structuredClone(frozenWire), "wire", [insert(`/result/tools/${length + 1}`)])).toThrow(
+      new RegExp(`Sanctioned change 't/tool': index ${length + 1} is out of range: the 'tools-list' row holds ${length} tools at this point`),
+    );
+    expect(() => applySanctionedChanges(structuredClone(frozenWire), "wire", [insert("/result/tools/0"), insert(`/result/tools/${length + 2}`, "t/second")])).toThrow(
+      new RegExp(`Sanctioned change 't/second': index ${length + 2} is out of range: .* holds ${length + 1} tools`),
+    );
+    // Every other row and every other server is the frozen one, and a handler golden ignores the entry.
+    const rows = wireRows(middle as WireGolden);
+    for (const [key, row] of wireRows(frozenWire)) {
+      if (key !== "iris-admin-mcp/main/tools-list") expect(rows.get(key), key).toEqual(row);
+    }
+    expect(applySanctionedChanges(structuredClone(frozenHandler), "handler", [insert("/result/tools/0")])).toEqual(frozenHandler);
   });
 
   it("a refused audit entry applies nothing: the entries before it are not returned, and the input golden is untouched", () => {

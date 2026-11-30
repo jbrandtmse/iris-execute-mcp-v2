@@ -9,11 +9,14 @@
  * kill) + SQL execute and SQL query. 14 package tools = 15 runtime (+ `iris_server_profiles`).
  * The target of about 13 runtime tools is a guideline, not a hard limit (L-4,
  * Project Lead decision 2026-10-14; AD-7).
- * `developer` = the full 32-tool dev server (all dev tools are dev-relevant).
+ * `developer` = the full 33-tool dev server (all dev tools are dev-relevant).
  *
- * `include union exclude` MUST equal the package's full 32-tool set for both
+ * `include union exclude` MUST equal the package's full 33-tool set for both
  * presets — enforced at `McpServerBase` construction by `assertPresetCoverage`
  * (see `index.ts`) and at test time by `presets.test.ts`.
+ *
+ * `iris_global_hexdump` (Story 46.1): `developer` include / `core` exclude. Byte-level debugging of a value,
+ * not the everyday loop, so `core` stays at 14 package tools (15 runtime).
  *
  * `iris_test_coverage` (Story 40.1): `developer` include / `core` exclude. A coverage run starts an
  * instance-wide monitor session, so it is not an everyday-loop tool, and `core` stays at 14 package tools
@@ -80,6 +83,7 @@ export const toolPresets: ToolPresetRosters = {
       "iris_env_promote",
       "iris_test_status",
       "iris_test_coverage",
+      "iris_global_hexdump",
     ],
   },
   developer: {
@@ -116,6 +120,7 @@ export const toolPresets: ToolPresetRosters = {
       "iris_doc_edit",
       "iris_sql_query",
       "iris_test_coverage",
+      "iris_global_hexdump",
     ],
     exclude: [],
   },

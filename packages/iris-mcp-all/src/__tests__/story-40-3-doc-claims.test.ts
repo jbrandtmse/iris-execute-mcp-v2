@@ -205,8 +205,8 @@ describe("Story 40.3: tool_support.md", () => {
   });
 
   it("keeps the suite at 110 package tools and 115 advertised", () => {
-    expect(toolSupport).toContain("| `@iris-mcp/dev` | 20 | 12 | 0 | **32** | **33** |");
-    expect(toolSupport).toContain("| **Total** | **20** | **85** | **5** | **110** | **115** |");
+    expect(toolSupport).toContain("| `@iris-mcp/dev` | 20 | 13 | 0 | **33** | **34** |");
+    expect(toolSupport).toContain("| **Total** | **20** | **86** | **5** | **111** | **116** |");
   });
 });
 

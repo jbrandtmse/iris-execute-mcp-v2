@@ -38,9 +38,18 @@
 //           server (one of the golden's servers), session (required for "wire", absent for "handler"), label (the
 //           row; absent when `section` is "audit" or "startup"), section (optional, "audit" or "startup", "handler"
 //           only), pointer (RFC 6901, starting with "/", inside the parsed line, or `/<audit index>/<member>...` for
-//           the audit section, or `/<index>` for the startup section), op ("replace" | "remove", or "insert" for the
-//           startup section only), old (required, absent for "insert"), new (required for "replace" and "insert",
-//           absent for "remove"), appendOnly (optional boolean).
+//           the audit section, or `/<index>` for the startup section, or `/result/tools/<index>` for a tools-list insert),
+//           op ("replace" | "remove", or "insert" for the startup section and for a wire tools-list row), old (required,
+//           absent for "insert"), new (required for "replace" and "insert", absent for "remove"), appendOnly (optional
+//           boolean).
+//   A "wire" entry with `op: "insert"` adds one tool to a `tools-list` row (Epic 46: a new tool is inserted into a session's
+//   tools-list row, one entry per tool, with the sanction id of the story that adds it). Its `label` is `tools-list`, its
+//   pointer is `/result/tools/<index>`, an index from 0 to the number of tools the row holds at that point (counted after the
+//   earlier entries of the same row, in file order), and `new` is exactly one tool object, an object with a non-empty `name`.
+//   It has no `old`, because it removes nothing, and it is never `appendOnly`. Every other `insert`, on a wire row other than
+//   `tools-list`, on a handler row, on an audit element, or at another pointer, is refused. Every tool that no entry inserts stays
+//   the frozen one. The loader refuses, naming the entry `id`, an index out of range, a `new` of another shape, and an `old` that
+//   is present.
 //   Changes to one row, to one audit element, or to the startup array of one server apply in file order.
 
 import { readFileSync } from 'node:fs';
@@ -175,7 +184,18 @@ function validateChange(change, index) {
     if (hasOwn(change, 'appendOnly')) refuse("an 'insert' change is never appendOnly.");
     return id;
   }
-  if (change.op === 'insert') refuse("an 'insert' change belongs to section 'startup'.");
+  if (change.op === 'insert') {
+    const toolInsert =
+      change.golden === 'wire' && change.label === 'tools-list' && typeof change.pointer === 'string' && /^\/result\/tools\/(0|[1-9][0-9]*)$/.test(change.pointer);
+    if (!toolInsert) {
+      refuse("an 'insert' change belongs to section 'startup', or to a wire 'tools-list' row at /result/tools/<index>.");
+    }
+    if (hasOwn(change, 'old')) refuse("an 'insert' change has no old: it removes nothing.");
+    if (!hasOwn(change, 'new')) refuse("an 'insert' change needs new.");
+    if (!isObject(change.new) || !isText(change.new.name)) refuse('new must be exactly one tool object: an object with a non-empty name.');
+    if (hasOwn(change, 'appendOnly')) refuse("an 'insert' change is never appendOnly.");
+    return id;
+  }
   if (change.op !== 'replace' && change.op !== 'remove') refuse("op must be 'replace' or 'remove'.");
   if (!hasOwn(change, 'old')) refuse('old is required.');
   if (change.op === 'remove' && hasOwn(change, 'new')) refuse("a 'remove' change has no new.");
@@ -293,8 +313,24 @@ function applyStartupChange(clone, change) {
 }
 
 /**
+ * Apply one tools-list `insert` to `message`, the parsed line of the row: the tool `new` goes into `result.tools` at the index of
+ * the pointer, which must be from 0 to the array's current length (entries before it have already applied). Throws, naming the
+ * change, otherwise.
+ */
+function applyToolInsert(message, change) {
+  const tools = walk(message, ['result', 'tools']);
+  if (!Array.isArray(tools)) throw new Error(`${named(change.id)}: the '${change.label}' row has no result.tools array.`);
+  const index = indexOf(pointerTokens(change.pointer)[2]);
+  if (index > tools.length) {
+    throw new Error(`${named(change.id)}: index ${index} is out of range: the '${change.label}' row holds ${tools.length} tools at this point.`);
+  }
+  tools.splice(index, 0, structuredClone(change.new));
+}
+
+/**
  * A deep clone of `golden` with the ledger applied: each row that a `kind` change names carries its frozen line with
- * the changes of that row applied in file order and re-serialized with `JSON.stringify`, and each audit element that
+ * the changes of that row applied in file order and re-serialized with `JSON.stringify` (a tools-list insert adds its tool to
+ * the row's `result.tools`), and each audit element that
  * a handler change names carries the changed member, and each startup insert puts its request into the server's `startup`
  * array. No other field changes.
  *
@@ -325,6 +361,10 @@ export function applySanctionedChanges(golden, kind, changes) {
       parsed.set(row, message);
     }
     const message = parsed.get(row);
+    if (change.op === 'insert') {
+      applyToolInsert(message, change);
+      continue;
+    }
     const current = valueAt(message, change.pointer);
     if (current === undefined) throw new Error(`${named(change.id)}: pointer ${change.pointer} resolves to nothing in '${change.label}'.`);
     if (!sameJson(current, change.old)) throw new Error(`${named(change.id)}: old is not the value at ${change.pointer} in '${change.label}'.`);

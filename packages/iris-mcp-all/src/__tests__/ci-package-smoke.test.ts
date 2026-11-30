@@ -89,12 +89,12 @@ describe("the install manifest keeps every @iris-mcp package off the registry", 
 });
 
 describe("the tool counts the smoke expects", () => {
-  it("are the committed tools-list snapshot's, 27, 8, 33, 25 and 22", () => {
+  it("are the committed tools-list snapshot's, 27, 8, 34, 25 and 22", () => {
     expect(snapshotServers()).toEqual(SERVERS);
     expect(Object.fromEntries(SERVERS.map((server) => [server, expectedToolCount(server)]))).toEqual({
       "iris-admin-mcp": 27,
       "iris-data-mcp": 8,
-      "iris-dev-mcp": 33,
+      "iris-dev-mcp": 34,
       "iris-interop-mcp": 25,
       "iris-ops-mcp": 22,
     });

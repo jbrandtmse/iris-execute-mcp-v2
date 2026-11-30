@@ -219,7 +219,7 @@ describe("Story 40.4: the root README has the Test coverage section", () => {
     const match = /Last re-measured at Story (\d+)\.(\d+) \(`pnpm measure:tools-payload` on freshly built dists/.exec(squash(rootReadme));
     expect(match, "the re-measured sentence").not.toBeNull();
     expect(Number(match?.[1]) > 40 || (Number(match?.[1]) === 40 && Number(match?.[2]) >= 4)).toBe(true);
-    expect(lineStarting(rootReadme, "| @iris-mcp/dev | 33 /")).toMatch(/^\| @iris-mcp\/dev \| 33 \/ [\d,]+ \/ ~[\d,]+ \| 15 \/ [\d,]+ \/ ~[\d,]+ \| 33 \/ [\d,]+ \/ ~[\d,]+ \|$/);
+    expect(lineStarting(rootReadme, "| @iris-mcp/dev | 34 /")).toMatch(/^\| @iris-mcp\/dev \| 34 \/ [\d,]+ \/ ~[\d,]+ \| 15 \/ [\d,]+ \/ ~[\d,]+ \| 34 \/ [\d,]+ \/ ~[\d,]+ \|$/);
   });
 });
 
@@ -252,8 +252,8 @@ describe("Story 40.4: tool_support.md", () => {
   });
 
   it("keeps the suite at 110 package tools and 115 advertised", () => {
-    expect(toolSupport).toContain("| `@iris-mcp/dev` | 20 | 12 | 0 | **32** | **33** |");
-    expect(toolSupport).toContain("| **Total** | **20** | **85** | **5** | **110** | **115** |");
+    expect(toolSupport).toContain("| `@iris-mcp/dev` | 20 | 13 | 0 | **33** | **34** |");
+    expect(toolSupport).toContain("| **Total** | **20** | **86** | **5** | **111** | **116** |");
   });
 });
 

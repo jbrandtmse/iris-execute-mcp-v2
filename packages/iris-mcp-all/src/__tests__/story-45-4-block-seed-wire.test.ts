@@ -98,6 +98,7 @@ const DEV_COVERED: Covered[] = [
   { key: "iris_sql_execute", tool: "iris_sql_execute", args: { query: "SELECT 1" } },
   { key: "iris_global_get", tool: "iris_global_get", args: { global: "Story454Probe" } },
   { key: "iris_global_list", tool: "iris_global_list", args: {} },
+  { key: "iris_global_hexdump", tool: "iris_global_hexdump", args: { global: "Story454Probe" } },
   { key: "iris_execute_command", tool: "iris_execute_command", args: { command: 'Write "x"' } },
   { key: "iris_execute_classmethod", tool: "iris_execute_classmethod", args: { className: "Story454.Probe", methodName: "Run" } },
   { key: "iris_execute_tests", tool: "iris_execute_tests", args: { target: "Story454.Tests", level: "package" } },
@@ -451,7 +452,7 @@ describe("Story 45.4: block together with the read-only preset", () => {
       expect(covered.result.structuredContent).toEqual(governanceDenial("iris_sql_query", { dataPolicyApplied: "block" }));
       const write = await callCounted(served, { key: "iris_global_set", tool: "iris_global_set", args: { global: "Story454Probe", value: "x" } });
       expect(write.result.structuredContent).toEqual(governanceDenial("iris_global_set", { presetApplied: "read-only" }));
-      const both = await callCounted(served, DEV_COVERED[4] as Covered);
+      const both = await callCounted(served, DEV_COVERED.find((entry) => entry.key === "iris_execute_command") as Covered);
       expect(isDenied(both.result)).toBe(false);
       const report = await governanceReport(served.session);
       expect(report.configSource["iris_sql_query"]).toBe("dataPolicy");
@@ -536,8 +537,8 @@ describe("Story 45.4: allow, and a hidden tool, write no warning for what is not
       expect(warningLines(served)).toEqual([warningOf(`profile "default" (redact): ${rest.join(", ")}`)]);
     });
     await serve("dev", { IRIS_TOOLS_PRESET: "core" }, async (served) => {
-      // The core preset hides iris_global_list and iris_sql_analyze (Story 45.7 adds its three keys to the covered set; core does not list the tool).
-      const rest = DEV_WARNED.filter((key) => key !== "iris_global_list" && !key.startsWith("iris_sql_analyze:"));
+      // The core preset hides iris_global_list, iris_global_hexdump (Story 46.1) and iris_sql_analyze (Story 45.7 adds its three keys to the covered set; core does not list the tool).
+      const rest = DEV_WARNED.filter((key) => key !== "iris_global_list" && key !== "iris_global_hexdump" && !key.startsWith("iris_sql_analyze:"));
       expect(warningLines(served)).toEqual([warningOf(`profile "default" (redact): ${rest.join(", ")}`)]);
     });
     await serve("interop", { IRIS_TOOLS_DISABLE: "iris_transform_test" }, async (served) => {
@@ -551,7 +552,7 @@ describe("Story 45.4: allow, and a hidden tool, write no warning for what is not
       // The three iris_sql_analyze actions are reads (enabled by default, so kept by read-only): Story 45.7, DW-784.
       expect(warningLines(served)).toEqual([
         warningOf(
-          'profile "default" (redact): iris_sql_query, iris_global_get, iris_global_list, ' +
+          'profile "default" (redact): iris_sql_query, iris_global_get, iris_global_list, iris_global_hexdump, ' +
             "iris_sql_analyze:stats, iris_sql_analyze:running, iris_sql_analyze:advise",
         ),
       ]);
@@ -611,7 +612,7 @@ describe("QA 45.4: the wire cases cover the whole declaration, and a request rec
     expect(ALL_COVERED.map((entry) => entry.key).sort()).toEqual([...(await declaredBlockKeys())].sort());
   });
 
-  it("positive control: under allow each of the 15 covered keys reaches the listener, so a zero count under block means something", async (ctx) => {
+  it("positive control: under allow each of the 16 covered keys reaches the listener, so a zero count under block means something", async (ctx) => {
     if (skipIfReason(skipReason, ctx)) return;
     const env = { IRIS_DATA_POLICY: "allow", IRIS_GOVERNANCE: JSON.stringify({ global: { iris_test_coverage: true } }) };
     for (const [server, entries] of [["dev", DEV_COVERED], ["interop", INTEROP_COVERED], ["data", DATA_COVERED]] as const) {
@@ -676,7 +677,7 @@ describe("QA 45.4: each explicit layer re-enables a covered key, and nothing els
     const governanceFile = writeJson(fixtureDir, "governance-global.json", { global: { iris_execute_command: true } });
     await serve("dev", { IRIS_DATA_POLICY: "block", IRIS_GOVERNANCE_FILE: governanceFile }, async (served) => {
       expect(warningLines(served)).toEqual([blockWarningOf(`profile "default" (${REENABLED}): iris_execute_command ${FROM.file}`)]);
-      const run = await callCounted(served, DEV_COVERED[4] as Covered);
+      const run = await callCounted(served, DEV_COVERED.find((entry) => entry.key === "iris_execute_command") as Covered);
       expect(isDenied(run.result)).toBe(false);
       expect(run.requests, "the re-enabled call reached IRIS").toBeGreaterThan(0);
       const report = await governanceReport(served.session);

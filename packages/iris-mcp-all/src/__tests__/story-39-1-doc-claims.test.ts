@@ -126,7 +126,7 @@ describe("Story 39.1: tool_support.md states the tool and the default state", ()
 
   it("counts the suite at 110 tools, 85 of them on the custom handlers, and the interop row at 24 / 25 (Story 39.5 added one; Story 40.1 added iris_test_coverage)", () => {
     expect(toolSupport).toContain("| `@iris-mcp/interop` | 0 | 24 | 0 | **24** | **25** |");
-    expect(toolSupport).toContain("| **Total** | **20** | **85** | **5** | **110** | **115** |");
+    expect(toolSupport).toContain("| **Total** | **20** | **86** | **5** | **111** | **116** |");
   });
 });
 

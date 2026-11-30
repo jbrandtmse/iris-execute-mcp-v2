@@ -25,13 +25,13 @@ The five servers it depends on:
 
 | Package | Domain | Tools | Description |
 |---------|--------|------:|-------------|
-| [@iris-mcp/dev](../iris-dev-mcp/README.md) | Development | 32 | ObjectScript document CRUD, guarded surgical line edits of existing documents, compilation, SQL, globals, code execution, unit tests, package browsing, bulk export, macro-expanded routine lookup, SQL query analysis and performance advisories, lines-of-code metrics, cross-profile environment diff & promotion, long-running test-run re-attach/read/cancel, line coverage of a test run (disabled by default) |
+| [@iris-mcp/dev](../iris-dev-mcp/README.md) | Development | 33 | ObjectScript document CRUD, guarded surgical line edits of existing documents, compilation, SQL, globals (with a hex dump of a node's value, `iris_global_hexdump`), code execution, unit tests, package browsing, bulk export, macro-expanded routine lookup, SQL query analysis and performance advisories, lines-of-code metrics, cross-profile environment diff & promotion, long-running test-run re-attach/read/cancel, line coverage of a test run (disabled by default) |
 | [@iris-mcp/admin](../iris-admin-mcp/README.md) | Administration | 26 | Namespace, database, user, role, resource (incl. SQL privileges), web-app, SSL/TLS, OAuth2, service, LDAP, X.509, and audit management |
 | [@iris-mcp/interop](../iris-interop-mcp/README.md) | Interoperability | 24 | Ensemble/Health Connect production lifecycle, production item management, system default settings, credentials, lookups, rules, transforms, message-trace Mermaid diagrams, message header, body content and Search Table search (`iris_message_search`, read-only; the body and searchTable actions are refused under the `block` data policy), message body reading (`iris_message_body`, a read under the data policy), message resend/replay |
 | [@iris-mcp/ops](../iris-ops-mcp/README.md) | Operations & Monitoring | 21 | Composite health check (`iris_health_check`), system metrics, jobs, locks, journals, mirrors, audit, database integrity, licensing, ECP, tasks, alert management, process control, database maintenance operations, backups |
 | [@iris-mcp/data](../iris-data-mcp/README.md) | Data & Analytics | 7 | DocDB document database, DeepSee analytics (MDX/cubes), REST API management |
 
-> **110 tools** across 5 servers. Each server additionally provides the framework tool `iris_server_profiles` (so each advertises one more than its package total).
+> **111 tools** across 5 servers. Each server additionally provides the framework tool `iris_server_profiles` (so each advertises one more than its package total).
 
 ### Discover profiles & policy first
 
@@ -43,7 +43,7 @@ Every server in this suite supports `IRIS_TOOLS_PRESET`/`IRIS_TOOLS_DISABLE`/`IR
 
 | Server | full (runtime) | core (runtime) | developer (runtime) |
 |---|:---:|:---:|:---:|
-| `@iris-mcp/dev` | 33 | 15 | 33 |
+| `@iris-mcp/dev` | 34 | 15 | 34 |
 | `@iris-mcp/admin` | 27 | 13 | 11 |
 | `@iris-mcp/interop` | 25 | 12 | 25 |
 | `@iris-mcp/ops` | 22 | 10 | 10 |

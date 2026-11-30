@@ -32,7 +32,7 @@ All servers use the same environment variables:
 | `IRIS_PASSWORD` | *(required)* | IRIS password |
 | `IRIS_NAMESPACE` | `USER` | Default IRIS namespace |
 | `IRIS_HTTPS` | `false` | Use HTTPS instead of HTTP |
-| `IRIS_DATA_POLICY` | *(unset — `redact`)* | **Optional.** `block`, `redact` or `allow`: the PHI data policy (per profile: an `IRIS_PROFILES` entry's `dataPolicy` or the governance file's `dataPolicy` section). `block` turns off the raw-read and code-execution tools of this server: `iris_sql_query`, `iris_sql_execute`, `iris_global_get`, `iris_global_list`, `iris_execute_command`, `iris_execute_classmethod`, `iris_execute_tests` and `iris_test_coverage` (the last is a write that is off by default anyway), and from `1.3.0` the `stats`, `running` and `advise` actions of `iris_sql_analyze`, which return other sessions' statement text or bound literals (`explain` and `indexUsage` stay on; sanctioned change `S-45.7-block-sql-analyze`). An explicit governance key re-enables one (`{"profiles":{"prod":{"iris_sql_query":true}}}`); `IRIS_TOOLS_ENABLE` only shows a tool and does not. Under `redact` (the default) nothing changes except one startup `[WARN]` line naming the enabled ones, because `redact` covers message bodies only; under `block` the line names only the ones an explicit key re-enabled, and the setting that did. Sanctioned change `S-45.4-block-raw-tools`. See [PHI data policy](../../README.md#phi-data-policy) in the suite README. |
+| `IRIS_DATA_POLICY` | *(unset — `redact`)* | **Optional.** `block`, `redact` or `allow`: the PHI data policy (per profile: an `IRIS_PROFILES` entry's `dataPolicy` or the governance file's `dataPolicy` section). `block` turns off the raw-read and code-execution tools of this server: `iris_sql_query`, `iris_sql_execute`, `iris_global_get`, `iris_global_list`, `iris_global_hexdump`, `iris_execute_command`, `iris_execute_classmethod`, `iris_execute_tests` and `iris_test_coverage` (the last is a write that is off by default anyway), and from `1.3.0` the `stats`, `running` and `advise` actions of `iris_sql_analyze`, which return other sessions' statement text or bound literals (`explain` and `indexUsage` stay on; sanctioned change `S-45.7-block-sql-analyze`). An explicit governance key re-enables one (`{"profiles":{"prod":{"iris_sql_query":true}}}`); `IRIS_TOOLS_ENABLE` only shows a tool and does not. Under `redact` (the default) nothing changes except one startup `[WARN]` line naming the enabled ones, because `redact` covers message bodies only; under `block` the line names only the ones an explicit key re-enabled, and the setting that did. Sanctioned change `S-45.4-block-raw-tools`. See [PHI data policy](../../README.md#phi-data-policy) in the suite README. |
 | `IRIS_ACCEPT_LANGUAGE` | `en-US,en;q=0.9` | **Optional.** `Accept-Language` header sent on every request, pinning `%Status` error text to a predictable language instead of whatever locale an unspecified header resolves to. IRIS also chooses the message language per request, by matching this header against the languages the instance has, so a localized prefix can still appear when the header names one — existing prefix-stripping is unaffected. Details: [suite README](../../README.md#2-set-environment-variables). |
 
 ### Multiple servers & the `server` parameter
@@ -47,7 +47,7 @@ Set `IRIS_GOVERNANCE_PRESET=read-only` to block every write-classified action on
 
 ### Tool Visibility (`IRIS_TOOLS_PRESET`)
 
-Set `IRIS_TOOLS_PRESET=core` to trim this server's `tools/list` to a **15-tool runtime roster** (14 package tools + `iris_server_profiles`; about 13 is a guideline, not a hard limit) — the authoring loop (get/edit/put/list/compile/load), the execution & debug loop (command/classmethod/tests, global get/set/kill), and the SQL tools `iris_sql_execute` and `iris_sql_query`. `iris_doc_get` and `iris_doc_edit` are a pair and stay co-visible in every preset, and so are `iris_test_coverage` and `iris_test_status` (both outside `core`). `IRIS_TOOLS_PRESET=developer` keeps all **33 runtime tools** (32 + `iris_server_profiles`) visible — every tool on this server is already dev-relevant, so `developer` behaves like `full` here. Omit (or set `"full"`) for today's behavior — every tool visible, byte-for-byte. `IRIS_TOOLS_DISABLE`/`IRIS_TOOLS_ENABLE` hide/force-show individual tools independent of the preset. This is orthogonal to `IRIS_GOVERNANCE_PRESET` above (visibility = does the agent know a tool exists; governance = is an already-visible call allowed). Full model, exact per-tool roster, and the payload-size measurements: [Tool Visibility Presets](../../README.md#tool-visibility-presets).
+Set `IRIS_TOOLS_PRESET=core` to trim this server's `tools/list` to a **15-tool runtime roster** (14 package tools + `iris_server_profiles`; about 13 is a guideline, not a hard limit) — the authoring loop (get/edit/put/list/compile/load), the execution & debug loop (command/classmethod/tests, global get/set/kill), and the SQL tools `iris_sql_execute` and `iris_sql_query`. `iris_doc_get` and `iris_doc_edit` are a pair and stay co-visible in every preset, and so are `iris_test_coverage` and `iris_test_status` (both outside `core`). `IRIS_TOOLS_PRESET=developer` keeps all **34 runtime tools** (33 + `iris_server_profiles`) visible — every tool on this server is already dev-relevant, so `developer` behaves like `full` here. Omit (or set `"full"`) for today's behavior — every tool visible, byte-for-byte. `IRIS_TOOLS_DISABLE`/`IRIS_TOOLS_ENABLE` hide/force-show individual tools independent of the preset. This is orthogonal to `IRIS_GOVERNANCE_PRESET` above (visibility = does the agent know a tool exists; governance = is an already-visible call allowed). Full model, exact per-tool roster, and the payload-size measurements: [Tool Visibility Presets](../../README.md#tool-visibility-presets).
 
 > **Prompt-pack limitation.** Two of this server's prompts call tools `core` hides: `diagnose-slow-query` calls `iris_sql_analyze` (hidden under `core`), and `promote-environment-change` calls `iris_env_diff`/`iris_env_promote` (both hidden together under `core` — they are always co-visible). Both prompts work unchanged under `full` or `developer`. Running under `core`, either switch to `full`/`developer` or set `IRIS_TOOLS_ENABLE` to re-show the specific tool(s) the prompt needs.
 
@@ -218,6 +218,7 @@ Provided by the shared framework and available on **every** suite server (Epic 1
 | `iris_global_set` | Set a global node value (verified) | `global`, `value`, `subscripts?`, `namespace?` | destructive, idempotent |
 | `iris_global_kill` | Delete a global node or subtree | `global`, `subscripts?`, `namespace?` | destructive, idempotent |
 | `iris_global_list` | List globals with optional filter | `filter?`, `caseSensitive?`, `cursor?`, `namespace?` | readOnly, idempotent |
+| `iris_global_hexdump` | Hex dump of a global node's value, in the layout of ZZDUMP (Story 46.1) | `global`, `subscripts?`, `namespace?`, `offset?`, `maxLength?` | readOnly, idempotent |
 
 ### Execution Tools
 
@@ -1341,6 +1342,44 @@ The `filter` is applied client-side as a **case-insensitive** substring match by
 Pass `caseSensitive: true` to restore the old case-sensitive (exact substring) behavior.
 </details>
 
+<details>
+<summary><strong>iris_global_hexdump</strong> -- Hex dump of a global node's value (Story 46.1)</summary>
+
+Shows the exact characters of a value: control characters, wide characters, and the bytes of `$list` and `$vector` values, which `iris_global_get` returns only as JSON text. The dump is formatted on IRIS in the layout of the terminal `ZZDUMP` command and returned as text.
+
+**Input:**
+```json
+{
+  "global": "MyData",
+  "subscripts": "\"row\",1",
+  "offset": 0,
+  "maxLength": 1024
+}
+```
+
+`global`, `subscripts` and `namespace` follow `iris_global_get`. `offset` (an integer from 0, default 0) is the number of characters to skip, and `maxLength` (an integer from 1 to 4096, default 1024) is the number of characters to dump. Both are always sent to IRIS, and a value outside these bounds is refused before any request.
+
+**Output** (`structuredContent`; the text content is one summary line, a blank line, then the dump):
+```json
+{
+  "dump": "0000: 48 65 6C 6C 6F 2C 20 57 6F 72 6C 64 21                  Hello, World!",
+  "defined": true,
+  "dollarData": 1,
+  "length": 13,
+  "wide": false,
+  "vector": false,
+  "offset": 0,
+  "returned": 13,
+  "truncated": false
+}
+```
+
+- **Layout (ZZDUMP).** A narrow value has 16 characters per line with 2 hex digits each; a wide value (one with a character above code 255) has 8 per line with 4 digits. Each line starts with the character offset in hex (at least 4 digits, `10000` from 65536), then the hex groups, then the text column at column 62, where codes 0-31 and 127-159 show as `.`. A `$vector` value is dumped as its serialized form (`vector: true`).
+- **Fields.** `defined` is true when the node holds a value or has children, and `dollarData` is `$Data` (0, 1, 10 or 11). `length` is the length of the whole value, `returned` the characters in this dump, and `truncated` is true when more follow: the summary line then names the `offset` to pass to continue.
+- **An undefined node** is a normal response (`defined: false`, `dollarData: 0`, an empty `dump`). A node with children only has an empty value and `dollarData` 10.
+- **Default state.** `iris_global_hexdump` is a read: **enabled by default**, including under the read-only preset. It reads the same data as `iris_global_get`, so `IRIS_DATA_POLICY=block` turns it off, and it is not in the `core` tool-visibility preset.
+</details>
+
 **`subscripts` contract and security note (Story 36.4):** `subscripts` is always treated as literal
 DATA, never as code. The rules:
 
@@ -2094,7 +2133,7 @@ as `iris_doc_export`'s `destinationDir`). That action is `iris_test_status:expor
 
 Most tools accept an optional `namespace` parameter to target a specific IRIS namespace. If omitted, the configured default namespace (`IRIS_NAMESPACE` environment variable) is used.
 
-**All 32 tools in this package accept the `namespace` parameter** except:
+**All 33 tools in this package accept the `namespace` parameter** except:
 - `iris_server_info` -- Server-level info, no namespace needed
 
 Tools that use the Atelier REST API (doc, compile, intelligence, server tools) resolve namespace via the Atelier URL path. Tools that use the custom REST endpoint (global, execute, SQL execute/query tools) pass namespace as a request parameter. `iris_env_diff`/`iris_env_promote` are the exception in spirit rather than mechanism: their `namespace` overrides BOTH the `source` and `target` profile's namespace identically (each side otherwise falls back to its own profile's configured default), rather than targeting one connection's namespace like every other tool here.

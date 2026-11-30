@@ -240,6 +240,39 @@ function sanctionedTool(pkg: string, then: Tool): Tool {
   return expected;
 }
 
+/**
+ * Story 46.1 (S-46.1-hexdump-tool), written from its spec: the dev server lists `iris_global_hexdump` just before the framework's
+ * `iris_server_profiles`, and nothing else of its tools moves. Returns the tools without it, and the tool itself (the dev server only).
+ * Its declarations are checked here against the spec; its description is the tool's own text, pinned by the ledger entry.
+ */
+function splitHexdump(pkg: string, tools: Tool[]): { rest: Tool[]; hexdump?: Tool } {
+  if (pkg !== "iris-dev-mcp") return { rest: tools };
+  const at = tools.findIndex((tool) => tool.name === "iris_global_hexdump");
+  expect(at, "iris_global_hexdump is listed just before the framework's iris_server_profiles").toBe(tools.length - 2);
+  expect(tools[tools.length - 1]?.name, "the framework's iris_server_profiles is last").toBe("iris_server_profiles");
+  const hexdump = tools[at] as Tool & { annotations: Json; inputSchema: Schema & { required: string[] } };
+  expect(hexdump["title"]).toBe("Hex Dump Global");
+  expect(hexdump.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
+  expect(Object.keys(hexdump.inputSchema.properties)).toEqual(["global", "subscripts", "namespace", "offset", "maxLength", "server"]);
+  expect(hexdump.inputSchema.required).toEqual(["global"]);
+  expect(hexdump.inputSchema.properties["maxLength"]).toMatchObject({ type: "integer", minimum: 1, maximum: 4096 });
+  expect(hexdump.inputSchema.properties["offset"]).toMatchObject({ type: "integer", minimum: 0 });
+  return { rest: tools.filter((_, index) => index !== at), hexdump };
+}
+
+/**
+ * Story 46.1 (S-46.1-hexdump-governance): the dev server's governance document names the new key in its `policy` and `configSource` maps.
+ * `text` is the document's JSON text; the result is the text without those two members, which is the frozen one.
+ */
+function withoutHexdumpKey(text: string): string {
+  const document = JSON.parse(text) as { policy: Record<string, unknown>; configSource: Record<string, unknown> };
+  expect(document.policy["iris_global_hexdump"], "the new key is enabled by default").toBe(true);
+  expect(document.configSource["iris_global_hexdump"]).toBe("default");
+  delete document.policy["iris_global_hexdump"];
+  delete document.configSource["iris_global_hexdump"];
+  return JSON.stringify(document);
+}
+
 /** The `resend-failed-messages` steps 3 and 4 as Story 43.4 wrote them (decision #24), and as they stood before. */
 const NEW_STEP_3 = `3. The preview always reports the full match count. If it exceeds \`maxMessages\` (default 100, hard cap 500), the executing call in step 4 would be refused rather than truncated-and-executed ${EM_DASH} narrow the \`from\`/\`to\` window or the \`item\` filter and repeat step 1; do not raise \`maxMessages\` past what the user has reviewed.`;
 const OLD_STEP_3 = `3. If the match count exceeds \`maxMessages\` (default 100, hard cap 500), the call is refused rather than truncated-and-executed ${EM_DASH} narrow the \`from\`/\`to\` window or the \`item\` filter and repeat step 1; do not raise \`maxMessages\` past what the user has reviewed.`;
@@ -338,7 +371,7 @@ describe.each(GOLDEN_PACKAGES as string[])("%s: the sanctioned changes on the wi
 
     it("tools/list: every tool is its frozen entry plus what the specs sanction (the dialog sentence, the 13 destructiveHint flips, the corrected resend texts) and nothing else", () => {
       const before = frozenTools(pkg, "main", era);
-      const after = (live("tools-list").frame.result as { tools: Tool[] }).tools;
+      const after = splitHexdump(pkg, (live("tools-list").frame.result as { tools: Tool[] }).tools).rest;
       expect(after.map((tool) => tool.name), "the same tools in the same order").toEqual(before.map((tool) => tool.name));
       const sanctioned = SANCTIONED[pkg] ?? {};
       for (const [index, tool] of after.entries()) {
@@ -359,7 +392,7 @@ describe.each(GOLDEN_PACKAGES as string[])("%s: the sanctioned changes on the wi
 
     it("tools/list: exactly the flipped tools of this server declare destructiveHint true where the frozen entry said false, and every other hint is frozen", () => {
       const before = frozenTools(pkg, "main", era);
-      const after = (live("tools-list").frame.result as { tools: Tool[] }).tools;
+      const after = splitHexdump(pkg, (live("tools-list").frame.result as { tools: Tool[] }).tools).rest;
       const moved: string[] = [];
       for (const [index, tool] of after.entries()) {
         const then = before[index] as Tool;
@@ -385,6 +418,14 @@ describe.each(GOLDEN_PACKAGES as string[])("%s: the sanctioned changes on the wi
       for (const label of ["resources-templates-list", "resources-read:default", "resources-read:unknown-profile", "resources-read:no-match", "prompts-list"]) {
         const answer = live(label);
         const then = JSON.parse(frozenRow(pkg, "main", label).line) as { result?: Json; error?: Json };
+        if (pkg === "iris-dev-mcp" && label === "resources-read:default") {
+          // Story 46.1: the dev governance document gains the key of iris_global_hexdump; with it removed the answer is the frozen one.
+          const contents = (answer.frame.result as { contents: Array<{ text: string } & Json> }).contents;
+          const frozenContents = (then.result as { contents: Array<{ text: string } & Json> }).contents;
+          expect(contents, `${label}: one content`).toHaveLength(frozenContents.length);
+          expect({ ...contents[0], text: withoutHexdumpKey(contents[0]!.text) }, `${label}: the frozen content once the key is removed`).toEqual(frozenContents[0]);
+          continue;
+        }
         if (era === "legacy") {
           expect(rawWithIdZero(answer.line), `${label}: the raw line is the frozen line`).toBe(rawWithIdZero(frozenRow(pkg, "main", label).line));
         } else if (then.result !== undefined) {

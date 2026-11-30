@@ -50,10 +50,10 @@ describe("iris-dev-mcp tool visibility presets (Story 30.1)", () => {
     });
   });
 
-  it("pins the exact roster sizes (dev: core 14/18, developer 32/0 - Story 36.2 added iris_test_status and Story 40.1 added iris_test_coverage, both developer-include/core-exclude; Story 38.4 added iris_doc_edit and Story 38.5 added iris_sql_query to both)", () => {
+  it("pins the exact roster sizes (dev: core 14/19, developer 33/0 - Story 46.1 added iris_global_hexdump, developer-include/core-exclude; Story 36.2 added iris_test_status and Story 40.1 added iris_test_coverage, both developer-include/core-exclude; Story 38.4 added iris_doc_edit and Story 38.5 added iris_sql_query to both)", () => {
     expect(toolPresets.core.include.length).toBe(14);
-    expect(toolPresets.core.exclude.length).toBe(18);
-    expect(toolPresets.developer.include.length).toBe(32);
+    expect(toolPresets.core.exclude.length).toBe(19);
+    expect(toolPresets.developer.include.length).toBe(33);
     expect(toolPresets.developer.exclude.length).toBe(0);
   });
 

@@ -98,7 +98,7 @@ function firstShowing(tokens: string[]): Preset | null {
 const files: ContentFile[] = agentContentFiles(REPO_ROOT);
 
 describe("the oracle reads the real servers, and the presets can tell a skill apart (project rule #59)", () => {
-  it("under full each server advertises exactly the tools of its built package plus the discovery tool: 115 in all", async () => {
+  it("under full each server advertises exactly the tools of its built package plus the discovery tool: 116 in all", async () => {
     let total = 0;
     for (const pkg of SERVERS) {
       const mod = (await import(pathToFileURL(path.join(REPO_ROOT, "packages", pkg, "dist", "tools", "index.js")).href)) as { tools: Array<{ name: string }> };
@@ -106,7 +106,7 @@ describe("the oracle reads the real servers, and the presets can tell a skill ap
       expect([...listing(pkg, "full")].sort(), `${pkg} under full`).toEqual(expected);
       total += expected.length;
     }
-    expect(total).toBe(115);
+    expect(total).toBe(116);
   });
 
   it("core and developer each hide tools that full shows, on some server, and neither preset contains the other", () => {

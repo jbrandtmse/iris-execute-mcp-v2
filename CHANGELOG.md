@@ -2,6 +2,16 @@
 
 All notable changes to the IRIS MCP Server Suite are documented in this file.
 
+## [Unreleased] - Story 46.1: Hex Dump of a Global Node
+
+Epic 46 Value and Object-Code Inspection. One new `@iris-mcp/dev` tool, `iris_global_hexdump` (dev 32 to 33 package tools; the suite 110 to 111 package tools, 115 to 116 advertised), and one new IRIS route behind it. An agent can now see the exact characters of a global node (control characters, wide characters, the bytes of `$list` and `$vector` values) without permission to run code.
+
+- **`iris_global_hexdump` returns a hex dump of one window of a global node's value, formatted on IRIS in the layout of the terminal `ZZDUMP` command (`S-46.1-hexdump-tool`).** Inputs are `global`, `subscripts` and `namespace` as for `iris_global_get`, plus `offset` (default 0) and `maxLength` (default 1024, at most 4096). The result carries `dump`, `defined`, `dollarData`, `length`, `wide`, `vector`, `offset`, `returned` and `truncated`; a truncated dump says which `offset` to pass to continue. An undefined node is a normal response. The route is `GET /global/dump`: additive, and the four existing `/global` routes and their handlers are unchanged (a test pins each by hash). The expected dumps are captures of the real `ZZDUMP`, and a gate that runs against a throwaway IRIS checks the route against them byte for byte, in two namespaces and as a least-privilege account (a `<PROTECT>` refusal).
+- **Default state.** The tool is a read, so it is **enabled by default**, including under the read-only preset. It is in the `developer` preset and not in `core` (which stays at 15 runtime tools), and it is not in the frozen governance baseline.
+- **`IRIS_DATA_POLICY=block` turns it off, with `iris_global_get` (`S-46.1-hexdump-governance`).** It reads the same data, so it joins the raw-read and code-execution keys that `block` seeds disabled; the covered set is now 16 keys (as of 2026-11-29). An explicit governance key re-enables it, and the startup `[WARN]` line names it while it is enabled. Nothing changes under `redact` or `allow` except that the dev server's startup warning also names it.
+- **Sanctioned changes to the frozen goldens (AD-15).** `S-46.1-hexdump-tool` inserts the tool into the dev `main` session's `tools/list` row. A new governed tool also adds its key to the discovery tool's `policy` and `configSource` maps, to the visible tool count and to the governance resource, which `S-46.1-hexdump-governance` records (five entries). Nothing else of any golden moves.
+- **IRIS side.** `ExecuteMCPv2.REST.Global` gains `DumpGlobal` and `FormatDump`, and `ExecuteMCPv2.REST.Dispatch` the route. `BOOTSTRAP_VERSION` moves `1.3.0+13.864f12b75f7b` to `1.3.0+14.d8510ee0a835`. After the release that carries this, run one server start with the automatic install on, or `zpm "install iris-execute-mcp-v2 <version>"`, so that the IRIS side has the route.
+
 ## [1.3.0] — 2026-11-26
 
 Epic 45 Security Boundaries, a minor release (approved by the owner on 2026-11-26) because it adds a setting and makes sanctioned behavior changes. It answers GitHub issue #1, which asked what the suite's safety settings really protect. The SQL tools now respect the account's SQL privileges, a read-only server no longer installs anything on IRIS, one command removes the IRIS side carefully, `IRIS_DATA_POLICY=block` also turns off the tools that read raw data or run code, and the README says where the protection ends: the safety settings guard the agent, and the IRIS account's privileges guard the data. The `[1.3.0 detail]` sections below have the details. Every behavior change here is a sanctioned AD-15 change, named by its `S-45.*` id and recorded with its wave-10 decision.
@@ -3786,8 +3796,8 @@ added without a visibility disposition cannot ship silently mis-classified. `iri
 `iris_doc_get` / `iris_doc_edit` are a second pair, as of Story 39.5 `iris_message_search` /
 `iris_message_body` are a third, and as of Story 40.1 `iris_test_coverage` / `iris_test_status` are a
 fourth). Roster summary (runtime
-tool counts, as of Story 40.1): `full` 33/27/25/22/8 (dev/admin/interop/ops/data), `core`
-15/13/12/10/8, `developer` 33/11/25/10/8 — every `core` server lands at about 13 runtime tools, a
+tool counts, as of Story 46.1): `full` 34/27/25/22/8 (dev/admin/interop/ops/data), `core`
+15/13/12/10/8, `developer` 34/11/25/10/8 — every `core` server lands at about 13 runtime tools, a
 guideline and not a hard limit (L-4; dev is at 15).
 Measured `tools/list` payload bytes/tokens per server × preset are recorded in the suite README's
 [Tool Visibility Presets](README.md#tool-visibility-presets) section (up to ~58% fewer bytes under

@@ -1,11 +1,12 @@
 /**
  * Global operation tools for the IRIS Development MCP server.
  *
- * Provides four tools for managing IRIS globals via the custom REST endpoint:
+ * Provides five tools for managing IRIS globals via the custom REST endpoint:
  * - {@link globalGetTool} — Read a global node value
  * - {@link globalSetTool} — Set a global node value (with verification)
  * - {@link globalKillTool} — Delete a global node or subtree
  * - {@link globalListTool} — List globals in a namespace
+ * - {@link globalHexdumpTool} - Hex dump of a global node's value (read-only)
  *
  * All tools call the custom REST service at `/api/executemcp/v2/global`,
  * NOT the Atelier API. Namespace is passed as a query parameter or in
@@ -18,6 +19,25 @@ import { z } from "zod";
 /** Base URL for the custom ExecuteMCPv2 REST service. */
 const BASE_URL = "/api/executemcp/v2";
 
+// -- Shared input fields (iris_global_get, iris_global_hexdump) ---
+
+/** The `global` input: a global name without the caret. */
+export const globalNameField = z
+  .string()
+  .describe("Global name without the caret (e.g., 'MyGlobal', not '^MyGlobal')");
+
+/** The `subscripts` input: a comma-separated subscript string. */
+export const globalSubscriptsField = z
+  .string()
+  .optional()
+  .describe("Subscripts as a comma-separated string. Use quotes for string keys: '\"key1\",\"key2\"'. Use plain numbers for numeric keys: '1,2,3'. Leave empty for the root node.");
+
+/** The `namespace` input: the target namespace. */
+export const globalNamespaceField = z
+  .string()
+  .optional()
+  .describe("Target namespace (default: configured)");
+
 // ── iris_global_get ──────────────────────────────────────────────
 
 export const globalGetTool: ToolDefinition = {
@@ -27,17 +47,9 @@ export const globalGetTool: ToolDefinition = {
     "Read the value of an IRIS global node. Returns the value and whether the node is defined. " +
     "Supports multi-level subscripts passed as a comma-separated string.",
   inputSchema: z.object({
-    global: z
-      .string()
-      .describe("Global name without the caret (e.g., 'MyGlobal', not '^MyGlobal')"),
-    subscripts: z
-      .string()
-      .optional()
-      .describe("Subscripts as a comma-separated string. Use quotes for string keys: '\"key1\",\"key2\"'. Use plain numbers for numeric keys: '1,2,3'. Leave empty for the root node."),
-    namespace: z
-      .string()
-      .optional()
-      .describe("Target namespace (default: configured)"),
+    global: globalNameField,
+    subscripts: globalSubscriptsField,
+    namespace: globalNamespaceField,
   }),
   annotations: {
     readOnlyHint: true,
@@ -345,6 +357,121 @@ export const globalListTool: ToolDefinition = {
             {
               type: "text",
               text: `Error listing globals: ${error.message}`,
+            },
+          ],
+          isError: true,
+        };
+      }
+      throw error;
+    }
+  },
+};
+
+// -- iris_global_hexdump ------------------------------------------
+
+/** Fields of the dump route's `result`, passed through unchanged as `structuredContent`. */
+interface GlobalHexdumpResult {
+  dump: string;
+  defined: boolean;
+  dollarData: number;
+  length: number;
+  wide: boolean;
+  vector: boolean;
+  offset: number;
+  returned: number;
+  truncated: boolean;
+}
+
+/** Documented defaults, sent explicitly on every call. */
+const HEXDUMP_DEFAULT_OFFSET = 0;
+const HEXDUMP_DEFAULT_MAX_LENGTH = 1024;
+
+export const globalHexdumpTool: ToolDefinition = {
+  name: "iris_global_hexdump",
+  title: "Hex Dump Global",
+  description:
+    "Hex dump of the value of an IRIS global node, in the layout of the ZZDUMP terminal command: " +
+    "16 characters per line with 2 hex digits each (8 per line with 4 digits for a wide value), " +
+    "a hex character offset on each line, and a text column where control characters show as '.'. " +
+    "Use it to see the exact characters of a value that iris_global_get cannot show: control " +
+    "characters, wide characters, and the bytes of $list and $vector values (a $vector is dumped as " +
+    "its serialized form). Returns the dump with $Data, the full length, whether the value is wide and " +
+    "whether it was a $vector. Reads one window of the value: 'offset' (default 0) is the number of " +
+    "characters to skip and 'maxLength' (default 1024, maximum 4096) the number of characters to dump; " +
+    "when the value is longer the response says truncated and the offset to continue from. " +
+    "An undefined node is a normal response (defined false). " +
+    "Read-only; enabled by default and turned off under dataPolicy: block.",
+  inputSchema: z.object({
+    global: globalNameField,
+    subscripts: globalSubscriptsField,
+    namespace: globalNamespaceField,
+    offset: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .describe("Number of characters to skip before the window (integer >= 0, default 0)"),
+    maxLength: z
+      .number()
+      .int()
+      .min(1)
+      .max(4096)
+      .optional()
+      .describe("Number of characters to dump (integer from 1 to 4096, default 1024)"),
+  }),
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  scope: "NS",
+  mutates: "read",
+  handler: async (args, ctx) => {
+    const { global: globalName, subscripts, namespace, offset, maxLength } = args as {
+      global: string;
+      subscripts?: string;
+      namespace?: string;
+      offset?: number;
+      maxLength?: number;
+    };
+
+    const ns = ctx.resolveNamespace(namespace);
+
+    const params = new URLSearchParams();
+    params.set("global", globalName);
+    if (subscripts) params.set("subscripts", subscripts);
+    params.set("namespace", ns);
+    params.set("offset", String(offset ?? HEXDUMP_DEFAULT_OFFSET));
+    params.set("maxLength", String(maxLength ?? HEXDUMP_DEFAULT_MAX_LENGTH));
+
+    const path = `${BASE_URL}/global/dump?${params.toString()}`;
+
+    try {
+      const response = await ctx.http.get(path);
+      const result = response.result as GlobalHexdumpResult;
+
+      const node = `^${globalName}${subscripts ? `(${subscripts})` : ""}`;
+      let summary =
+        `${node} in ${ns}: ${result.length} characters, ${result.wide ? "wide" : "narrow"}` +
+        `${result.vector ? ", $vector" : ""}, $Data ${result.dollarData}; ` +
+        `showing ${result.returned} from offset ${result.offset}`;
+      if (result.truncated) {
+        summary += `; truncated, pass offset=${result.offset + result.returned} to continue`;
+      }
+      const text = result.dump === "" ? summary : `${summary}\n\n${result.dump}`;
+
+      return {
+        content: [{ type: "text", text }],
+        structuredContent: result,
+      };
+    } catch (error: unknown) {
+      if (error instanceof IrisApiError) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Error dumping global '^${globalName}': ${error.message}`,
             },
           ],
           isError: true,

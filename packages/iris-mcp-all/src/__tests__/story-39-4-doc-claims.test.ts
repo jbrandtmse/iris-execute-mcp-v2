@@ -224,7 +224,7 @@ describe("Story 39.4: tool_support.md states the note, the scope row and the cou
   });
 
   it("counts the suite at 110 package tools and 115 advertised (Story 39.5 added one; Story 40.1 added iris_test_coverage)", () => {
-    expect(toolSupport).toContain("| **Total** | **20** | **85** | **5** | **110** | **115** |");
+    expect(toolSupport).toContain("| **Total** | **20** | **86** | **5** | **111** | **116** |");
   });
 });
 
