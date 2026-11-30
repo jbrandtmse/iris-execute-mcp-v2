@@ -2,7 +2,7 @@
 title: 'Story 46.2: Object-Code Inspector: Header, Segments and Payload'
 type: 'feature'
 created: '2026-11-29'
-status: 'blocked'
+status: 'ready-for-dev'
 baseline_revision: '8460dcbd1885a6a4389e6917649b3c22b8a07505'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -119,6 +119,7 @@ deferred: []
   - `afterAll` deletes the three classes and the principals (tolerating `isMissingUserError`) and asserts nothing named `ZZ46ObjGate` or `Qa462` is left. Add the file to `gateTestFiles` with a comment naming what it writes. -- AC 46.2.8/46.2.9, the Integration AC; Rules #26, #34, #59.
 - [ ] Counts, snapshot and docs -- move every pin in the Code Map (count mechanically, Rule #51); regenerate `tools-list-snapshot.json`; re-measure `pnpm measure:tools-payload` into the README payload table; dev README row and details block (inputs, defaults, ceiling, response fields, the inference label, "enabled by default; stays on under `dataPolicy: block`; off when `iris_global_get` is off"); `tool_support.md` row 34, heading and PHI row. -- Rules #30, #43.
 - [ ] `CHANGELOG.md`, `.changeset/story-46-2-object-code-inspector.md` -- `## [Unreleased] - Story 46.2: Object-Code Inspector: Header, Segments and Payload` naming `` `S-46.2-objcode-tool` `` and `` `S-46.2-objcode-governance` ``, the tool, its default state and its parent; changeset `@iris-mcp/dev` and `@iris-mcp/shared` minor with the same summary. No release.
+- [ ] DW-798 (ledger, routed by 46.1's rework re-review): `packages/iris-data-mcp/src/__tests__/docdb-register.test.ts` -- add a `46.2` entry to `LATER_STORY_ROUTES` with the exact new `/routine/objcode` route line copied from `Dispatch.cls` (the 44.1 test fails on any other unexpected route line, as CI run 46373060915 showed for 46.1). The armed `story-40-4-qa-live-gate.test.ts` B1 derives its full/developer count from the dev roster since 46.1, so it needs no edit, but it must pass armed. -- AD-33, Rule #19.
 
 **Acceptance Criteria:**
 - Given probes P1-P9, when the spec is read, then each AC 46.2.1 question has a recorded answer with its command.
@@ -199,8 +200,10 @@ Closed-port env for every TypeScript command (`$CP`): `IRIS_HOST=127.0.0.1 IRIS_
 - (once) `$CP pnpm --filter @iris-mcp/dev test` -- expected: green (about 6 min).
 - (once) `$CP pnpm --filter @iris-mcp/shared test` -- expected: green.
 - (once) `$CP pnpm --filter @iris-mcp/all exec vitest run --shard=1/3`, then `--shard=2/3`, then `--shard=3/3`, each its own call -- expected: green (the suite takes about 12.5 min).
+- (once) `$CP pnpm --filter @iris-mcp/data test`, then `@iris-mcp/admin`, `@iris-mcp/interop`, `@iris-mcp/ops`, each its own call -- expected: green (46.1's CI red came from the data package, which its own Verification never ran; DW-798).
+- (once) Live, armed, exactly as CI runs it, on the step-2 throwaway before step 7: `node scripts/throwaway-iris.mjs exec --state <scratchpad>/tw462.json -- node scripts/ci-live-suite.mjs prepublish-all` -- expected: 0 failed, 0 unlisted skips (about 10.5 min). Also run `prepublish-dev` the same way. (46.1's second CI red was an armed count pin no unarmed run could see.)
 
-**Shared surfaces:** the dev tool roster and presets (33->34, `developer` 83/88->84/89, `core` 15 unchanged); suite totals 111/116->112/117; `tools-list-snapshot.json`; `sdk-golden-sanctioned-changes.json` and the 43.4 shapes registry; `DATA_POLICY_SCOPE_ROWS` and its date; the bootstrap rosters, the embed and `BOOTSTRAP_VERSION`; the `Dispatch` routes; `gateTestFiles`; the README rosters and payload table; `tool_support.md` (heading, rows, rollup, PHI table); `pre-feature-tool-snapshot.ts`; `story-45-4-back-compat-baseline.json`; the CHANGELOG top entry.
+**Shared surfaces:** the dev tool roster and presets (33->34, `developer` 83/88->84/89, `core` 15 unchanged); suite totals 111/116->112/117; `tools-list-snapshot.json`; `sdk-golden-sanctioned-changes.json` and the 43.4 shapes registry; `DATA_POLICY_SCOPE_ROWS` and its date; the bootstrap rosters, the embed and `BOOTSTRAP_VERSION`; the `Dispatch` routes; `gateTestFiles`; the README rosters and payload table; `tool_support.md` (heading, rows, rollup, PHI table); `pre-feature-tool-snapshot.ts`; `story-45-4-back-compat-baseline.json`; `packages/iris-data-mcp/src/__tests__/docdb-register.test.ts` (`LATER_STORY_ROUTES`, DW-798); the armed `story-40-4-qa-live-gate.test.ts` B1 count (derived); the CHANGELOG top entry.
 
 Every test added or changed passes on a fresh environment, in either order.
 
@@ -219,7 +222,7 @@ Every test added or changed passes on a fresh environment, in either order.
 
 ## Auto Run Result
 
-Status: blocked
-Blocking condition: intent gap — AC 46.2.1's Node probe: `zlib.zstdDecompressSync` exists, without a flag or a runtime warning, and decodes `^rOBJ` frames byte-exactly on every probed Node from the 22.17.0 floor to 26.8.1, but the Node documentation marks it "Stability: 1 - Experimental" on every release line (v22 and v26 alike), and the project set its floor at 22.17.0 precisely where `fs.globSync` became stable. Neither alternative the brief names works: IRIS's `$System.Util.Decompress` refuses a bare frame (`<ILLEGAL VALUE>`, its wrapper is undocumented), and raising the engines floor makes nothing stable. Question for the Lead: may Story 46.2 decompress with Node's built-in Experimental `node:zlib` Zstandard API? Recommended answer: yes, recorded as a Stack row (Rule 20), because every output length is checked against the header and bounded by `maxOutputLength` (which also absorbs the one behaviour difference seen: on 22.17.0-26.0.0 a truncated frame returns partial output silently, on 26.8.1 it throws), CI runs 22.x, 24.x and 26.x, and the tool fails open to raw bytes. The alternative is a pinned pure-JavaScript Zstandard decoder (a new third-party dependency and licence entry, an owner decision). The rest of the spec is planned on the recommended answer; on a "yes", reset `status` to `draft` (or `ready-for-dev` after the spec gate) with no other change; on the alternative, the Tasks for `objcode-decoder.ts`, the dependency and ATTRIBUTIONS change.
+Status: ready-for-dev
+Blocking condition: none (the plan's intent gap on Node's Experimental `node:zlib` Zstandard API was answered "yes" by the Project Lead on 2026-11-29; see the Spec Change Log and the spine Stack row)
 
 **Plan summary.** Route `GET /routine/objcode` in a new bootstrapped class `ExecuteMCPv2.REST.Routine`; pure TypeScript `objcode-decoder.ts` and `hex-dump.ts`; tool `iris_routine_objcode` (read, enabled, `parent: iris_global_get`, `developer`/not `core`, stays on under `block`); live-captured `robj-captures.json` (7 fixtures incl. multi-segment, raw-segment, `.2`, deployed and object-code-only); an armed two-namespace, least-privilege live gate with the AD-12 renderer pin. `epics.md` AC 46.2.2 and 46.2.3 amended in place (Spec Change Log). Shared-instance probes left nothing behind; the probe-pulled `node:22.17.0-slim` image was removed; no throwaway was started.
