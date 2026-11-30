@@ -125,9 +125,9 @@ const gateTestFiles = [
   "src/__tests__/sql-privileges-live-gate.test.ts",
   // Story 46.1 (S-46.1-hexdump-tool): `iris_global_hexdump` against the real `GET /global/dump` route, byte for byte against the
   // ZZDUMP captures of fixtures/zzdump-captures.json, in two namespaces and as a least-privilege account (a `<PROTECT>` refusal).
-  // Writes the global ^ZZ46HexGate in the target namespace and in USER, and, ONLY on a throwaway (IRIS_THROWAWAY from
-  // scripts/throwaway-iris.mjs; otherwise its legs skip), the role Qa461Role and the user Qa461Lp; removes all of them and asserts
-  // that nothing named ZZ46HexGate or Qa461 is left.
+  // ONLY on a throwaway (IRIS_THROWAWAY from scripts/throwaway-iris.mjs; on any other target every leg skips before a request is
+  // sent) it writes the global ^ZZ46HexGate in the target namespace and in USER, the role Qa461Role and the user Qa461Lp; it
+  // removes all of them and asserts that nothing named ZZ46HexGate or Qa461 is left.
   "src/__tests__/global-hexdump-live-gate.test.ts",
 ];
 

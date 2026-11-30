@@ -154,6 +154,16 @@ async function removeFixtures(): Promise<void> {
 beforeAll(async () => {
   skipReason = LIVE.skipReason;
   if (skipReason === undefined) {
+    // The route exists only where the changed embed is deployed, and the legs create a principal: only on a throwaway the harness
+    // started, checked before any request is sent.
+    const harness = (await import(HARNESS_URL)) as { throwawayEnvProblems(env: NodeJS.ProcessEnv): string[] };
+    const problems = harness.throwawayEnvProblems(process.env);
+    if (problems.length > 0) {
+      skipReason =
+        "this gate needs the changed embed and creates a user and a role, so it runs only against a throwaway IRIS that " +
+        `scripts/throwaway-iris.mjs started and seeded (node scripts/throwaway-iris.mjs exec ...): ${problems.join(" ")}`;
+      return;
+    }
     try {
       const config = loadConfig(liveConnectionEnv(LIVE.target));
       client = new IrisHttpClient(config);
@@ -170,17 +180,6 @@ beforeAll(async () => {
     throw new Error(`IRIS_REQUIRE_LIVE is set, so this gate may not be skipped: ${skipReason}`);
   }
   if (skipReason) return;
-
-  // The route exists only where the changed embed is deployed, and the legs create a principal: only on a throwaway the harness
-  // started, and before anything is written.
-  const harness = (await import(HARNESS_URL)) as { throwawayEnvProblems(env: NodeJS.ProcessEnv): string[] };
-  const problems = harness.throwawayEnvProblems(process.env);
-  if (problems.length > 0) {
-    skipReason =
-      "this gate needs the changed embed and creates a user and a role, so it runs only against a throwaway IRIS that " +
-      `scripts/throwaway-iris.mjs started and seeded (node scripts/throwaway-iris.mjs exec ...): ${problems.join(" ")}`;
-    return;
-  }
 
   if (NS1.toUpperCase() === NS2) {
     throw new Error(`this gate needs two different namespaces: IRIS_NAMESPACE is ${NS1} and the second namespace is ${NS2}`);
@@ -395,6 +394,19 @@ describe("undefined, $Data 10, offset past the end and bad bounds (Story 46.1)",
     }, 60000);
   }
 
+  it("an error IRIS raises during the read, after the namespace switch, is one sanitized error envelope (the Catch path)", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    // `""` builds ^ZZ46HexGate(""), and $Data on a null subscript raises <SUBSCRIPT> inside the read.
+    const raised = await globalHexdumpTool.handler({ global: STEM, subscripts: '""', namespace: NS2 }, ctx);
+    const after = await dump(ctx, { subscripts: subscript("narrow-13"), namespace: NS1 });
+
+    expect(raised.isError, "the raised error is a tool error").toBe(true);
+    expect(raised.content[0]?.text).toMatch(/^Error dumping global '\^ZZ46HexGate': .*<SUBSCRIPT>/s);
+    expect(raised.structuredContent, "an error carries no result").toBeUndefined();
+    expect(after.dump, "the next request dumps normally").toBe(capture("narrow-13").dump);
+  }, 60000);
+
   it("a bad global name through the handler is the existing refusal text", async (testCtx) => {
     if (skipReason) return testCtx.skip();
 
@@ -442,6 +454,24 @@ describe("a least-privilege account dumps NS1 and is refused on NS2 with IRIS's 
     expect(readable.dump).toBe(capture("narrow-13").dump);
     expect(refused.isError).toBe(true);
     expect(refused.content[0]?.text).toContain("<PROTECT>");
+    // IRIS's own text, carried through SanitizeError (captured live 2026-11-29, IRIS for Health 2026.2): the <PROTECT> is raised at
+    // the namespace switch, as an `ERROR #5001: ObjectScript error:` status, and the handler prefixes it with the tool's error lead.
+    expect(refused.content[0]?.text).toMatch(/^Error dumping global '\^ZZ46HexGate': .*ERROR #5001: ObjectScript error: <PROTECT>SwitchNamespace/s);
+    expect(refused.structuredContent, "an error carries no result").toBeUndefined();
     expect((await dump(ctx, { subscripts: subscript("narrow-13"), namespace: NS2 })).dump).toBe(capture("narrow-16").dump);
+  }, 60000);
+
+  it("a bad bound sent straight to the route for NS2 is refused as a bad bound, not <PROTECT>: no switch and no read happen first", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+    const path = `${DUMP_PATH}?global=${STEM}&subscripts=${encodeURIComponent(subscript("narrow-13"))}&namespace=${NS2}&maxLength=5000`;
+
+    const error = await lpClient.get(path).then(
+      () => undefined,
+      (caught: unknown) => caught,
+    );
+
+    expect(error, "maxLength=5000 must be refused").toBeInstanceOf(IrisApiError);
+    expect((error as IrisApiError).message).toContain("Invalid maxLength");
+    expect((error as IrisApiError).message).not.toContain("<PROTECT>");
   }, 60000);
 });

@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { IrisApiError, IrisHttpClient, McpServerBase, type ToolContext } from "@iris-mcp/shared";
 import { globalGetTool, globalHexdumpTool } from "../tools/global.js";
 import { tools } from "../tools/index.js";
@@ -170,6 +171,10 @@ describe("iris_global_hexdump handler (Story 46.1)", () => {
 });
 
 describe("iris_global_hexdump declarations (Story 46.1)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("is a read-only NS tool with all four hints, the title Hex Dump Global and mutates read", () => {
     expect(globalHexdumpTool.name).toBe("iris_global_hexdump");
     expect(globalHexdumpTool.title).toBe("Hex Dump Global");
@@ -213,23 +218,31 @@ describe("iris_global_hexdump declarations (Story 46.1)", () => {
   it("the server refuses a bad bound with an MCP invalid-params error before the handler runs, so no HTTP call is made", async () => {
     const get = vi.spyOn(IrisHttpClient.prototype, "get");
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const server = new McpServerBase({ name: "@iris-mcp/dev", version: "0.0.0", tools, toolPresets });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const handlers = (server as any).server.server._requestHandlers as Map<string, (req: unknown, extra: unknown) => Promise<unknown>>;
-    const extra = { signal: new AbortController().signal, sendNotification: async () => {}, sendRequest: async () => ({}), mcpReq: { requestState: () => undefined } };
-
-    for (const bad of [{ maxLength: 5000 }, { maxLength: 0 }, { offset: -1 }, { offset: 1.5 }]) {
-      const outcome = await (handlers.get("tools/call") as (req: unknown, extra: unknown) => Promise<{ isError?: boolean; content?: Array<{ text: string }> }>)(
-        { method: "tools/call", params: { name: "iris_global_hexdump", arguments: { global: "G", ...bad } } },
-        extra,
-      ).then(
-        (result) => ({ rejected: false as const, result }),
-        (error: unknown) => ({ rejected: true as const, error }),
-      );
-
-      const text = outcome.rejected ? String((outcome.error as Error).message) : (outcome.result.content?.[0]?.text ?? "");
-      expect(outcome.rejected || outcome.result.isError === true, `${JSON.stringify(bad)} is refused`).toBe(true);
-      expect(text, JSON.stringify(bad)).toMatch(/Invalid|invalid/);
+    const server = new McpServerBase({ name: "@iris-mcp/dev", version: "0.0.0", tools, toolPresets, needsCustomRest: false });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "global-hexdump-bounds", version: "0.0.0" });
+    await Promise.all([server.server.connect(serverTransport), client.connect(clientTransport)]);
+    try {
+      // The shape the SDK (@modelcontextprotocol/server 2.4.0) returns, captured over this transport on 2026-11-29: a tool result
+      // with isError whose text carries the JSON-RPC invalid-params code and the zod issue's path.
+      for (const [bad, parameter] of [
+        [{ maxLength: 5000 }, "maxLength"],
+        [{ maxLength: 0 }, "maxLength"],
+        [{ offset: -1 }, "offset"],
+        [{ offset: 1.5 }, "offset"],
+      ] as const) {
+        const result = (await client.callTool({ name: "iris_global_hexdump", arguments: { global: "G", ...bad } })) as {
+          isError?: boolean;
+          content: Array<{ text: string }>;
+        };
+        const text = result.content[0]?.text ?? "";
+        expect(result.isError, `${JSON.stringify(bad)} is refused`).toBe(true);
+        expect(text.startsWith("MCP error -32602: Input validation error: Invalid arguments for tool iris_global_hexdump:"), text).toBe(true);
+        expect(text, JSON.stringify(bad)).toContain(`"${parameter}"`);
+      }
+    } finally {
+      await client.close().catch(() => {});
+      await server.server.close().catch(() => {});
     }
     expect(get).not.toHaveBeenCalled();
   });

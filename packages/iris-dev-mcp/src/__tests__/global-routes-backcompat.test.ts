@@ -123,6 +123,18 @@ describe("DumpGlobal keeps the REST handler rules (Story 46.1, AC 46.1.5; AD-13,
     expect((lines[at + 1] as string).trim()).toBe("Set $NAMESPACE = tOrigNS");
   });
 
+  it("refuses a bad offset or maxLength before the namespace switch and the read (AC 46.1.4: no read happens)", () => {
+    const offsetRefusal = dumpGlobal.indexOf(`"Invalid offset '"`);
+    const maxRefusal = dumpGlobal.indexOf(`"Invalid maxLength '"`);
+    const firstSwitch = dumpGlobal.indexOf("SwitchNamespace(");
+    const firstRead = dumpGlobal.indexOf("$Data(@tRef)");
+
+    expect(offsetRefusal, "the offset refusal").toBeGreaterThan(0);
+    expect(maxRefusal, "the maxLength refusal").toBeGreaterThan(0);
+    expect(firstSwitch, "the switch comes after both refusals").toBeGreaterThan(Math.max(offsetRefusal, maxRefusal));
+    expect(firstRead, "the read comes after the switch").toBeGreaterThan(firstSwitch);
+  });
+
   it("restores the namespace before it renders the result, and renders the result once", () => {
     const restore = dumpGlobal.indexOf("Set $NAMESPACE = tOrigNS\n\n        ; A non-empty $vector");
     const render = dumpGlobal.indexOf("Do ..RenderResponseBody($$$OK, , tResult)");

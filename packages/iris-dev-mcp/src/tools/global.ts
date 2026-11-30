@@ -427,6 +427,7 @@ export const globalHexdumpTool: ToolDefinition = {
   },
   scope: "NS",
   mutates: "read",
+  parent: "iris_global_get",
   handler: async (args, ctx) => {
     const { global: globalName, subscripts, namespace, offset, maxLength } = args as {
       global: string;

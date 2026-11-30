@@ -1375,9 +1375,9 @@ Shows the exact characters of a value: control characters, wide characters, and 
 ```
 
 - **Layout (ZZDUMP).** A narrow value has 16 characters per line with 2 hex digits each; a wide value (one with a character above code 255) has 8 per line with 4 digits. Each line starts with the character offset in hex (at least 4 digits, `10000` from 65536), then the hex groups, then the text column at column 62, where codes 0-31 and 127-159 show as `.`. A `$vector` value is dumped as its serialized form (`vector: true`).
-- **Fields.** `defined` is true when the node holds a value or has children, and `dollarData` is `$Data` (0, 1, 10 or 11). `length` is the length of the whole value, `returned` the characters in this dump, and `truncated` is true when more follow: the summary line then names the `offset` to pass to continue.
+- **Fields.** `defined` is true when the node holds a value or has children, and `dollarData` is `$Data` (0, 1, 10 or 11). `length` is the length of the whole value (for a `$vector`, of its serialized form, which `offset` and `maxLength` also count in), `returned` the characters in this dump, and `truncated` is true when more follow: the summary line then names the `offset` to pass to continue.
 - **An undefined node** is a normal response (`defined: false`, `dollarData: 0`, an empty `dump`). A node with children only has an empty value and `dollarData` 10.
-- **Default state.** `iris_global_hexdump` is a read: **enabled by default**, including under the read-only preset. It reads the same data as `iris_global_get`, so `IRIS_DATA_POLICY=block` turns it off, and it is not in the `core` tool-visibility preset.
+- **Default state.** `iris_global_hexdump` is a read: **enabled by default**, including under the read-only preset. It reads the same data as `iris_global_get`, so `IRIS_DATA_POLICY=block` turns it off, and its parent key is `iris_global_get`: when an operator explicitly disables `iris_global_get`, `iris_global_hexdump` is disabled too (a `GOVERNANCE_DISABLED` refusal with `inheritedFrom: "iris_global_get"`), unless `iris_global_hexdump` is set explicitly. See [Parent keys](../../README.md#parent-keys-a-new-tool-that-re-exposes-an-existing-one). It is not in the `core` tool-visibility preset.
 </details>
 
 **`subscripts` contract and security note (Story 36.4):** `subscripts` is always treated as literal

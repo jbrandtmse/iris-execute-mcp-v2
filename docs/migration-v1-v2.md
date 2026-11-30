@@ -80,7 +80,7 @@ v2 adds many tools that had no v1 counterpart:
 - `iris_sql_execute` -- direct SQL execution
 - `iris_sql_analyze` -- query plan, index usage, and statement statistics analysis
 - `iris_server_namespace` -- namespace listing
-- `iris_global_kill`, `iris_global_list` -- additional global operations
+- `iris_global_kill`, `iris_global_list`, `iris_global_hexdump` -- additional global operations
 - `iris_macro_info` -- macro lookup
 
 ---

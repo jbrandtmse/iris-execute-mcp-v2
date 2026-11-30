@@ -189,7 +189,8 @@ describe("iris_sql_query governance (Story 38.5)", () => {
       const parents = new Map(buildParentKeys(tools));
       expect(parents.get("iris_sql_query")).toBe("iris_sql_execute");
       expect(parents.get("iris_doc_edit:apply")).toBe("iris_doc_put");
-      expect(parents.size).toBe(3);
+      expect(parents.get("iris_global_hexdump")).toBe("iris_global_get");
+      expect(parents.size).toBe(4);
     });
 
     it("iris_sql_execute declares no parent: it owns a baseline key", () => {

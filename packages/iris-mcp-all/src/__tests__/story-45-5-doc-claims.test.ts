@@ -272,7 +272,7 @@ describe("Story 45.5: the data policy, the audit log and a least-privilege accou
 
   it("the not-covered tools are residual rows of the scope table (the Event Log text is governed under `block` only)", () => {
     const listed = notCoveredInReadme(section);
-    expect(listed).toEqual(["iris_sql_query", "iris_sql_execute", "iris_global_get", "iris_global_list", "iris_production_logs"]);
+    expect(listed).toEqual(["iris_sql_query", "iris_sql_execute", "iris_global_get", "iris_global_list", "iris_global_hexdump", "iris_production_logs"]);
     for (const tool of listed.filter((name) => name !== "iris_production_logs")) {
       expect(DATA_POLICY_SCOPE[tool]?.scope, `${tool} is residual`).toBe("residual");
     }
