@@ -4542,3 +4542,14 @@ See _bmad/custom/skill-rules.md Rule 15 (entry grammar) and Rule 17 (the drain).
 - source: spec-46-1-hex-dump-of-a-global-node.md | severity: med | fix-risk: low | footprint: in-epic
 - evidence: spec-46-2 Code Map line 91 / Tasks line 97 / Shared surfaces line 203 name the Dispatch routes but not packages/iris-data-mcp/src/__tests__/docdb-register.test.ts; 46.1 rework 1 added LATER_STORY_ROUTES whose doc comment says a later story appends its entry; epic-46-context.md silent too
 - 2026-11-30T08:48:26Z status=routed owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=46.2: add a 46.2 entry with its exact /routine/objcode line to LATER_STORY_ROUTES; list the file in Shared surfaces
+
+### DW-799: Committed fixtures robj-captures.json hold the compiled object code of 6 InterSystems system routines (%SYS.SHARDSRV, %SYS.TokenAuth, %ZEN pieChart, %csr.csp.IFBASIC, %Library.String, EnsUtil; ~265 KB) in a public repo
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: med | fix-risk: low | footprint: in-story
+- evidence: fixture file 271,306 bytes; only ZZ46ObjFixture.Sample is project-authored; irislib/irissys are gitignored for the same reason
+- 2026-11-30T13:32:36Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=harvest note=owner decided 2026-11-30: own classes only; system routines live-only in the armed gate; scrub unpushed history
+- 2026-11-30T13:32:37Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=merge_gate note=owner_decision_2026-11-30:own_classes_only(AskUserQuestion);rework_46.2_iteration_1
+
+### DW-800: objcode decoder: a raw (method 0) segment of exactly 65,536 bytes gives decoded:false because its 16-bit stored length wraps to 0; reachable by authored code; the fix relaxes the spec contract's raw-length rule
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: med | fix-risk: low | footprint: in-story
+- evidence: rework-1 probe P13 (deferred: list); fix needs a lead contract amendment
+- 2026-11-30T14:53:16Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=harvest note=decide at 46.2 re-review: amend contract (stored length 0 with method 0 means 65,536 when the directory entry says so) + pin

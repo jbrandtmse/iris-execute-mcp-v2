@@ -20,7 +20,7 @@
  */
 
 /** The date the classification is exhaustive as of. */
-export const DATA_POLICY_SCOPE_DATE = "2026-11-29";
+export const DATA_POLICY_SCOPE_DATE = "2026-11-30";
 
 export type DataPolicyScope = "governed" | "residual" | "notApplicable";
 
@@ -132,6 +132,13 @@ export const DATA_POLICY_SCOPE_ROWS: ReadonlyArray<readonly [string, DataPolicyS
   ["iris_doc_export", residual("Writes document source to local files, which can hold message text. Restrict it with its governance key.")],
   ["iris_doc_edit", residual("Returns a unified diff and numbered excerpts of the edited document, which can hold message text. Restrict it with its governance key.")],
   ["iris_routine_intermediate", residual("Returns the compiled intermediate code of a routine, which can hold message text. Restrict it with its governance key.")],
+  [
+    "iris_routine_objcode",
+    residual(
+      "Returns stored object code, whose string literals can hold message text; it reads code, not data, so block leaves it on (owner decision 3, 2026-11-29). Restrict it with its governance key.",
+      "on",
+    ),
+  ],
   ["iris_macro_info", residual("Returns a macro's definition and expanded value, which are source text and can hold message text. Restrict it with its governance key.")],
   ["iris_rule_get", residual("Returns the source of a rule class (UDL with its rule XML), which can hold message text. Restrict it with its governance key.")],
   ["iris_task_list", residual("Returns each task's last status text, which a task's own code writes and which can quote data. Restrict it with its governance key.")],

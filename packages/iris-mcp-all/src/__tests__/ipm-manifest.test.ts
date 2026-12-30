@@ -58,7 +58,7 @@ describe("the root module.xml is generated from the tree's classes plus the inst
   });
 
   it("lists the guard as the only preloaded resource, first, followed by the classes as .CLS in the compile order", () => {
-    expect(roster.names.length, "the roster is read from the generator's literal").toBe(35);
+    expect(roster.names.length, "the roster is read from the generator's literal").toBe(36);
     expect(declared.resources.filter((resource) => resource.preload), HINT).toEqual([{ name: GUARD_RESOURCE, preload: true }]);
     expect(declared.resources[0], HINT).toEqual({ name: GUARD_RESOURCE, preload: true });
     expect(RESOURCE_LINES[0], HINT).toBe(`      <Resource Name="${GUARD_RESOURCE}" Preload="true"/>`);

@@ -75,8 +75,8 @@ describe("Story 46.1: tool_support.md carries the row, the PHI scope row and the
     expect(row).toContain("2026-11-29");
   });
 
-  it("has the rollup row with 13 ExecuteMCPv2-backed dev tools, 33 package tools and 34 advertised", () => {
-    expect(toolSupport).toContain("| 20 | 13 | 0 | **33** | **34** |");
+  it("has the rollup row as Story 46.2 moved it: 14 ExecuteMCPv2-backed dev tools, 34 package tools and 35 advertised (13, 33 and 34 when this story landed)", () => {
+    expect(toolSupport).toContain("| 20 | 14 | 0 | **34** | **35** |");
   });
 });
 

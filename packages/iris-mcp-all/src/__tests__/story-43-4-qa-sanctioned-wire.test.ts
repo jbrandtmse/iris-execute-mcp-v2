@@ -241,14 +241,16 @@ function sanctionedTool(pkg: string, then: Tool): Tool {
 }
 
 /**
- * Story 46.1 (S-46.1-hexdump-tool), written from its spec: the dev server lists `iris_global_hexdump` just before the framework's
- * `iris_server_profiles`, and nothing else of its tools moves. Returns the tools without it, and the tool itself (the dev server only).
- * Its declarations are checked here against the spec; its description is the tool's own text, pinned by the ledger entry.
+ * Stories 46.1 and 46.2 (S-46.1-hexdump-tool, S-46.2-objcode-tool), written from their specs: the dev server lists `iris_global_hexdump` and
+ * then `iris_routine_objcode` just before the framework's `iris_server_profiles`, and nothing else of its tools moves. Returns the tools
+ * without them, and the two tools themselves (the dev server only). Their declarations are checked here against the specs; their
+ * descriptions are the tools' own text, pinned by the ledger entries.
  */
-function splitHexdump(pkg: string, tools: Tool[]): { rest: Tool[]; hexdump?: Tool } {
+function splitHexdump(pkg: string, tools: Tool[]): { rest: Tool[]; hexdump?: Tool; objcode?: Tool } {
   if (pkg !== "iris-dev-mcp") return { rest: tools };
   const at = tools.findIndex((tool) => tool.name === "iris_global_hexdump");
-  expect(at, "iris_global_hexdump is listed just before the framework's iris_server_profiles").toBe(tools.length - 2);
+  expect(at, "iris_global_hexdump is listed just before iris_routine_objcode and the framework's iris_server_profiles").toBe(tools.length - 3);
+  expect(tools[tools.length - 2]?.name, "iris_routine_objcode is listed just before the framework's iris_server_profiles").toBe("iris_routine_objcode");
   expect(tools[tools.length - 1]?.name, "the framework's iris_server_profiles is last").toBe("iris_server_profiles");
   const hexdump = tools[at] as Tool & { annotations: Json; inputSchema: Schema & { required: string[] } };
   expect(hexdump["title"]).toBe("Hex Dump Global");
@@ -257,19 +259,29 @@ function splitHexdump(pkg: string, tools: Tool[]): { rest: Tool[]; hexdump?: Too
   expect(hexdump.inputSchema.required).toEqual(["global"]);
   expect(hexdump.inputSchema.properties["maxLength"]).toMatchObject({ type: "integer", minimum: 1, maximum: 4096 });
   expect(hexdump.inputSchema.properties["offset"]).toMatchObject({ type: "integer", minimum: 0 });
-  return { rest: tools.filter((_, index) => index !== at), hexdump };
+  const objcode = tools[tools.length - 2] as Tool & { annotations: Json; inputSchema: Schema & { required: string[] } };
+  expect(objcode["title"]).toBe("Object Code");
+  expect(objcode.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
+  expect(Object.keys(objcode.inputSchema.properties)).toEqual(["name", "namespace", "offset", "maxBytes", "server"]);
+  expect(objcode.inputSchema.required).toEqual(["name"]);
+  expect(objcode.inputSchema.properties["maxBytes"]).toMatchObject({ type: "integer", minimum: 1, maximum: 4096 });
+  expect(objcode.inputSchema.properties["offset"]).toMatchObject({ type: "integer", minimum: 0 });
+  return { rest: tools.filter((_, index) => index !== at && index !== tools.length - 2), hexdump, objcode };
 }
 
 /**
- * Story 46.1 (S-46.1-hexdump-governance): the dev server's governance document names the new key in its `policy` and `configSource` maps.
- * `text` is the document's JSON text; the result is the text without those two members, which is the frozen one.
+ * Stories 46.1 and 46.2 (S-46.1-hexdump-governance, S-46.2-objcode-governance): the dev server's governance document names the two new keys
+ * in its `policy` and `configSource` maps. `text` is the document's JSON text; the result is the text without those four members, which is
+ * the frozen one.
  */
 function withoutHexdumpKey(text: string): string {
   const document = JSON.parse(text) as { policy: Record<string, unknown>; configSource: Record<string, unknown> };
-  expect(document.policy["iris_global_hexdump"], "the new key is enabled by default").toBe(true);
-  expect(document.configSource["iris_global_hexdump"]).toBe("default");
-  delete document.policy["iris_global_hexdump"];
-  delete document.configSource["iris_global_hexdump"];
+  for (const key of ["iris_global_hexdump", "iris_routine_objcode"]) {
+    expect(document.policy[key], `the new key ${key} is enabled by default`).toBe(true);
+    expect(document.configSource[key]).toBe("default");
+    delete document.policy[key];
+    delete document.configSource[key];
+  }
   return JSON.stringify(document);
 }
 
@@ -419,7 +431,7 @@ describe.each(GOLDEN_PACKAGES as string[])("%s: the sanctioned changes on the wi
         const answer = live(label);
         const then = JSON.parse(frozenRow(pkg, "main", label).line) as { result?: Json; error?: Json };
         if (pkg === "iris-dev-mcp" && label === "resources-read:default") {
-          // Story 46.1: the dev governance document gains the key of iris_global_hexdump; with it removed the answer is the frozen one.
+          // Stories 46.1 and 46.2: the dev governance document gains the keys of iris_global_hexdump and iris_routine_objcode; with them removed the answer is the frozen one.
           const contents = (answer.frame.result as { contents: Array<{ text: string } & Json> }).contents;
           const frozenContents = (then.result as { contents: Array<{ text: string } & Json> }).contents;
           expect(contents, `${label}: one content`).toHaveLength(frozenContents.length);

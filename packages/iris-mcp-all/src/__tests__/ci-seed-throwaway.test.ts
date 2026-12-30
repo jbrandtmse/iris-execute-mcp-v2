@@ -3,7 +3,7 @@
  * the real `bootstrap()`, a check that `Ens.Director` is visible, and the test and fixture classes.
  *
  *  - THE LIST. `seedDocuments` holds exactly the 66 files of `src/ExecuteMCPv2/Tests/**` and `QAFixtures/*`, and none of the
- *    35 bootstrapped classes (a bootstrapped class loaded from `src/` carries the `dev` marker, AD-14). The disjointness
+ *    36 bootstrapped classes (a bootstrapped class loaded from `src/` carries the `dev` marker, AD-14). The disjointness
  *    guard is also run over a synthetic repository that violates it.
  *  - THE REFUSALS. An environment that is not a throwaway target is refused before the shared dist is loaded or a request is made.
  *  - ONE HERMETIC SEED. The seed runs against `stateful-fake-atelier.ts`, a stateful stand-in for Atelier on 127.0.0.1 that models
@@ -76,8 +76,8 @@ describe("seedDocuments: the classes the seed deploys", () => {
     const names = new Set<string>(documents.map((document: { name: string }) => document.name));
     const roster = bootstrapRoster(REPO_ROOT);
 
-    expect(BOOTSTRAP_CLASSES.size).toBe(35);
-    expect(roster.names.length).toBe(35);
+    expect(BOOTSTRAP_CLASSES.size).toBe(36);
+    expect(roster.names.length).toBe(36);
     expect([...roster.names].sort()).toEqual([...BOOTSTRAP_CLASSES.keys()].sort());
     for (const name of BOOTSTRAP_CLASSES.keys()) expect(names.has(name), name).toBe(false);
     for (const file of roster.paths) expect(documents.some((document: { path: string }) => document.path === file), file).toBe(false);
@@ -255,9 +255,9 @@ describe("seeding the stateful fake Atelier with the real shared dist", () => {
 
       expect(code, logs).toBe(0);
       const summary = summarizeRequests(fake.requests);
-      expect(summary.puts.slice(0, 35)).toEqual([...BOOTSTRAP_CLASSES.keys()]);
-      expect(summary.puts.slice(35)).toEqual(fixtureNames);
-      expect(summary.puts.length).toBe(101);
+      expect(summary.puts.slice(0, 36)).toEqual([...BOOTSTRAP_CLASSES.keys()]);
+      expect(summary.puts.slice(36)).toEqual(fixtureNames);
+      expect(summary.puts.length).toBe(102);
       expect(summary.compiles, "one compile for the bootstrap classes, one for the fixtures").toBe(2);
       expect(summary.queries).toContain(INTEROP_QUERY);
       expect([...fake.state.docs.keys()].sort()).toEqual([...BOOTSTRAP_CLASSES.keys(), ...fixtureNames].sort());
@@ -374,7 +374,7 @@ describe("seeding the stateful fake Atelier with the real shared dist", () => {
 
       expect(code).toBe(1);
       expect(logs).toMatch(/the bootstrap of HSCUSTOM failed/);
-      expect(logs).toMatch(/Compile failed: 1 of 35 classes did not compile: ExecuteMCPv2\.REST\.Health\./);
+      expect(logs).toMatch(/Compile failed: 1 of 36 classes did not compile: ExecuteMCPv2\.REST\.Health\./);
       expect(summarizeRequests(fake.requests).queries).not.toContain(INTEROP_QUERY);
     });
   }, 120_000);
@@ -412,7 +412,7 @@ describe("seeding the stateful fake Atelier with the real shared dist", () => {
 
       const seeded = await run(throwawayEnv(fake.port));
       expect(seeded.status, seeded.stderr.slice(-2000)).toBe(0);
-      expect(summarizeRequests(fake.requests).puts.length).toBe(101);
+      expect(summarizeRequests(fake.requests).puts.length).toBe(102);
     });
   }, 180_000);
 

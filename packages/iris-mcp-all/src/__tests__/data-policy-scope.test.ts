@@ -85,8 +85,8 @@ function tableRows(section: string): Map<string, string> {
 }
 
 describe("the PHI data policy scope (Story 39.2, AC-6)", () => {
-  it("names 2026-11-29 as the date the classification is exhaustive as of (Story 45.4 moved it from 2026-10-17 to 2026-11-25, Story 45.7 to 2026-11-26, Story 46.1 to 2026-11-29)", () => {
-    expect(DATA_POLICY_SCOPE_DATE).toBe("2026-11-29");
+  it("names 2026-11-30 as the date the classification is exhaustive as of (Story 45.4 moved it from 2026-10-17 to 2026-11-25, Story 45.7 to 2026-11-26, Story 46.1 to 2026-11-29, Story 46.2 to 2026-11-30)", () => {
+    expect(DATA_POLICY_SCOPE_DATE).toBe("2026-11-30");
   });
 
   it("gives every tool name of the suite exactly one row, and no row names a tool that does not exist", async () => {

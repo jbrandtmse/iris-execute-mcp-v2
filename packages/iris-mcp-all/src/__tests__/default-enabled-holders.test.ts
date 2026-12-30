@@ -8,7 +8,7 @@
  *    a recorded Project Lead decision, so a new holder turns this test red.
  *  - `parent`: a new key that re-exposes an existing key's capability inherits an explicit disable of it.
  *    Story 38.4 declares `iris_doc_edit` with the parent `iris_doc_put`, Story 38.5 `iris_sql_query` with the parent
- *    `iris_sql_execute`, and Story 46.1 `iris_global_hexdump` with the parent `iris_global_get`; a story that adds a
+ *    `iris_sql_execute`, Story 46.1 `iris_global_hexdump` and Story 46.2 `iris_routine_objcode`, each with the parent `iris_global_get`; a story that adds a
  *    parent updates the expected map here.
  *
  * The check enumerates the BUILT dist of every `SERVER_PACKAGES` server through the same loader the other
@@ -57,12 +57,12 @@ describe("the closed lists of governance exceptions (Story 38.4, AD-4)", () => {
     }
   });
 
-  it("the parent declarations are exactly iris_doc_edit -> iris_doc_put, iris_sql_query -> iris_sql_execute (Story 38.5) and iris_global_hexdump -> iris_global_get (Story 46.1)", async () => {
+  it("the parent declarations are exactly iris_doc_edit -> iris_doc_put, iris_sql_query -> iris_sql_execute (Story 38.5) iris_global_hexdump -> iris_global_get (Story 46.1) and iris_routine_objcode -> iris_global_get (Story 46.2)", async () => {
     const declared = Object.fromEntries(
       (await loadSurface()).flatMap(({ tool }) => (tool.parent === undefined ? [] : [[tool.name, tool.parent]])),
     );
 
-    expect(declared).toEqual({ iris_doc_edit: "iris_doc_put", iris_sql_query: "iris_sql_execute", iris_global_hexdump: "iris_global_get" });
+    expect(declared).toEqual({ iris_doc_edit: "iris_doc_put", iris_sql_query: "iris_sql_execute", iris_global_hexdump: "iris_global_get", iris_routine_objcode: "iris_global_get" });
   });
 
   it("every parent is a key of the frozen baseline, and no child key is", async () => {

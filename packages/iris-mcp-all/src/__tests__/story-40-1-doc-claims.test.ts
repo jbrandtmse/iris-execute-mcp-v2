@@ -102,11 +102,11 @@ describe("Story 40.1: the Development README", () => {
     expect(entry).toContain("**Earliest IRIS version verified:** IRIS 2026.2 build 221U");
   });
 
-  it("states 33 runtime tools under developer and the new pair", () => {
+  it("states 35 runtime tools under developer and the new pair", () => {
     const text = squash(devReadme);
-    expect(text).toContain("**34 runtime tools** (33 + `iris_server_profiles`)");
+    expect(text).toContain("**35 runtime tools** (34 + `iris_server_profiles`)");
     expect(text).toContain("so are `iris_test_coverage` and `iris_test_status` (both outside `core`)");
-    expect(text).toContain("**All 33 tools in this package accept the `namespace` parameter**");
+    expect(text).toContain("**All 34 tools in this package accept the `namespace` parameter**");
   });
 });
 
@@ -118,8 +118,8 @@ describe("Story 40.1: tool_support.md", () => {
     expect(row).toContain("**Only the process that runs the tests is measured**");
     expect(row).toContain("Earliest IRIS version verified: 2026.2 build 221U");
     expect(row).toContain("`MONITOR_BUSY`");
-    expect(toolSupport).toContain("## `@iris-mcp/dev` \u2014 Development Tools (33)");
-    expect(toolSupport).toContain("**Mix:** 20 Atelier \u00b7 13 ExecuteMCPv2 \u00b7 0 other");
+    expect(toolSupport).toContain("## `@iris-mcp/dev` \u2014 Development Tools (34)");
+    expect(toolSupport).toContain("**Mix:** 20 Atelier \u00b7 14 ExecuteMCPv2 \u00b7 0 other");
   });
 
   it("has the Story 40.1 note after the Story 40.0 note: the key, the default state, the counts, the bootstrap move and the pair", () => {
@@ -141,14 +141,14 @@ describe("Story 40.1: tool_support.md", () => {
     expect(toolSupport.indexOf("> **Story 40.0"), "after the Story 40.0 note").toBeLessThan(toolSupport.indexOf("> **Story 40.1"));
   });
 
-  it("counts the suite at 111 package tools and 116 advertised, with 86 on the custom handlers", () => {
-    expect(toolSupport).toContain("| `@iris-mcp/dev` | 20 | 13 | 0 | **33** | **34** |");
-    expect(toolSupport).toContain("| **Total** | **20** | **86** | **5** | **111** | **116** |");
-    expect(squash(toolSupport)).toContain("86 of the 111 tools (77% of the suite) stop working");
+  it("counts the suite at 112 package tools and 117 advertised, with 87 on the custom handlers", () => {
+    expect(toolSupport).toContain("| `@iris-mcp/dev` | 20 | 14 | 0 | **34** | **35** |");
+    expect(toolSupport).toContain("| **Total** | **20** | **87** | **5** | **112** | **117** |");
+    expect(squash(toolSupport)).toContain("87 of the 112 tools (78% of the suite) stop working");
   });
 
-  it("classifies iris_test_coverage in the PHI scope table as residual, with the table dated 2026-11-29 (moved to 2026-11-25 by Story 45.4, which added the Under block column, to 2026-11-26 by Story 45.7 and to 2026-11-29 by Story 46.1)", () => {
-    expect(toolSupport).toContain("## PHI data policy scope (as of 2026-11-29)");
+  it("classifies iris_test_coverage in the PHI scope table as residual, with the table dated 2026-11-30 (moved to 2026-11-25 by Story 45.4, which added the Under block column, to 2026-11-26 by Story 45.7, to 2026-11-29 by Story 46.1 and to 2026-11-30 by Story 46.2)", () => {
+    expect(toolSupport).toContain("## PHI data policy scope (as of 2026-11-30)");
     expect(lineStarting(toolSupport, "| `iris_test_coverage` | residual")).toBe(
       "| `iris_test_coverage` | residual | off | Returns the text of unit-test results, which can quote data. |",
     );
@@ -156,12 +156,12 @@ describe("Story 40.1: tool_support.md", () => {
 });
 
 describe("Story 40.1: the root README and the class comment", () => {
-  it("states 111 tools, the dev row at 33, the roster rows and the four pairs", () => {
+  it("states 112 tools, the dev row at 34, the roster rows and the four pairs", () => {
     const text = squash(rootReadme);
-    expect(text).toContain("> **111 tools** across 5 servers");
-    expect(text).toContain("| Development | 33 |");
-    expect(text).toContain("| **full** (default) | 33 | 26 | 24 | 21 | 7 | 111 | 116 |");
-    expect(text).toContain("| **developer** | 33 | 10 | 24 | 9 | 7 | 83 | 88 |");
+    expect(text).toContain("> **112 tools** across 5 servers");
+    expect(text).toContain("| Development | 34 |");
+    expect(text).toContain("| **full** (default) | 34 | 26 | 24 | 21 | 7 | 112 | 117 |");
+    expect(text).toContain("| **developer** | 34 | 10 | 24 | 9 | 7 | 84 | 89 |");
     expect(text).toContain("| **core** | 14 | 12 | 11 | 9 | 7 | 53 | 58 |");
     expect(text).toContain("`iris_test_coverage` / `iris_test_status` (Story 40.1: start a coverage run, then re-attach to it or cancel it)");
     expect(text).toContain("the pair moves no `core` row");
@@ -210,7 +210,7 @@ describe("Story 40.1: the CHANGELOG section and the changeset", () => {
 
   it("the roster line of the Epic 30 section moved to Story 40.1: full 33/27/25/22/8, core 15/13/12/10/8, developer 33/11/25/10/8, four pairs", () => {
     const changelog = squash(read("CHANGELOG.md"));
-    expect(changelog).toContain("Roster summary (runtime tool counts, as of Story 46.1): `full` 34/27/25/22/8 (dev/admin/interop/ops/data), `core` 15/13/12/10/8, `developer` 34/11/25/10/8");
+    expect(changelog).toContain("Roster summary (runtime tool counts, as of Story 46.2): `full` 35/27/25/22/8 (dev/admin/interop/ops/data), `core` 15/13/12/10/8, `developer` 35/11/25/10/8");
     expect(changelog).toContain("as of Story 40.1 `iris_test_coverage` / `iris_test_status` are a fourth");
   });
 

@@ -141,10 +141,10 @@ describe("Story 40.2: the Development README", () => {
     expect(row).toContain("`poll` (a read: re-attaches to a test or coverage run; Story 36.2)");
   });
 
-  it("states the current counts: 34 runtime tools under developer, 33 package tools (Story 46.1 moved them from 33 and 32)", () => {
+  it("states the current counts: 35 runtime tools under developer, 34 package tools (Story 46.2 moved them from 34 and 33, Story 46.1 from 33 and 32)", () => {
     const text = squash(devReadme);
-    expect(text).toContain("**34 runtime tools** (33 + `iris_server_profiles`)");
-    expect(text).toContain("**All 33 tools in this package accept the `namespace` parameter**");
+    expect(text).toContain("**35 runtime tools** (34 + `iris_server_profiles`)");
+    expect(text).toContain("**All 34 tools in this package accept the `namespace` parameter**");
   });
 });
 
@@ -181,8 +181,8 @@ describe("Story 40.2: tool_support.md", () => {
   });
 
   it("keeps the suite at 110 package tools and 115 advertised", () => {
-    expect(toolSupport).toContain("| `@iris-mcp/dev` | 20 | 13 | 0 | **33** | **34** |");
-    expect(toolSupport).toContain("| **Total** | **20** | **86** | **5** | **111** | **116** |");
+    expect(toolSupport).toContain("| `@iris-mcp/dev` | 20 | 14 | 0 | **34** | **35** |");
+    expect(toolSupport).toContain("| **Total** | **20** | **87** | **5** | **112** | **117** |");
   });
 });
 

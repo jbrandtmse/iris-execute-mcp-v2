@@ -167,6 +167,7 @@ describe("Story 44.1 AD-33 -- the Dispatch UrlMap keeps every route and gains tw
    */
   const LATER_STORY_ROUTES: Record<string, string[]> = {
     "46.1": ['  <Route Url="/global/dump" Method="GET" Call="ExecuteMCPv2.REST.Global:DumpGlobal" />'],
+    "46.2": ['  <Route Url="/routine/objcode" Method="GET" Call="ExecuteMCPv2.REST.Routine:ObjCode" />'],
   };
   const LATER_ROUTES = Object.values(LATER_STORY_ROUTES).flat();
 

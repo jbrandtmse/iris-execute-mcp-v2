@@ -2,6 +2,16 @@
 
 All notable changes to the IRIS MCP Server Suite are documented in this file.
 
+## [Unreleased] - Story 46.2: Object-Code Inspector: Header, Segments and Payload
+
+Epic 46 Value and Object-Code Inspection. One new `@iris-mcp/dev` tool, `iris_routine_objcode` (dev 33 to 34 package tools; the suite 111 to 112 package tools, 116 to 117 advertised), one new IRIS route behind it and one new bootstrapped class (35 to 36). An agent can now read what the compiled object code of a routine or class holds, without running anything: its header, its segments and a window of the decompressed payload. It is not a disassembler or a decompiler; the method table, the name pool and the method blocks come in Story 46.3.
+
+- **`iris_routine_objcode` decodes the stored object code of a routine or a class (`S-46.2-objcode-tool`).** Inputs are `name` (a routine such as `MyApp.Utils.1`, or a class such as `MyApp.Utils`, with or without `.cls`; a class returns each of its `.0` to `.15` code routines that has object code), `namespace`, `offset` (default 0) and `maxBytes` (default 1024, at most 4096). Per routine it returns the stored length, the header (content value, compile time as ISO 8601 with a `compiledAtRaw` sibling, segment count), each segment (compression, uncompressed and stored length), the entry's subnodes, its routine index entry, the database it is mapped to, and a hex dump of the decompressed payload window in the layout of `ZZDUMP`. What cannot be decoded comes back as `decoded: false` with the reason and a dump of the stored bytes. A name with no object code is a normal response (`found: false`), and says whether a class of that name exists but was never compiled. The format is not documented by InterSystems: every response names the IRIS version the structure was observed on (2026.2 Build 221U) and returns bytes of unknown meaning as `unknown`, never named.
+- **Default state.** The tool is a read, so it is **enabled by default**, including under the read-only preset. It is in the `developer` preset and not in `core` (which stays at 15 runtime tools), and it is not in the frozen governance baseline. Its parent key is `iris_global_get` (it re-exposes `^rOBJ` node values): an explicit disable of `iris_global_get` turns it off too (`configSource: "parent"`, a refusal with `inheritedFrom`), unless `iris_routine_objcode` is set explicitly. It reads code, not data, so `IRIS_DATA_POLICY=block` leaves it on.
+- **Bounded, inert, fails open.** The decoder checks every length it reads against the bytes present and a fixed ceiling (at most 64 segments of at most 65,536 bytes each), decompresses with Node's built-in Zstandard decoder (`node:zlib`, Stability: Experimental on every supported Node line; no new dependency) with the output bounded and checked against the header, and never executes, evaluates or loads what it reads. The route only reads `^rOBJ` and `^rINDEX`.
+- **Sanctioned changes to the frozen goldens (AD-15).** `S-46.2-objcode-tool` inserts the tool into the dev `main` session's `tools/list` row; `S-46.2-objcode-governance` records the five changes a new governed tool brings to the discovery tool's `policy` and `configSource` maps, the visible tool count and the governance resource. The five `S-44.4-current-check` startup entries hold the compile check's query of the 36-class roster (one more `?` and the new class name before `ExecuteMCPv2.REST.Dispatch`), because a `current` start names every roster class. Nothing else of any golden moves.
+- **IRIS side.** The new class `ExecuteMCPv2.REST.Routine` (`GET /routine/objcode`) and a route line in `ExecuteMCPv2.REST.Dispatch`; the bootstrapped service is now 36 classes. `BOOTSTRAP_VERSION` moves `1.3.0+14.d8510ee0a835` to `1.3.0+15.ffa7ae64ec9d`. After the release that carries this, run one server start with the automatic install on, or `zpm "install iris-execute-mcp-v2 <version>"`, so that the IRIS side has the route.
+
 ## [Unreleased] - Story 46.1: Hex Dump of a Global Node
 
 Epic 46 Value and Object-Code Inspection. One new `@iris-mcp/dev` tool, `iris_global_hexdump` (dev 32 to 33 package tools; the suite 110 to 111 package tools, 115 to 116 advertised), and one new IRIS route behind it. An agent can now see the exact characters of a global node (control characters, wide characters, the bytes of `$list` and `$vector` values) without permission to run code.
@@ -3796,8 +3806,8 @@ added without a visibility disposition cannot ship silently mis-classified. `iri
 `iris_doc_get` / `iris_doc_edit` are a second pair, as of Story 39.5 `iris_message_search` /
 `iris_message_body` are a third, and as of Story 40.1 `iris_test_coverage` / `iris_test_status` are a
 fourth). Roster summary (runtime
-tool counts, as of Story 46.1): `full` 34/27/25/22/8 (dev/admin/interop/ops/data), `core`
-15/13/12/10/8, `developer` 34/11/25/10/8 — every `core` server lands at about 13 runtime tools, a
+tool counts, as of Story 46.2): `full` 35/27/25/22/8 (dev/admin/interop/ops/data), `core`
+15/13/12/10/8, `developer` 35/11/25/10/8 — every `core` server lands at about 13 runtime tools, a
 guideline and not a hard limit (L-4; dev is at 15).
 Measured `tools/list` payload bytes/tokens per server × preset are recorded in the suite README's
 [Tool Visibility Presets](README.md#tool-visibility-presets) section (up to ~58% fewer bytes under

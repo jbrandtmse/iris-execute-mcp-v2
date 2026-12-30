@@ -47,7 +47,7 @@ Set `IRIS_GOVERNANCE_PRESET=read-only` to block every write-classified action on
 
 ### Tool Visibility (`IRIS_TOOLS_PRESET`)
 
-Set `IRIS_TOOLS_PRESET=core` to trim this server's `tools/list` to a **15-tool runtime roster** (14 package tools + `iris_server_profiles`; about 13 is a guideline, not a hard limit) — the authoring loop (get/edit/put/list/compile/load), the execution & debug loop (command/classmethod/tests, global get/set/kill), and the SQL tools `iris_sql_execute` and `iris_sql_query`. `iris_doc_get` and `iris_doc_edit` are a pair and stay co-visible in every preset, and so are `iris_test_coverage` and `iris_test_status` (both outside `core`). `IRIS_TOOLS_PRESET=developer` keeps all **34 runtime tools** (33 + `iris_server_profiles`) visible — every tool on this server is already dev-relevant, so `developer` behaves like `full` here. Omit (or set `"full"`) for today's behavior — every tool visible, byte-for-byte. `IRIS_TOOLS_DISABLE`/`IRIS_TOOLS_ENABLE` hide/force-show individual tools independent of the preset. This is orthogonal to `IRIS_GOVERNANCE_PRESET` above (visibility = does the agent know a tool exists; governance = is an already-visible call allowed). Full model, exact per-tool roster, and the payload-size measurements: [Tool Visibility Presets](../../README.md#tool-visibility-presets).
+Set `IRIS_TOOLS_PRESET=core` to trim this server's `tools/list` to a **15-tool runtime roster** (14 package tools + `iris_server_profiles`; about 13 is a guideline, not a hard limit) — the authoring loop (get/edit/put/list/compile/load), the execution & debug loop (command/classmethod/tests, global get/set/kill), and the SQL tools `iris_sql_execute` and `iris_sql_query`. `iris_doc_get` and `iris_doc_edit` are a pair and stay co-visible in every preset, and so are `iris_test_coverage` and `iris_test_status` (both outside `core`). `IRIS_TOOLS_PRESET=developer` keeps all **35 runtime tools** (34 + `iris_server_profiles`) visible — every tool on this server is already dev-relevant, so `developer` behaves like `full` here. Omit (or set `"full"`) for today's behavior — every tool visible, byte-for-byte. `IRIS_TOOLS_DISABLE`/`IRIS_TOOLS_ENABLE` hide/force-show individual tools independent of the preset. This is orthogonal to `IRIS_GOVERNANCE_PRESET` above (visibility = does the agent know a tool exists; governance = is an already-visible call allowed). Full model, exact per-tool roster, and the payload-size measurements: [Tool Visibility Presets](../../README.md#tool-visibility-presets).
 
 > **Prompt-pack limitation.** Two of this server's prompts call tools `core` hides: `diagnose-slow-query` calls `iris_sql_analyze` (hidden under `core`), and `promote-environment-change` calls `iris_env_diff`/`iris_env_promote` (both hidden together under `core` — they are always co-visible). Both prompts work unchanged under `full` or `developer`. Running under `core`, either switch to `full`/`developer` or set `IRIS_TOOLS_ENABLE` to re-show the specific tool(s) the prompt needs.
 
@@ -173,6 +173,7 @@ Provided by the shared framework and available on **every** suite server (Epic 1
 | `iris_doc_search` | Search across code with regex/wildcard options | `query`, `regex?`, `word?`, `case?`, `wild?`, `files?`, `sys?`, `gen?`, `max?`, `namespace?` | readOnly, idempotent |
 | `iris_macro_info` | Look up macro definitions and source locations | `name`, `document?`, `includes?`, `namespace?` | readOnly, idempotent |
 | `iris_routine_intermediate` | Fetch the compiled-intermediate routine (.1.int) for a class by its bare name — macro-expanded form IRIS executes at runtime | `name`, `namespace?`, `format?` | readOnly, idempotent |
+| `iris_routine_objcode` | Inspect the stored object code of a routine or class: header, segments and a window of the decompressed payload as a hex dump (Story 46.2) | `name`, `namespace?`, `offset?`, `maxBytes?` | readOnly, idempotent |
 
 ### Format and Export Tools
 
@@ -977,6 +978,64 @@ Pass the **bare class/routine name** (no `.cls` extension). The tool auto-resolv
 ```
 
 The `content` string contains the routine body as IRIS compiled it (newline-joined), including the ROUTINE header, methodimpl declarations, and macro-expanded ObjectScript.
+</details>
+
+<details>
+<summary><strong>iris_routine_objcode</strong> -- Inspect the stored object code of a routine or class (Story 46.2)</summary>
+
+Shows what the compiled object code of a routine or class holds, without running anything: the header, the segments and the decompressed payload, as far as they can be read from the bytes IRIS stores. It is **not a disassembler or a decompiler**: it does not name instructions and does not decode methods. InterSystems does not document the format, so the structure is **inferred from IRIS 2026.2 Build 221U** and may differ on other versions; every response says so (`inference`) and names the instance's version (`irisVersion`). Bytes whose meaning is not known come back as `unknown` entries (`offset`, `length`, `hex`), never named.
+
+**Input:**
+```json
+{
+  "name": "MyApp.Utils",
+  "namespace": "USER",
+  "offset": 0,
+  "maxBytes": 1024
+}
+```
+
+`name` is a routine (`MyApp.Utils.1`) or a class (`MyApp.Utils`, with or without `.cls`). A name that is a routine with object code is read as that one routine; any other name is read as a class, and each of its code routines `.0` to `.15` that has object code is returned (a `.cls` suffix always means a class). `offset` (an integer from 0, default 0) is the number of payload bytes to skip and `maxBytes` (an integer from 1 to 4096, default 1024) is the number of payload bytes to dump, per routine. Both are applied here, not by IRIS, and a value outside these bounds is refused before any request.
+
+**Output** (`structuredContent`, abbreviated; the text content is one summary line per routine, a blank line, then its dump):
+```json
+{
+  "name": "MyApp.Utils",
+  "namespace": "USER",
+  "irisVersion": "IRIS for UNIX ... 2026.2 (Build 221U) ...",
+  "inference": "The structure shown is inferred from stored object code observed on IRIS 2026.2 Build 221U; ...",
+  "resolvedAs": "class",
+  "found": true,
+  "classDefined": true,
+  "offset": 0,
+  "maxBytes": 1024,
+  "routines": [
+    {
+      "routine": "MyApp.Utils.1",
+      "database": { "system": "", "directory": "/usr/irissys/mgr/user/" },
+      "indexEntry": { "timestamp": "2026-11-30 13:40:19", "size": 308 },
+      "subnodes": [{ "name": "INT", "length": 21, "hex": "36373930342C34393231392E...", "text": "67904,49219.887097592" }],
+      "storedLength": 259,
+      "decoded": true,
+      "header": { "contentValue": "9FC2C96C", "compiledAt": "2026-11-30T13:40:19Z", "compiledAtRaw": 1796046019, "segmentCount": 1, "uncompressedLength": 284, "unknown": [{ "offset": 8, "length": 2, "hex": "0100" }] },
+      "segments": [{ "index": 0, "compression": "zstd", "uncompressedLength": 284, "storedLength": 231, "dataOffset": 28, "unknown": [{ "offset": 18, "length": 2, "hex": "0100" }] }],
+      "decompressedLength": 284,
+      "dumpOf": "decompressed",
+      "offset": 0,
+      "returned": 284,
+      "truncated": false,
+      "dump": "0000: 9F C2 C9 6C C3 7C 0D 6B ..."
+    }
+  ]
+}
+```
+
+- **Layout of the dump.** The decompressed payload (or, when it cannot be decoded, the stored bytes) in the layout of the terminal `ZZDUMP` command for a narrow value: 16 bytes per line with 2 hex digits each, the absolute offset of the line in hex (at least 4 digits) first, the text column at column 62, and bytes 0-31 and 127-159 shown as `.`. It is the same text `iris_global_hexdump` returns for the same bytes (a live gate pins the two to each other). When the payload is longer than the window, `truncated` is true and the summary line names the `offset` to pass to continue.
+- **Fields.** `header` holds the content value, the compile time as ISO 8601 UTC with `compiledAtRaw` (the integer read) beside it, the segment count and the total uncompressed length. Each `segments` entry has its `compression` (`zstd` or `none`), its `uncompressedLength`, its `storedLength` and the `dataOffset` of its data in the stored value. `subnodes` are the entry's first-level subnodes that hold a value (`INT`, `hash` and, for generated routines, `MAC` also occur), each with its `length`, its first bytes as `hex` and, for printable values, `text`; the tool does not interpret them. `indexEntry` is the routine index entry (`timestamp` as IRIS stores it, `size`), and `database` is the database the object code is mapped to (`system` is empty when the database is on the instance that answers), so a routine mapped from another database, such as a system class, says so.
+- **What cannot be decoded** comes back as `decoded: false`, a one-line `reason` naming the check that failed and the bytes involved, and a dump of the stored bytes (`dumpOf: "stored"`); it is never a guess and never an error. The decoder is bounded: at most 64 segments of at most 65,536 bytes each, every length checked against the bytes present before use, each Zstandard frame decompressed with a bound and required to produce exactly the length its directory entry declares. It only reads bytes; nothing it reads is run, compiled or loaded. Decompression uses Node's built-in `node:zlib` Zstandard decoder (Stability: Experimental on every supported Node line; no added dependency).
+- **A name with no object code** is a normal response, not an error: `found: false`, `resolvedAs: "none"` and a `reason`. When a class of that name exists but was never compiled, `classDefined` is true and the reason says so.
+- **Default state.** `iris_routine_objcode` is a read: **enabled by default**, including under the read-only preset. It reads code, not data, so `IRIS_DATA_POLICY=block` leaves it on. Its parent key is `iris_global_get` (it re-exposes the `^rOBJ` node values `iris_global_get` can read): when an operator explicitly disables `iris_global_get`, `iris_routine_objcode` is disabled too (a `GOVERNANCE_DISABLED` refusal with `inheritedFrom: "iris_global_get"`), unless `iris_routine_objcode` is set explicitly. See [Parent keys](../../README.md#parent-keys-a-new-tool-that-re-exposes-an-existing-one). It is not in the `core` tool-visibility preset.
+- **IRIS side.** It needs the route `GET /routine/objcode`, which the bootstrap installs with the class `ExecuteMCPv2.REST.Routine`; the route only reads `^rOBJ` and `^rINDEX`. A least-privilege account needs read access to the database of the namespace it reads, and a read of another namespace's database is refused with IRIS's own `<PROTECT>` text.
 </details>
 
 <details>
@@ -2133,7 +2192,7 @@ as `iris_doc_export`'s `destinationDir`). That action is `iris_test_status:expor
 
 Most tools accept an optional `namespace` parameter to target a specific IRIS namespace. If omitted, the configured default namespace (`IRIS_NAMESPACE` environment variable) is used.
 
-**All 33 tools in this package accept the `namespace` parameter** except:
+**All 34 tools in this package accept the `namespace` parameter** except:
 - `iris_server_info` -- Server-level info, no namespace needed
 
 Tools that use the Atelier REST API (doc, compile, intelligence, server tools) resolve namespace via the Atelier URL path. Tools that use the custom REST endpoint (global, execute, SQL execute/query tools) pass namespace as a request parameter. `iris_env_diff`/`iris_env_promote` are the exception in spirit rather than mechanism: their `namespace` overrides BOTH the `source` and `target` profile's namespace identically (each side otherwise falls back to its own profile's configured default), rather than targeting one connection's namespace like every other tool here.

@@ -64,11 +64,11 @@ describe("iris_global_hexdump governance classification (Story 46.1, Rule #28, A
 });
 
 describe("iris_global_hexdump block coverage (Story 46.1, AC 46.1.6, AD-26)", () => {
-  it("is in DATA_POLICY_BLOCK_KEYS exactly once, directly after iris_global_list, and the as-of date is the implementation date", () => {
+  it("is in DATA_POLICY_BLOCK_KEYS exactly once, directly after iris_global_list, and the as-of date is the one the Story 46.2 sweep set (2026-11-30; 2026-11-29 when this story landed)", () => {
     const keys = [...DATA_POLICY_BLOCK_KEYS];
     expect(keys.filter((key) => key === KEY)).toHaveLength(1);
     expect(keys.indexOf(KEY)).toBe(keys.indexOf("iris_global_list") + 1);
-    expect(DATA_POLICY_BLOCK_KEYS_AS_OF).toBe("2026-11-29");
+    expect(DATA_POLICY_BLOCK_KEYS_AS_OF).toBe("2026-11-30");
   });
 
   it("block seeds the key to false (the tool is turned off); redact, allow and no policy leave it untouched", () => {

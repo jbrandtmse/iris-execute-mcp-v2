@@ -159,6 +159,19 @@ const STORY_46_1_IDS = [
   "46.1/governance-resource/dev",
 ];
 
+/**
+ * The Story 46.2 entries: `iris_routine_objcode` inserted into the dev `main` session's tools-list row (S-46.2-objcode-tool), and the five
+ * changes it brings to the dev server's other answers (S-46.2-objcode-governance), the same five as Story 46.1's, each applied on top of 46.1's.
+ */
+const STORY_46_2_IDS = [
+  "46.2/insert/iris_routine_objcode@dev-main",
+  "46.2/discovery-text/dev",
+  "46.2/discovery-policy/dev",
+  "46.2/discovery-config-source/dev",
+  "46.2/discovery-visible-tools/dev",
+  "46.2/governance-resource/dev",
+];
+
 /** The entry ids of each story, in the order the ledger lists the stories (landing order). */
 const STORIES: Array<[string, string[]]> = [
   ["43.4", STORY_43_4_IDS],
@@ -169,6 +182,7 @@ const STORIES: Array<[string, string[]]> = [
   ["44.7", STORY_44_7_IDS],
   ["45.2", STORY_45_2_IDS],
   ["46.1", STORY_46_1_IDS],
+  ["46.2", STORY_46_2_IDS],
 ];
 
 /** The 13 tools Story 42.10 flips to `destructiveHint: true` (decision #39), by server. Written from the spec, never read from the ledger. */
@@ -338,8 +352,8 @@ function storagePropertiesProblems(change: Change, toolName: string | undefined)
   return problems;
 }
 
-/** The class documents the compile check of a `current` start names (the 35-class roster of `bootstrap-classes.ts`), counted from the spec of Story 44.4. */
-const CURRENT_CHECK_CLASS_COUNT = 35;
+/** The class documents the compile check of a `current` start names (the 36-class roster of `bootstrap-classes.ts`), counted from the spec of Story 44.4. */
+const CURRENT_CHECK_CLASS_COUNT = 36;
 
 /**
  * What is wrong with a Story 44.4 startup entry, written from the spec (AC 44.4.7, AC 44.4.8): a `current` start sends, after its two
@@ -427,7 +441,7 @@ function discoveryRosterProblems(change: Change): string[] {
   return [...problems, `${change.id}: the pointer must be the roster entry of structuredContent or the text block`];
 }
 
-/** The fifteen sanctions the ledger registers, written from the specs of Stories 43.4, 42.10, 42.11, 44.1, 44.4, 44.7, 45.2 and 46.1. */
+/** The seventeen sanctions the ledger registers, written from the specs of Stories 43.4, 42.10, 42.11, 44.1, 44.4, 44.7, 45.2, 46.1 and 46.2. */
 const SANCTIONS: Record<string, Shape> = {
   "S-43.4-descriptions": {
     story: "43.4",
@@ -574,7 +588,7 @@ const SANCTIONS: Record<string, Shape> = {
     golden: "wire",
     op: "insert",
     text: "none",
-    check: (change) => hexdumpToolProblems(change),
+    check: (change) => newToolProblems(change, HEXDUMP_SPEC),
   },
   "S-46.1-hexdump-governance": {
     story: "46.1",
@@ -582,7 +596,23 @@ const SANCTIONS: Record<string, Shape> = {
     golden: "wire",
     op: "replace",
     text: "correction",
-    check: (change) => hexdumpGovernanceProblems(change),
+    check: (change) => newToolGovernanceProblems(change, HEXDUMP_SPEC),
+  },
+  "S-46.2-objcode-tool": {
+    story: "46.2",
+    count: 1,
+    golden: "wire",
+    op: "insert",
+    text: "none",
+    check: (change) => newToolProblems(change, OBJCODE_SPEC),
+  },
+  "S-46.2-objcode-governance": {
+    story: "46.2",
+    count: 5,
+    golden: "wire",
+    op: "replace",
+    text: "correction",
+    check: (change) => newToolGovernanceProblems(change, OBJCODE_SPEC),
   },
   "S-44.7-database-delete": {
     story: "44.7",
@@ -605,73 +635,108 @@ const SANCTIONS: Record<string, Shape> = {
   },
 };
 
+/** What a new governed read-only tool brings to the dev server's goldens: its story, its key, its title and its inputs (written from its spec). */
+interface NewToolSpec {
+  /** The story that adds the tool, and its sanction ids. */
+  story: string;
+  /** The tool's name, its title, and the inputs of its `tools/list` entry (the framework's `server` last) with the required ones. */
+  tool: string;
+  title: string;
+  inputs: string[];
+  required: string[];
+  /** The tools that earlier stories inserted before this one, so the index is the frozen row's length minus one plus this number. */
+  earlierInserts: number;
+}
+
+const HEXDUMP_SPEC: NewToolSpec = {
+  story: "46.1",
+  tool: "iris_global_hexdump",
+  title: "Hex Dump Global",
+  inputs: ["global", "subscripts", "namespace", "offset", "maxLength", "server"],
+  required: ["global"],
+  earlierInserts: 0,
+};
+
+const OBJCODE_SPEC: NewToolSpec = {
+  story: "46.2",
+  tool: "iris_routine_objcode",
+  title: "Object Code",
+  inputs: ["name", "namespace", "offset", "maxBytes", "server"],
+  required: ["name"],
+  earlierInserts: 1,
+};
+
 /**
- * What is wrong with the S-46.1-hexdump-tool entry, written from the spec of Story 46.1 (AC 46.1.2, AD-4, AD-7): `iris_global_hexdump`
- * is inserted into the dev server's `main` tools-list row, as the tool before the framework's `iris_server_profiles` (the last), so that
- * its index is the number of tools the frozen row holds minus one. It is read-only with all four hints, has the title `Hex Dump Global`,
- * and takes `global`, `subscripts`, `namespace`, `offset` and `maxLength`, of which only `global` is required.
+ * What is wrong with the tool-insert entry of a story that adds a governed read-only tool to the dev server (S-46.1-hexdump-tool,
+ * S-46.2-objcode-tool), written from the spec (AC 46.1.2 and 46.2.3, AD-4, AD-7): the tool is inserted into the dev server's `main`
+ * tools-list row as the tool before the framework's `iris_server_profiles` (the last), so its index is the number of tools the frozen
+ * row holds minus one, plus the tools earlier stories inserted. It is read-only with all four hints and its own title and inputs.
  */
-function hexdumpToolProblems(change: Change): string[] {
+function newToolProblems(change: Change, spec: NewToolSpec): string[] {
   const tool = change.new as { name?: unknown; title?: unknown; inputSchema?: { required?: unknown; properties?: Record<string, unknown> }; annotations?: unknown } | undefined;
   const frozenRow = wireRows(frozenWire).get("iris-dev-mcp/main/tools-list");
   const frozenTools = frozenRow === undefined ? [] : (JSON.parse(frozenRow.line) as { result: { tools: Array<{ name: string }> } }).result.tools;
+  const index = frozenTools.length - 1 + spec.earlierInserts;
+  const id = `${spec.story}/insert/${spec.tool}@dev-main`;
   return [
     ...unmet(change.server !== "iris-dev-mcp" || change.session !== "main" || change.label !== "tools-list", `${change.id}: must insert into the dev server's main tools-list row`),
-    ...unmet(change.id !== "46.1/insert/iris_global_hexdump@dev-main", `${change.id}: the id must be 46.1/insert/iris_global_hexdump@dev-main`),
+    ...unmet(change.id !== id, `${change.id}: the id must be ${id}`),
     ...unmet(hasOwn(change, "old"), `${change.id}: an insert has no old`),
-    ...unmet(change.pointer !== `/result/tools/${frozenTools.length - 1}`, `${change.id}: the tool goes just before the framework's iris_server_profiles (index ${frozenTools.length - 1} of the frozen row)`),
+    ...unmet(change.pointer !== `/result/tools/${index}`, `${change.id}: the tool goes just before the framework's iris_server_profiles (index ${index})`),
     ...unmet(frozenTools.at(-1)?.name !== "iris_server_profiles", `${change.id}: the frozen row ends with the framework's iris_server_profiles`),
-    ...unmet(frozenTools.some((entry) => entry.name === "iris_global_hexdump"), `${change.id}: the frozen row does not hold the tool`),
-    ...unmet(tool?.name !== "iris_global_hexdump" || tool.title !== "Hex Dump Global", `${change.id}: the tool is iris_global_hexdump, titled Hex Dump Global`),
+    ...unmet(frozenTools.some((entry) => entry.name === spec.tool), `${change.id}: the frozen row does not hold the tool`),
+    ...unmet(tool?.name !== spec.tool || tool.title !== spec.title, `${change.id}: the tool is ${spec.tool}, titled ${spec.title}`),
     ...unmet(
       JSON.stringify(tool?.annotations) !== JSON.stringify({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }),
       `${change.id}: read-only with all four hints`,
     ),
     ...unmet(
-      JSON.stringify(Object.keys(tool?.inputSchema?.properties ?? {})) !== JSON.stringify(["global", "subscripts", "namespace", "offset", "maxLength", "server"]) ||
-        JSON.stringify(tool?.inputSchema?.required) !== JSON.stringify(["global"]),
-      `${change.id}: the inputs are global, subscripts, namespace, offset and maxLength, then the framework's server, and only global is required`,
+      JSON.stringify(Object.keys(tool?.inputSchema?.properties ?? {})) !== JSON.stringify(spec.inputs) ||
+        JSON.stringify(tool?.inputSchema?.required) !== JSON.stringify(spec.required),
+      `${change.id}: the inputs are ${spec.inputs.join(", ")} and only ${spec.required.join(", ")} is required`,
     ),
   ];
 }
 
 /** `members` with the entry `[key, value]` inserted just before the framework's `iris_server_profiles`, the last member. */
-function withHexdumpKey(members: Record<string, unknown>, value: unknown): Record<string, unknown> {
+function withToolKey(members: Record<string, unknown>, key: string, value: unknown): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [key, member] of Object.entries(members)) {
-    if (key === "iris_server_profiles") out["iris_global_hexdump"] = value;
-    out[key] = member;
+  for (const [member, memberValue] of Object.entries(members)) {
+    if (member === "iris_server_profiles") out[key] = value;
+    out[member] = memberValue;
   }
   return out;
 }
 
-/** The discovery document / governance document `document` with the new key of `iris_global_hexdump` in its policy and configSource maps. */
-function withHexdumpGovernance(document: Record<string, unknown>, where: Record<string, unknown>): Record<string, unknown> {
+/** The discovery document / governance document `document` with the new key of `tool` in its policy and configSource maps. */
+function withToolGovernance(document: Record<string, unknown>, where: Record<string, unknown>, tool: string): Record<string, unknown> {
   const policy = where["policy"] as Record<string, unknown>;
   const configSource = where["configSource"] as Record<string, unknown>;
-  where["policy"] = withHexdumpKey(policy, true);
-  where["configSource"] = withHexdumpKey(configSource, "default");
+  where["policy"] = withToolKey(policy, tool, true);
+  where["configSource"] = withToolKey(configSource, tool, "default");
   return document;
 }
 
 /**
- * What is wrong with one S-46.1-hexdump-governance entry, written from the spec of Story 46.1 (AD-4, AD-6): a new governed read-only tool
- * adds its governance key, enabled by default (`true`, source `default`), just before the framework's `iris_server_profiles` in the `policy`
- * and `configSource` maps of the dev server's discovery document and governance resource, and raises the visible tool count by one. The two
- * text entries are the JSON texts that carry those maps (the discovery text is `JSON.stringify(document, null, 2)`, the resource text is
- * `JSON.stringify(document)`); each is the old text with exactly those changes.
+ * What is wrong with one governance entry of a story that adds a governed read-only tool (S-46.1-hexdump-governance,
+ * S-46.2-objcode-governance), written from the spec (AD-4, AD-6): the tool adds its governance key, enabled by default (`true`, source
+ * `default`), just before the framework's `iris_server_profiles` in the `policy` and `configSource` maps of the dev server's discovery
+ * document and governance resource, and raises the visible tool count by one. The two text entries are the JSON texts that carry those
+ * maps (the discovery text is `JSON.stringify(document, null, 2)`, the resource text is `JSON.stringify(document)`); each is the old text
+ * with exactly those changes.
  */
-function hexdumpGovernanceProblems(change: Change): string[] {
+function newToolGovernanceProblems(change: Change, spec: NewToolSpec): string[] {
   const problems = [
     ...unmet(change.server !== "iris-dev-mcp" || change.session !== "main", `${change.id}: must change the dev server's main session`),
     ...unmet(hasOwn(change, "section") || hasOwn(change, "appendOnly"), `${change.id}: a plain row change`),
   ];
   const parsed = (text: unknown): Record<string, unknown> => JSON.parse(String(text)) as Record<string, unknown>;
+  const id = (name: string): string => `${spec.story}/${name}/dev`;
   switch (change.id) {
-    case "46.1/discovery-policy/dev":
-    case "46.1/discovery-config-source/dev": {
+    case id("discovery-policy"):
+    case id("discovery-config-source"): {
       const policy = change.id.includes("policy");
-      const expected = withHexdumpKey(change.old as Record<string, unknown>, policy ? true : "default");
+      const expected = withToolKey(change.old as Record<string, unknown>, spec.tool, policy ? true : "default");
       return [
         ...problems,
         ...unmet(change.label !== "call:server-profiles", `${change.id}: must change the call:server-profiles row`),
@@ -679,20 +744,20 @@ function hexdumpGovernanceProblems(change: Change): string[] {
           change.pointer !== `/result/structuredContent/governance/${policy ? "policy" : "configSource"}`,
           `${change.id}: must replace the ${policy ? "policy" : "configSource"} map of the governance block`,
         ),
-        ...unmet(Object.keys(change.old as object).at(-1) !== "iris_server_profiles" || hasOwn(change.old as object, "iris_global_hexdump"), `${change.id}: the frozen map ends with iris_server_profiles and lacks the key`),
+        ...unmet(Object.keys(change.old as object).at(-1) !== "iris_server_profiles" || hasOwn(change.old as object, spec.tool), `${change.id}: the earlier map ends with iris_server_profiles and lacks the key`),
         ...unmet(JSON.stringify(change.new) !== JSON.stringify(expected), `${change.id}: new must be the old map with the key just before iris_server_profiles (${policy ? "true" : '"default"'})`),
       ];
     }
-    case "46.1/discovery-visible-tools/dev":
+    case id("discovery-visible-tools"):
       return [
         ...problems,
         ...unmet(change.label !== "call:server-profiles" || change.pointer !== "/result/structuredContent/toolVisibility/visibleTools", `${change.id}: must change the visible tool count of the discovery document`),
         ...unmet(typeof change.old !== "number" || change.new !== change.old + 1, `${change.id}: new must be old + 1`),
       ];
-    case "46.1/discovery-text/dev": {
+    case id("discovery-text"): {
       const document = parsed(change.old);
       const governance = document["governance"] as Record<string, unknown>;
-      withHexdumpGovernance(document, governance);
+      withToolGovernance(document, governance, spec.tool);
       (document["toolVisibility"] as { visibleTools: number }).visibleTools += 1;
       return [
         ...problems,
@@ -700,9 +765,9 @@ function hexdumpGovernanceProblems(change: Change): string[] {
         ...unmet(change.new !== JSON.stringify(document, null, 2), `${change.id}: new must be the old document text with the two keys and the visible count + 1`),
       ];
     }
-    case "46.1/governance-resource/dev": {
+    case id("governance-resource"): {
       const document = parsed(change.old);
-      withHexdumpGovernance(document, document);
+      withToolGovernance(document, document, spec.tool);
       return [
         ...problems,
         ...unmet(change.label !== "resources-read:default" || change.pointer !== "/result/contents/0/text", `${change.id}: must change the text of the default governance resource`),
@@ -710,7 +775,7 @@ function hexdumpGovernanceProblems(change: Change): string[] {
       ];
     }
     default:
-      return [...problems, `${change.id}: not a registered S-46.1-hexdump-governance entry`];
+      return [...problems, `${change.id}: not a registered S-${spec.story}-${spec.tool} governance entry`];
   }
 }
 
@@ -869,7 +934,7 @@ describe("the ledger", () => {
     expect(readSanctionedChanges(REPO_ROOT)).toHaveLength(changes.length);
   });
 
-  it("holds the entries of Story 43.4, then Story 42.10, then Story 42.11, then Story 44.1, then Story 44.4, then Story 44.7, then Story 45.2, then Story 46.1, each story's ids in order, and no other entry", () => {
+  it("holds the entries of Story 43.4, then Story 42.10, then Story 42.11, then Story 44.1, then Story 44.4, then Story 44.7, then Story 45.2, then Story 46.1, then Story 46.2, each story's ids in order, and no other entry", () => {
     expect(changes.map((change) => change.id)).toEqual(STORIES.flatMap(([, ids]) => ids));
     for (const [story, ids] of STORIES) {
       expect(changes.filter((change) => change.story === story).map((change) => change.id), `Story ${story}`).toEqual(ids);
@@ -882,6 +947,7 @@ describe("the ledger", () => {
     expect(STORY_44_7_IDS).toHaveLength(5);
     expect(STORY_45_2_IDS).toHaveLength(10);
     expect(STORY_46_1_IDS).toHaveLength(6);
+    expect(STORY_46_2_IDS).toHaveLength(6);
     expect(SANCTIONED_CHANGES_RELATIVE_PATH).toBe("packages/iris-mcp-all/src/__tests__/fixtures/sdk-golden-sanctioned-changes.json");
   });
 
@@ -1155,6 +1221,8 @@ describe("the CHANGELOG names every sanction", () => {
       "45.2 S-45.2-read-only-no-install",
       "46.1 S-46.1-hexdump-governance",
       "46.1 S-46.1-hexdump-tool",
+      "46.2 S-46.2-objcode-governance",
+      "46.2 S-46.2-objcode-tool",
     ]);
     expect(changelogProblems(changes, changelog)).toEqual([]);
   });

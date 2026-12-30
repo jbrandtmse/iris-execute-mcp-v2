@@ -276,7 +276,7 @@ Method TestPreflightFailureSubstitutesMinimalErrorEnvelope() As %Status
 /// source tree, so a handler added there without this list turns that default-suite test red.</p>
 ClassMethod HandlerNames() As %String
 {
-    Quit "Analytics,Command,Config,Coverage,EnvSync,Global,Health,Interop,Loc,MessageBody,MessageResend,MessageSearch,Monitor,Security,Sql,SqlAdvisor,SystemConfig,Task,UnitTest"
+    Quit "Analytics,Command,Config,Coverage,EnvSync,Global,Health,Interop,Loc,MessageBody,MessageResend,MessageSearch,Monitor,Routine,Security,Sql,SqlAdvisor,SystemConfig,Task,UnitTest"
 }
 
 /// Pins that every <code>ExecuteMCPv2.REST.*</code> handler extends <class>ExecuteMCPv2.REST.Base</class>.

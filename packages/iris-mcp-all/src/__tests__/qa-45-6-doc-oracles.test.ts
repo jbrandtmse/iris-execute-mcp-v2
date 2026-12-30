@@ -29,6 +29,8 @@ const squash = (text: string): string => text.replace(/\s+/g, " ");
 
 const readme = squash(read("README.md"));
 const changelog = squash(read("CHANGELOG.md"));
+/** The bootstrapped class count of the 1.2.x releases, whose warning the documents quote. */
+const RELEASED_CLASS_COUNT_1_2 = 35;
 const setup = BOOTSTRAP_CLASSES.get("ExecuteMCPv2.Setup.cls") ?? "";
 const bootstrapSource = read("packages/shared/src/bootstrap.ts");
 const serverBaseSource = read("packages/shared/src/server-base.ts");
@@ -94,10 +96,11 @@ describe("Story 45.6 QA: the read-only claim and the compile warning against the
     expect(changelog).toContain("Under the read-only preset `iris_execute_command` and `iris_execute_classmethod` are off, because they are writes.");
   });
 
-  it("the compile warning: the documented count is the embed's class count, under the prefix the server logs, and the install-off outcome names it too", () => {
+  it("the compile warning: the documented count is the 1.2.x roster's class count, under the prefix the server logs, and the install-off outcome names it too", () => {
     expect(bootstrapSource).toContain("`Compile failed: ${report.notCompiled.length} of ${total} classes did not compile: ${names}${context}`");
     expect(serverBaseSource).toContain("`Bootstrap completed with errors: ${result.errors.join(\"; \")}`");
-    const count = BOOTSTRAP_CLASSES.size;
+    // The roster size 1.2.x shipped: the documents quote what that release logged, so the number does not move with the roster.
+    const count = RELEASED_CLASS_COUNT_1_2;
     const text = `Bootstrap completed with errors: Compile failed: ${count} of ${count} classes did not compile`;
     // Story 45.7 (DW-788) fixed the warning: the documents name it only as what 1.2.x logged.
     expect(readme, "the install-on outcome names what 1.2.x logged").toContain(`it logged \`${text}\` on every connect`);

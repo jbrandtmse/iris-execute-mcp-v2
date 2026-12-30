@@ -46,6 +46,9 @@ const HEALTH = "ExecuteMCPv2.REST.Health.cls";
 const BASE = "ExecuteMCPv2.REST.Base.cls";
 const PRIVILEGED = /Setup_(Configure|ConfigureMapping|EnsureUnitTestRoot)\(/;
 
+/** The embedded roster's class count when the pre-story captures below were taken. */
+const CAPTURED_CLASS_COUNT = 35;
+
 type Branch = "missing" | "stale" | "unconfigured" | "current";
 const WRITING_BRANCHES: readonly Branch[] = ["missing", "stale", "unconfigured"];
 
@@ -167,7 +170,9 @@ describe("Story 44.4 AC 44.4.6: a clean compile is byte-identical to the pre-sto
 
         const expected = { ...BASELINE[branch].result, ...(seededMarker === undefined ? {} : { deployedVersion: seededMarker }) };
         expect(result).toEqual(expected);
-        expect(window.length, "the baseline's requests plus exactly two").toBe(BASELINE[branch].requests + 2);
+        // A branch that installs writes one request per class; the captures were taken with CAPTURED_CLASS_COUNT classes.
+        const perClass = branch === "missing" || branch === "stale" ? embedded.classes.size - CAPTURED_CLASS_COUNT : 0;
+        expect(window.length, "the baseline's requests (one more per class beyond the captured roster) plus exactly two").toBe(BASELINE[branch].requests + perClass + 2);
         const check = checkRequests(window);
         expect(check.queries).toHaveLength(1);
         expect(check.docnames).toHaveLength(1);

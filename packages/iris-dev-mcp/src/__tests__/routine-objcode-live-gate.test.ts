@@ -1,0 +1,572 @@
+/**
+ * Story 46.2 (AC 46.2.8, AC 46.2.9, the Integration AC; AD-12; Rules #26, #34, #36, #54, #59) - the route and decoder oracle of
+ * `iris_routine_objcode`, against a REAL IRIS.
+ *
+ * `routineObjcodeTool.handler` runs through a real `IrisHttpClient` and the deployed route `GET /routine/objcode`
+ * (`ExecuteMCPv2.REST.Routine:ObjCode`); the decoder and the renderer run in this process. Legs:
+ *
+ *  - the same class compiled in two namespaces (NS1 and NS2): each returns `.0` and `.1` decoded, and its own namespace's
+ *    marker is in the decompressed payload of `.1` (Rule #34: the oracle varies with the namespace);
+ *  - system routines (`%Library.String`, `%csr.csp.IFBASIC`, `%SYS.TokenAuth`, `%SYS.SHARDSRV`, a ZEN chart routine with a raw
+ *    segment, `EnsUtil`): they are InterSystems code, so the gate asserts decoded fields only (decoded true, segment count and
+ *    storage methods, lengths that agree with the header and `^rINDEX`, the database) and never stores or compares their bytes
+ *    (DW-799); `%Library.String.1` also proves a routine mapped from another database: its `database.directory` is IRISLIB's,
+ *    not the class's (AC 46.2.9);
+ *  - an authored large class (`ZZ46ObjGate.Large`, nine methods of random printable text) decodes to several segments, and is
+ *    the AD-12 pin: `formatHexDump` of stored-byte windows (offset 0 and 65,520, 32 bytes each, the second past 0x10000)
+ *    equals the text `globalHexdumpTool` (`GET /global/dump`, formatted on IRIS) returns for the same window of the `^rOBJ`
+ *    node;
+ *  - the matrix rows: `.cls` suffix, a routine name, a name with no object code, a class saved but never compiled, and the
+ *    names the route refuses before any read;
+ *  - a least-privilege account (`%Development:U` plus read on NS1's database, no `%All`, no NS2 database resource) that reads
+ *    NS1's class and the IRISLIB routine and is refused on NS2 with IRIS's `<PROTECT>` text.
+ *
+ * Arming: runs only with `IRIS_REQUIRE_LIVE=1` (or `true`), against the target named by `IRIS_HOST`/`IRIS_PORT`/`IRIS_USERNAME`/
+ * `IRIS_PASSWORD`/`IRIS_NAMESPACE` (`@iris-mcp/shared/test-helpers/live-target`). NS1 is `IRIS_NAMESPACE` (HSCUSTOM in CI and in the
+ * local recipe), NS2 is `USER`. Every leg also requires `throwawayEnvProblems()` to be empty (`IRIS_THROWAWAY` set by
+ * `scripts/throwaway-iris.mjs exec`, `127.0.0.1`, a port that is not 52773 or 1972): the route exists only where the changed embed
+ * is deployed, and the legs create a user and a role. Otherwise every leg skips with that reason before any request.
+ *
+ * Writes the classes `ZZ46ObjGate.Sample` (NS1 and NS2, compiled), `ZZ46ObjGate.Large` (NS1, compiled) and `ZZ46ObjGate.NoCode`
+ * (NS1, saved, never compiled), the role `Qa462Role` and the user `Qa462Lp`; `afterAll` removes all of them and asserts that nothing named `ZZ46ObjGate` or `Qa462` is left.
+ */
+
+import path from "node:path";
+import { randomBytes } from "node:crypto";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import {
+  IrisApiError,
+  IrisHttpClient,
+  buildToolContext,
+  loadConfig,
+  negotiateVersion,
+  ping,
+  type ToolContext,
+} from "@iris-mcp/shared";
+import { liveConnectionEnv, liveGateTarget } from "@iris-mcp/shared/test-helpers/live-target";
+import { docCompileTool } from "../tools/compile.js";
+import { docPutTool } from "../tools/doc.js";
+import { globalHexdumpTool } from "../tools/global.js";
+import { formatHexDump } from "../tools/hex-dump.js";
+import { decodeObjectCode } from "../tools/objcode-decoder.js";
+import { routineObjcodeTool } from "../tools/routine.js";
+import { readStoredLines, removeStored } from "./live-doc-helpers.js";
+import { isMissingUserError, namespaceDatabaseResource } from "./live-principal-helpers.js";
+
+const LIVE = liveGateTarget();
+const IRIS_HOST = LIVE.target.host;
+const IRIS_PORT = LIVE.target.port;
+const NS1 = LIVE.target.namespace;
+const NS2 = "USER";
+
+const REQUIRE_LIVE = process.env.IRIS_REQUIRE_LIVE === "1" || process.env.IRIS_REQUIRE_LIVE === "true";
+
+const SAMPLE = "ZZ46ObjGate.Sample";
+const NOCODE = "ZZ46ObjGate.NoCode";
+const LARGE = "ZZ46ObjGate.Large";
+/** The large class: this many methods, each returning a literal of this many characters (about 190,000 bytes of code in all). */
+const LARGE_METHODS = 9;
+const LARGE_LITERAL_LENGTH = 21000;
+const MARKER1 = "ZZ46-GATE-NS1";
+const MARKER2 = "ZZ46-GATE-NS2";
+const ROLE = "Qa462Role";
+const USER = "Qa462Lp";
+const SECURITY_PATH = "/api/executemcp/v2/security";
+const ROUTE_PATH = "/api/executemcp/v2/routine/objcode";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+/** The throwaway harness, loaded at run time: it lives outside this package's `src` (no declaration, no rootDir entry). */
+const HARNESS_URL = pathToFileURL(path.resolve(HERE, "..", "..", "..", "..", "scripts", "throwaway-iris.mjs")).href;
+
+interface RouteRoutine {
+  routine: string;
+  storedBase64: string;
+  storedLength: number;
+  subnodes: { name: string; length: number; base64: string }[];
+  indexEntry: { timestamp: string; size: number } | null;
+  database: { system: string; directory: string };
+}
+interface RouteResult {
+  name: string;
+  namespace: string;
+  irisVersion: string;
+  resolvedAs: "routine" | "class" | "none";
+  classDefined: boolean;
+  routines: RouteRoutine[];
+}
+interface ToolStructured {
+  found: boolean;
+  resolvedAs: string;
+  classDefined: boolean;
+  reason?: string;
+  irisVersion: string;
+  routines: Array<{
+    routine: string;
+    decoded: boolean;
+    dumpOf: string;
+    segments?: Array<{ compression: string; uncompressedLength: number; storedLength: number }>;
+    decompressedLength?: number;
+    database: { system: string; directory: string };
+    reason?: string;
+  }>;
+}
+
+let skipReason: string | undefined;
+let client: IrisHttpClient;
+let ctx: ToolContext;
+let lp: ToolContext;
+let lpClient: IrisHttpClient;
+let atelierVersion = 0;
+
+// -- Helpers ---------------------------------------------------------
+
+/** The class source: one class method that returns `marker`. */
+const classLines = (name: string, marker: string): string[] => [
+  `Class ${name} Extends %RegisteredObject`,
+  "{",
+  "ClassMethod Marker() As %String",
+  "{",
+  `    Quit "${marker}"`,
+  "}",
+  "}",
+];
+
+/** The large class source: methods `M1`..`M<n>`, each `Quit` of a random base64 literal (it holds no quote), generated per run. */
+const largeClassLines = (name: string): string[] => [
+  `Class ${name} Extends %RegisteredObject`,
+  "{",
+  ...Array.from({ length: LARGE_METHODS }, (_, index) => [
+    `ClassMethod M${index + 1}() As %String`,
+    "{",
+    `    Quit "${randomBytes(Math.ceil((LARGE_LITERAL_LENGTH * 3) / 4)).toString("base64").slice(0, LARGE_LITERAL_LENGTH)}"`,
+    "}",
+  ]).flat(),
+  "}",
+];
+
+/** Save and compile a class through the real tool handlers. */
+async function createClass(name: string, namespace: string, marker: string, compile: boolean, source?: string[]): Promise<void> {
+  const saved = await docPutTool.handler({ name: `${name}.cls`, content: (source ?? classLines(name, marker)).join("\n"), namespace }, ctx);
+  expect(saved.isError, `saving ${name} in ${namespace}: ${saved.content[0]?.text}`).toBeUndefined();
+  if (!compile) return;
+  const compiled = await docCompileTool.handler({ doc: `${name}.cls`, namespace }, ctx);
+  expect(compiled.isError, `compiling ${name} in ${namespace}: ${compiled.content[0]?.text}`).toBeFalsy();
+  expect((compiled.structuredContent as { success?: boolean } | undefined)?.success, `compiling ${name} in ${namespace}`).toBe(true);
+}
+
+/** The raw route result, read as `_SYSTEM` (or as the given client). */
+async function route(name: string, namespace: string, as: IrisHttpClient = client): Promise<RouteResult> {
+  const query = `name=${encodeURIComponent(name)}&namespace=${encodeURIComponent(namespace)}`;
+  return (await as.get(`${ROUTE_PATH}?${query}`)).result as RouteResult;
+}
+
+/** Inspect through the real handler; the response must not be an error. */
+async function inspect(context: ToolContext, args: Record<string, unknown>): Promise<ToolStructured> {
+  const result = await routineObjcodeTool.handler(args, context);
+  expect(result.isError, `inspecting ${JSON.stringify(args)}: ${result.content[0]?.text}`).toBeUndefined();
+  return result.structuredContent as unknown as ToolStructured;
+}
+
+/** The decompressed payload of a routine, as a Latin-1 string. */
+function payloadText(entry: RouteRoutine): string {
+  const decoded = decodeObjectCode(Buffer.from(entry.storedBase64, "base64"));
+  if (!decoded.decoded) throw new Error(`${entry.routine} did not decode: ${decoded.reason}`);
+  return Buffer.from(decoded.payload).toString("latin1");
+}
+
+async function userExists(name: string): Promise<boolean> {
+  try {
+    await client.get(`${SECURITY_PATH}/user/${encodeURIComponent(name)}`);
+    return true;
+  } catch (error) {
+    if (isMissingUserError(error, name)) return false;
+    throw error;
+  }
+}
+
+async function roleExists(name: string): Promise<boolean> {
+  const response = await client.get(`${SECURITY_PATH}/role`);
+  return (response.result as Array<{ name: string }>).some((role) => role.name === name);
+}
+
+/** Remove everything the gate writes: the principals, then the three classes. */
+async function removeFixtures(): Promise<void> {
+  if (await userExists(USER)) await client.post(`${SECURITY_PATH}/user`, { action: "delete", name: USER });
+  if (await roleExists(ROLE)) await client.post(`${SECURITY_PATH}/role`, { action: "delete", name: ROLE });
+  for (const [name, namespace] of [[SAMPLE, NS1], [SAMPLE, NS2], [NOCODE, NS1], [LARGE, NS1]] as const) {
+    await removeStored(client, atelierVersion, namespace, `${name}.cls`);
+  }
+}
+
+beforeAll(async () => {
+  skipReason = LIVE.skipReason;
+  if (skipReason === undefined) {
+    // The route exists only where the changed embed is deployed, and the legs create a principal: only on a throwaway the harness
+    // started, checked before any request is sent.
+    const harness = (await import(HARNESS_URL)) as { throwawayEnvProblems(env: NodeJS.ProcessEnv): string[] };
+    const problems = harness.throwawayEnvProblems(process.env);
+    if (problems.length > 0) {
+      skipReason =
+        "this gate needs the changed embed and creates a user and a role, so it runs only against a throwaway IRIS that " +
+        `scripts/throwaway-iris.mjs started and seeded (node scripts/throwaway-iris.mjs exec ...): ${problems.join(" ")}`;
+      return;
+    }
+    try {
+      const config = loadConfig(liveConnectionEnv(LIVE.target));
+      client = new IrisHttpClient(config);
+      if (!(await ping(client, 3000))) {
+        skipReason = `IRIS is not reachable at http://${IRIS_HOST}:${IRIS_PORT} (check IRIS_HOST/IRIS_PORT).`;
+      } else {
+        atelierVersion = await negotiateVersion(client);
+        ctx = buildToolContext("NS", config, client, atelierVersion);
+      }
+    } catch (error) {
+      skipReason = `IRIS availability probe failed: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  }
+  if (skipReason && REQUIRE_LIVE) {
+    throw new Error(`IRIS_REQUIRE_LIVE is set, so this gate may not be skipped: ${skipReason}`);
+  }
+  if (skipReason) return;
+
+  if (NS1.toUpperCase() === NS2) {
+    throw new Error(`this gate needs two different namespaces: IRIS_NAMESPACE is ${NS1} and the second namespace is ${NS2}`);
+  }
+  const resource = await namespaceDatabaseResource(client, NS1);
+  await removeFixtures();
+  await createClass(SAMPLE, NS1, MARKER1, true);
+  await createClass(SAMPLE, NS2, MARKER2, true);
+  await createClass(NOCODE, NS1, MARKER1, false);
+  await createClass(LARGE, NS1, MARKER1, true, largeClassLines(LARGE));
+
+  const password = randomBytes(12).toString("hex");
+  await client.post(`${SECURITY_PATH}/role`, {
+    action: "create",
+    name: ROLE,
+    description: "Story 46.2 object code gate (disposable)",
+    resources: `%Development:U,${resource}:R`,
+  });
+  await client.post(`${SECURITY_PATH}/user`, { action: "create", name: USER, password, roles: ROLE });
+  const lpConfig = loadConfig({ ...liveConnectionEnv(LIVE.target), IRIS_USERNAME: USER, IRIS_PASSWORD: password });
+  lpClient = new IrisHttpClient(lpConfig);
+  if (!(await ping(lpClient, 3000))) {
+    throw new Error(`the least-privilege account ${USER} cannot reach IRIS at http://${IRIS_HOST}:${IRIS_PORT}: its role or password was not accepted`);
+  }
+  lp = buildToolContext("NS", lpConfig, lpClient, await negotiateVersion(lpClient));
+}, 300000);
+
+afterAll(async () => {
+  if (skipReason) return;
+  await removeFixtures();
+  for (const [name, namespace] of [[SAMPLE, NS1], [SAMPLE, NS2], [NOCODE, NS1], [LARGE, NS1]] as const) {
+    expect(await readStoredLines(client, atelierVersion, namespace, `${name}.cls`), `no ${name} document in ${namespace} after the run`).toBeUndefined();
+    const left = await route(name, namespace);
+    expect(left, `no ${name} class or object code in ${namespace} after the run`).toMatchObject({ resolvedAs: "none", classDefined: false });
+  }
+  expect(await userExists(USER), `no ${USER} user after the run`).toBe(false);
+  expect(await roleExists(ROLE), `no ${ROLE} role after the run`).toBe(false);
+}, 120000);
+
+// -- The Integration AC: the same class in two namespaces ---------------
+
+describe("iris_routine_objcode reads a class in two namespaces (Story 46.2, Integration AC)", () => {
+  it("NS1: .0 and .1 decode, and the payload of .1 holds NS1's marker, not NS2's", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const out = await inspect(ctx, { name: SAMPLE, namespace: NS1 });
+    const raw = await route(SAMPLE, NS1);
+
+    expect(out).toMatchObject({ found: true, resolvedAs: "class", classDefined: true });
+    expect(out.routines.map((entry) => entry.routine)).toEqual([`${SAMPLE}.0`, `${SAMPLE}.1`]);
+    expect(out.routines.every((entry) => entry.decoded && entry.dumpOf === "decompressed")).toBe(true);
+    const one = payloadText(raw.routines[1] as RouteRoutine);
+    expect(one).toContain(MARKER1);
+    expect(one).not.toContain(MARKER2);
+    expect(out.irisVersion).toBe(raw.irisVersion);
+  }, 60000);
+
+  it("NS2: .0 and .1 decode, and the payload of .1 holds NS2's marker, not NS1's", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const out = await inspect(ctx, { name: SAMPLE, namespace: NS2 });
+    const raw = await route(SAMPLE, NS2);
+
+    expect(out).toMatchObject({ found: true, resolvedAs: "class", classDefined: true });
+    expect(out.routines.map((entry) => entry.routine)).toEqual([`${SAMPLE}.0`, `${SAMPLE}.1`]);
+    expect(out.routines.every((entry) => entry.decoded)).toBe(true);
+    const one = payloadText(raw.routines[1] as RouteRoutine);
+    expect(one).toContain(MARKER2);
+    expect(one).not.toContain(MARKER1);
+    // The two namespaces map to different databases, so the object code is not the same value.
+    const first = (await route(SAMPLE, NS1)).routines[1] as RouteRoutine;
+    expect(raw.routines[1]?.database.directory).not.toBe(first.database.directory);
+  }, 60000);
+
+  it("a .cls suffix resolves the class, and the routine name resolves that one routine", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const asClass = await inspect(ctx, { name: `${SAMPLE}.cls`, namespace: NS1 });
+    const asRoutine = await inspect(ctx, { name: `${SAMPLE}.1`, namespace: NS1 });
+    const upper = await inspect(ctx, { name: `${SAMPLE}.CLS`, namespace: NS1 });
+
+    expect(asClass).toMatchObject({ resolvedAs: "class" });
+    expect(asClass.routines).toHaveLength(2);
+    expect(upper).toMatchObject({ resolvedAs: "class" });
+    expect(asRoutine).toMatchObject({ resolvedAs: "routine" });
+    expect(asRoutine.routines.map((entry) => entry.routine)).toEqual([`${SAMPLE}.1`]);
+  }, 60000);
+});
+
+// -- AC 46.2.9: a system routine mapped from another database -------------
+
+describe("a system routine mapped from another database (Story 46.2, AC 46.2.9)", () => {
+  it("%Library.String.1 read from NS1 decodes and maps to IRISLIB, not to the class's database", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const system = await inspect(ctx, { name: "%Library.String.1", namespace: NS1 });
+    const own = await inspect(ctx, { name: `${SAMPLE}.1`, namespace: NS1 });
+
+    expect(system.routines[0]).toMatchObject({ routine: "%Library.String.1", decoded: true });
+    expect(system.routines[0]?.database.directory).toMatch(/irislib\/$/);
+    expect(own.routines[0]?.database.directory).not.toMatch(/irislib\/$/);
+    expect(system.routines[0]?.database.directory).not.toBe(own.routines[0]?.database.directory);
+  }, 60000);
+});
+
+// -- System routines: decoded fields only (DW-799) ------------------------
+
+/**
+ * The system routines the gate reads. They are InterSystems code, so nothing here stores or compares their bytes: every
+ * assertion is on a decoded field, a length that must agree with another field of the same response, or the database.
+ */
+const SYSTEM_ROUTINES: Array<{
+  name: string;
+  resolvedAs: "routine" | "class";
+  routines: string[];
+  note: string;
+}> = [
+  { name: "%Library.String", resolvedAs: "class", routines: ["%Library.String.0", "%Library.String.1"], note: "a class pair, one segment each" },
+  { name: "%csr.csp.IFBASIC", resolvedAs: "class", routines: ["%csr.csp.IFBASIC.0", "%csr.csp.IFBASIC.1", "%csr.csp.IFBASIC.2"], note: "a class with a .2 code routine" },
+  { name: "%SYS.TokenAuth", resolvedAs: "class", routines: ["%SYS.TokenAuth.0", "%SYS.TokenAuth.1"], note: "a deployed class" },
+  { name: "%SYS.SHARDSRV", resolvedAs: "routine", routines: ["%SYS.SHARDSRV"], note: "several segments, no INT subnode" },
+  { name: "%ZEN.Report.Display.Chart.pieChart.1", resolvedAs: "routine", routines: ["%ZEN.Report.Display.Chart.pieChart.1"], note: "a raw (storage method 0) segment" },
+  { name: "EnsUtil", resolvedAs: "routine", routines: ["EnsUtil"], note: "object code mapped from ENSLIB" },
+];
+
+describe("the route and decoder on system routines, asserted on decoded fields only (Story 46.2, Rules #36, #54, DW-799)", () => {
+  for (const entry of SYSTEM_ROUTINES) {
+    it(`${entry.name} (${entry.note}): resolves as ${entry.resolvedAs}, every routine decodes, and every length agrees with its header and ^rINDEX entry`, async (testCtx) => {
+      if (skipReason) return testCtx.skip();
+
+      const result = await route(entry.name, NS1);
+      const out = await inspect(ctx, { name: entry.name, namespace: NS1, maxBytes: 64 });
+
+      expect(result.resolvedAs).toBe(entry.resolvedAs);
+      expect(result.routines.map((routineEntry) => routineEntry.routine)).toEqual(entry.routines);
+      expect(out.routines.every((routineEntry) => routineEntry.decoded), JSON.stringify(out.routines.map((routineEntry) => routineEntry.reason))).toBe(true);
+      expect(out.routines.every((routineEntry) => routineEntry.dumpOf === "decompressed")).toBe(true);
+      // Facts about the route's own fields that hold on every image.
+      for (const routineEntry of result.routines) {
+        const stored = Buffer.from(routineEntry.storedBase64, "base64");
+        const decoded = decodeObjectCode(stored);
+        expect(stored.length, `${routineEntry.routine} storedLength`).toBe(routineEntry.storedLength);
+        expect(decoded.decoded, routineEntry.routine).toBe(true);
+        if (!decoded.decoded) continue;
+        const sum = decoded.segments.reduce((total, segment) => total + segment.uncompressedLength, 0);
+        expect(decoded.header.uncompressedLength, `${routineEntry.routine} header length`).toBe(sum);
+        expect(decoded.payload.length, `${routineEntry.routine} payload length`).toBe(sum);
+        const last = decoded.segments[decoded.segments.length - 1];
+        expect(last ? last.dataOffset + last.storedLength : -1, `${routineEntry.routine} last record ends at the last byte`).toBe(stored.length);
+        const hasInt = routineEntry.subnodes.some((subnode) => subnode.name === "INT");
+        const expectedSize = hasInt ? sum + 16 + 8 * decoded.header.segmentCount : routineEntry.storedLength;
+        expect(routineEntry.indexEntry?.size, `${routineEntry.routine} indexEntry.size`).toBe(expectedSize);
+        for (const subnode of routineEntry.subnodes) {
+          expect(Buffer.from(subnode.base64, "base64").length, `${routineEntry.routine} subnode ${subnode.name}`).toBe(Math.min(subnode.length, 256));
+        }
+        expect(routineEntry.database.directory.length, `${routineEntry.routine} database.directory`).toBeGreaterThan(0);
+      }
+    }, 60000);
+  }
+
+  it("%SYS.SHARDSRV has several Zstandard segments, each at most 65,536 bytes and all but the last exactly that, and no INT subnode", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const result = await route("%SYS.SHARDSRV", NS1);
+    const shard = await inspect(ctx, { name: "%SYS.SHARDSRV", namespace: NS1 });
+
+    const segments = shard.routines[0]?.segments ?? [];
+    expect(segments.length).toBeGreaterThanOrEqual(2);
+    expect(segments.every((segment) => segment.compression === "zstd")).toBe(true);
+    expect(segments.slice(0, -1).every((segment) => segment.uncompressedLength === 65536)).toBe(true);
+    expect(segments.every((segment) => segment.uncompressedLength <= 65536)).toBe(true);
+    expect(result.routines[0]?.subnodes.some((subnode) => subnode.name === "INT")).toBe(false);
+  }, 60000);
+
+  it("the pie chart routine has a raw (storage method 0) segment whose stored length equals its uncompressed length", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const pie = await inspect(ctx, { name: "%ZEN.Report.Display.Chart.pieChart.1", namespace: NS1 });
+
+    const segments = pie.routines[0]?.segments ?? [];
+    expect(segments.map((segment) => segment.compression)).toContain("none");
+    for (const segment of segments.filter((candidate) => candidate.compression === "none")) {
+      expect(segment.storedLength).toBe(segment.uncompressedLength);
+    }
+  }, 60000);
+
+  it("EnsUtil is mapped from ENSLIB, not from the class's database", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const ens = await inspect(ctx, { name: "EnsUtil", namespace: NS1 });
+    const own = await inspect(ctx, { name: `${SAMPLE}.1`, namespace: NS1 });
+
+    expect(ens.routines[0]?.database.directory).toMatch(/enslib\/$/);
+    expect(ens.routines[0]?.database.directory).not.toBe(own.routines[0]?.database.directory);
+  }, 60000);
+});
+
+describe("an authored large class decodes to several segments (Story 46.2, AC 46.2.4)", () => {
+  it("ZZ46ObjGate.Large.1: all but the last segment are 65,536 bytes, and the lengths agree with the header and ^rINDEX", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const raw = await route(LARGE, NS1);
+    const entry = raw.routines[1] as RouteRoutine;
+    const decoded = decodeObjectCode(Buffer.from(entry.storedBase64, "base64"));
+
+    expect(entry.routine).toBe(`${LARGE}.1`);
+    if (!decoded.decoded) throw new Error(`${entry.routine} did not decode: ${decoded.reason}`);
+    expect(decoded.segments.length).toBeGreaterThanOrEqual(3);
+    expect(decoded.segments.every((segment) => segment.compression === "zstd")).toBe(true);
+    expect(decoded.segments.slice(0, -1).every((segment) => segment.uncompressedLength === 65536)).toBe(true);
+    const sum = decoded.segments.reduce((total, segment) => total + segment.uncompressedLength, 0);
+    expect(decoded.header.uncompressedLength).toBe(sum);
+    expect(entry.indexEntry?.size).toBe(sum + 16 + 8 * decoded.segments.length);
+    expect(entry.storedLength).toBeGreaterThan(65552);
+  }, 60000);
+});
+
+// -- AD-12: the renderer equals the route's formatter --------------------
+
+describe("formatHexDump equals iris_global_hexdump for the same stored bytes (Story 46.2, AD-12)", () => {
+  for (const offset of [0, 65520]) {
+    it(`${LARGE}.1, 32 bytes from offset ${offset}: the TypeScript text equals the text formatted on IRIS`, async (testCtx) => {
+      if (skipReason) return testCtx.skip();
+      const stored = Buffer.from(((await route(LARGE, NS1)).routines[1] as RouteRoutine).storedBase64, "base64");
+      expect(stored.length, "the authored routine is long enough to hold the window past 0x10000").toBeGreaterThanOrEqual(offset + 32);
+
+      const onIris = await globalHexdumpTool.handler(
+        { global: "rOBJ", subscripts: `"${LARGE}.1"`, namespace: NS1, offset, maxLength: 32 },
+        ctx,
+      );
+
+      expect(onIris.isError, onIris.content[0]?.text).toBeUndefined();
+      const dump = (onIris.structuredContent as { dump: string; length: number; wide: boolean }).dump;
+      expect((onIris.structuredContent as { length: number }).length).toBe(stored.length);
+      expect((onIris.structuredContent as { wide: boolean }).wide).toBe(false);
+      expect(formatHexDump(stored.subarray(offset, offset + 32), offset)).toBe(dump);
+      expect(dump.split("\n")).toHaveLength(2);
+      if (offset === 65520) expect(dump.split("\n").map((line) => line.split(":")[0])).toEqual(["FFF0", "10000"]);
+    }, 60000);
+  }
+});
+
+// -- The matrix rows that are not captures ---------------------------
+
+describe("not found, never compiled and refused names (Story 46.2, AC 46.2.8)", () => {
+  it("a name with no object code is a normal response", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const result = await routineObjcodeTool.handler({ name: "ZZ46NoSuch", namespace: NS1 }, ctx);
+
+    expect(result.isError).toBeUndefined();
+    expect(result.structuredContent).toMatchObject({
+      found: false,
+      resolvedAs: "none",
+      classDefined: false,
+      reason: `no routine or class named 'ZZ46NoSuch' has object code in ${NS1}`,
+      routines: [],
+    });
+  }, 60000);
+
+  it("a class that was saved and never compiled says it exists and has no object code", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const result = await routineObjcodeTool.handler({ name: NOCODE, namespace: NS1 }, ctx);
+
+    expect(result.isError).toBeUndefined();
+    expect(result.structuredContent).toMatchObject({
+      found: false,
+      resolvedAs: "none",
+      classDefined: true,
+      reason: `class '${NOCODE}' exists but has no compiled object code in ${NS1}`,
+    });
+  }, 60000);
+
+  for (const name of ["1x", "a..b", "^x", "A".repeat(256), "A.", ".A", "A b", "A.B;Kill ^X"]) {
+    it(`the name ${JSON.stringify(name.length > 20 ? `${name.slice(0, 8)}... (${name.length} characters)` : name)} is refused by the route before any read`, async (testCtx) => {
+      if (skipReason) return testCtx.skip();
+
+      const result = await routineObjcodeTool.handler({ name, namespace: NS1 }, ctx);
+
+      expect(result.isError).toBe(true);
+      expect(result.content[0]?.text).toContain("Invalid routine or class name");
+      expect(result.structuredContent).toBeUndefined();
+    }, 60000);
+  }
+
+  it("a route request without a name is refused", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const error = await client.get(`${ROUTE_PATH}?namespace=${NS1}`).then(
+      () => undefined,
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(IrisApiError);
+    expect((error as IrisApiError).message).toContain("'name'");
+  }, 60000);
+});
+
+// -- Least privilege (AC 46.2.8) ----------------------------------------
+
+describe("a least-privilege account reads NS1 and IRISLIB and is refused on NS2 with IRIS's <PROTECT> text (Story 46.2)", () => {
+  it("NS1's class and %Library.String.1 decode; NS2's class gives isError with <PROTECT>", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+    const resources = (await client.get(`${SECURITY_PATH}/resource`)).result as Array<{ name: string; publicPermission: string }>;
+    const ns2Resource = await namespaceDatabaseResource(client, NS2);
+    const irislib = resources.find((candidate) => candidate.name === "%DB_IRISLIB");
+    const ns2 = resources.find((candidate) => candidate.name === ns2Resource);
+    // The refusal below proves nothing if the world can read NS2's database, and the IRISLIB read proves nothing if it cannot.
+    expect(irislib, "the resource %DB_IRISLIB exists").toBeDefined();
+    expect(irislib?.publicPermission, "%DB_IRISLIB has a public permission with R").toMatch(/R/);
+    expect(ns2, `the resource ${ns2Resource} of ${NS2}'s database exists`).toBeDefined();
+    expect(ns2?.publicPermission, `${ns2Resource} has a public permission with R, so the refusal leg cannot be meaningful`).not.toMatch(/R/);
+
+    const own = await inspect(lp, { name: SAMPLE, namespace: NS1 });
+    const system = await inspect(lp, { name: "%Library.String.1", namespace: NS1 });
+    const refused = await routineObjcodeTool.handler({ name: SAMPLE, namespace: NS2 }, lp);
+
+    expect(own.routines.map((entry) => entry.decoded)).toEqual([true, true]);
+    expect(system.routines[0]).toMatchObject({ decoded: true });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0]?.text).toContain("<PROTECT>");
+    expect(refused.content[0]?.text).toMatch(/^Error reading object code for 'ZZ46ObjGate\.Sample': .*<PROTECT>/s);
+    expect(refused.structuredContent, "an error carries no result").toBeUndefined();
+    // Nothing was written: as _SYSTEM the NS2 class still decodes.
+    expect((await inspect(ctx, { name: SAMPLE, namespace: NS2 })).routines.map((entry) => entry.decoded)).toEqual([true, true]);
+  }, 60000);
+
+  it("a bad name sent straight to the route for NS2 is refused as a bad name, not <PROTECT>: no switch and no read happen first", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const error = await lpClient.get(`${ROUTE_PATH}?name=${encodeURIComponent("1x")}&namespace=${NS2}`).then(
+      () => undefined,
+      (caught: unknown) => caught,
+    );
+
+    expect(error, "name 1x must be refused").toBeInstanceOf(IrisApiError);
+    expect((error as IrisApiError).message).toContain("Invalid routine or class name");
+    expect((error as IrisApiError).message).not.toContain("<PROTECT>");
+  }, 60000);
+});

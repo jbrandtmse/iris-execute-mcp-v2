@@ -2257,8 +2257,8 @@ describe("bootstrap", () => {
   // ── BOOTSTRAP_CLASSES ───────────────────────────────────────────
 
   describe("BOOTSTRAP_CLASSES", () => {
-    it("should contain exactly 35 classes", () => {
-      expect(BOOTSTRAP_CLASSES.size).toBe(35);
+    it("should contain exactly 36 classes", () => {
+      expect(BOOTSTRAP_CLASSES.size).toBe(36);
     });
 
     it("should contain all required class names", () => {
@@ -2297,6 +2297,7 @@ describe("bootstrap", () => {
         "ExecuteMCPv2.REST.SqlAdvisor.cls",
         "ExecuteMCPv2.REST.Sql.cls",
         "ExecuteMCPv2.REST.Coverage.cls",
+        "ExecuteMCPv2.REST.Routine.cls",
         "ExecuteMCPv2.REST.Dispatch.cls",
       ];
       for (const name of expected) {
@@ -2326,7 +2327,7 @@ describe("bootstrap", () => {
     it("should return an array of BootstrapClass objects", () => {
       const classes = getBootstrapClasses();
       expect(Array.isArray(classes)).toBe(true);
-      expect(classes.length).toBe(35);
+      expect(classes.length).toBe(36);
     });
 
     it("should return classes in compilation order", () => {
@@ -2536,6 +2537,7 @@ describe("bootstrap", () => {
       ["ExecuteMCPv2.REST.SqlAdvisor.cls", "src/ExecuteMCPv2/REST/SqlAdvisor.cls"],
       ["ExecuteMCPv2.REST.Sql.cls", "src/ExecuteMCPv2/REST/Sql.cls"],
       ["ExecuteMCPv2.REST.Coverage.cls", "src/ExecuteMCPv2/REST/Coverage.cls"],
+      ["ExecuteMCPv2.REST.Routine.cls", "src/ExecuteMCPv2/REST/Routine.cls"],
       ["ExecuteMCPv2.REST.Dispatch.cls", "src/ExecuteMCPv2/REST/Dispatch.cls"],
     ];
 

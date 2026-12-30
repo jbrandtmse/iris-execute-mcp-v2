@@ -217,9 +217,9 @@ describe("Story 42.9: the payload table (DW-661)", () => {
     expect(flat).toContain("The `@iris-mcp/dev` row is test-pinned (`story-42-9-doc-claims.test.ts`)");
   });
 
-  it("has the measured dev row of 2026-11-29, re-measured by Story 46.1 (the output of `node scripts/measure-tools-payload.mjs` on freshly built dists)", () => {
+  it("has the measured dev row of 2026-11-30, re-measured by Story 46.2 (after 2026-11-29, Story 46.1) (the output of `node scripts/measure-tools-payload.mjs` on freshly built dists)", () => {
     const row = (prefix: string): string => readme.split("\n").find((line) => line.startsWith(prefix)) ?? "";
-    expect(row("| @iris-mcp/dev | 34 /")).toBe("| @iris-mcp/dev | 34 / 101,055 / ~25,264 | 15 / 45,835 / ~11,459 | 34 / 101,055 / ~25,264 |");
+    expect(row("| @iris-mcp/dev | 35 /")).toBe("| @iris-mcp/dev | 35 / 103,819 / ~25,955 | 15 / 45,835 / ~11,459 | 35 / 103,819 / ~25,955 |");
   });
 });
 
