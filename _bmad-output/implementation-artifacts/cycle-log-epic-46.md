@@ -62,3 +62,14 @@
 2026-11-30T13:33:22Z	Story 46.2	stage_spawned	stage=implement spawn_at=2026-11-30T13:33:22Z model=claude-sonnet-5-5 agent_name=46-2-objcode-implement-2 cycle_iteration=2 rework=1 note=context_prewarm_deferred_to_46.3_plan(implement_step_reads_spec_not_context)
 2026-11-30T14:53:25Z	Story 46.2	dev_complete	model=claude-sonnet-5-5 build_sha=386a039f baseline_revision=d941fc32 review_loop_iteration=1 followup_review_recommended=false deferred=1(DW-800) cycle_iteration=2 rework=1 fixtures=5_authored(user-pair,routine,mvbasic(.2),multi-segment(3seg),raw-segment(method0)) live_only=no-INT,hash,mapped-db(irislib/enslib) sweep=clean(zstd_magic_hex+b64;long_lines) armed=prepublish-all906/0f,prepublish-dev407/0f mutations=33_lines
 2026-11-30T14:53:25Z	Epic 46	paused	reason=owner_quota(96pct;"after_the_rework_completes_please_pause") in_flight=none resume_at=Story46.2:(1)baseline_commit:=d941fc32;scoped_CR(opus,rework_re-review,checklist=DW-799_fixed+DW-800_decide+FORBIDDEN_EXEMPTIONS_entry)(2)QA_for_46.2_never_ran:spawn_QA_before_CR(3)adjudicate_DW-798/799/800(4)lead_smoke+fresh_check(5)REWRITE_unpushed_history_1a153767..HEAD_so_27155f6e_system_bytes_never_pushed(verify_no_commit_holds_them)(6)push+CI(7)46.3:prewarm_context(epics_AC46.2.7_amended)+plan unpushed=27155f6e..HEAD
+2026-12-30T23:21:42Z	Epic 46	lead_model_gate	model=claude-opus-5-6 action=proceed
+2026-12-30T23:21:42Z	Epic 46	runtime_gate	bmad=6.12.2 uv=0.12.9 ci=gh
+2026-12-30T23:21:42Z	Epic 46	launch_env	depth=4 watchdog=0 bash_max_ms=default
+2026-12-30T23:21:42Z	Epic 46	telemetry_gate	pending=0 action=none
+2026-12-30T23:21:42Z	Epic 46	resumed	mode=RESUME authority=user("please_continue_with_/epic-cycle") quota_weekly=77pct stop_at=95pct docker=restarted owner_smoke=live_tools_pass(both_tools;62/62_live_gates)
+2026-12-30T23:21:42Z	Epic 46	history_rewritten	range=1a153767..265242d4 from=27155f6e,d941fc32,386a039f,265242d4 to=bc1296eb tree=identical non_project_fixture_routines=0 refs_containing_old=none build_sha_46.2=bc1296eb
+2026-12-30T23:21:42Z	Epic 46	sprint_planning_complete	gate=PASS(carried_from_2026-11-30;epics_change_since=AC46.2.7+DW-798_bullet) in_sync=true generate=ran model=claude-opus-5-6
+2026-12-30T23:21:42Z	Epic 46	ledger_load	total=800 open=2 routed=1 escalated=0 decision_pending=3 terminal=794 owner_unknown=0 burndown=3 reowned_none=0
+2026-12-30T23:21:42Z	Story 46.2	report_error	fault=lead field=paused.resume_at reported=scoped_CR_from_d941fc32 actual=no_round-1_review_exists impact=first_CR_runs_full(1a153767..HEAD)
+2026-12-30T23:21:42Z	Story 46.2	adr_verifications_complete	result=none_required note=no_AD_commits_a_tool_stack;AD-12/33/35_checked_by_CR mutations=none model=claude-opus-5-6
+2026-12-30T23:21:42Z	Story 46.2	stage_spawned	stage=qa spawn_at=2026-12-30T23:21:42Z model=claude-sonnet-5-5 agent_name=46-2-objcode-qa-1 cycle_iteration=1

@@ -4553,3 +4553,4 @@ See _bmad/custom/skill-rules.md Rule 15 (entry grammar) and Rule 17 (the drain).
 - source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: med | fix-risk: low | footprint: in-story
 - evidence: rework-1 probe P13 (deferred: list); fix needs a lead contract amendment
 - 2026-11-30T14:53:16Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=harvest note=decide at 46.2 re-review: amend contract (stored length 0 with method 0 means 65,536 when the directory entry says so) + pin
+- 2026-12-30T23:21:41Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=spec_gate note=lead_decision_2026-12-30:contract_amended(raw_65536_stored_0);patched_by_first_CR
