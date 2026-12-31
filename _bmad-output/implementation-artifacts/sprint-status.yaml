@@ -124,7 +124,7 @@
 # put new epic notes in epics.md, not here.
 
 generated: '2026-04-05'
-last_updated: '12-30-2026 19:38'
+last_updated: '12-30-2026 20:20'
 previous_update: '2026-09-16 (Story 37.1 dev complete via bmad-dev-story - ready-for-dev
   -> review. Fixed McpServerBase.start(): a default-profile health-check rejection
   no longer calls process.exit(1) - it logs (health-check-failed line + a new continuation
@@ -581,11 +581,11 @@ development_status:
   45-7-epic-45-burn-down-typescript-and-docs: done
   epic-45-retrospective: optional
 
-  epic-46: in-progress
+  epic-46: done
   46-1-hex-dump-of-a-global-node: done
   46-2-object-code-inspector-header-segments-and-payload: done
   46-3-object-code-inspector-method-table-name-pool-and-method-bloc: done
-  epic-46-retrospective: optional
+  epic-46-retrospective: done
 action_items:
   - id: "epic-38-retro-item-1-decide-whether-to-build-a-streamable-htt"
     epic: 38
@@ -725,3 +725,66 @@ action_items:
     owner: "build"
     status: in-progress
     ref: "_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-29.md"
+  - id: "epic-46-retro-item-1-block-policy-refuses-cached-query-classes-in-objcode"
+    epic: 46
+    action: "Before any release: under dataPolicy block, refuse cached-query classes
+      (%sqlcq.*) in iris_routine_objcode with the reason, and add the row to the data-policy
+      table; needs the owner's yes because it narrows decision 3 (F1, confirmed live:
+      forced literals of cached queries are readable)"
+    owner: "build"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-46-retro-2026-12-30.md"
+  - id: "epic-46-retro-item-2-consistency-pass-over-the-two-tools"
+    epic: 46
+    action: "Consistency pass over iris_global_hexdump and iris_routine_objcode before
+      a release freezes them: input descriptions, the unknown-bytes sentence, nextOffset,
+      skipped in text, the maxLength/maxBytes hint, method on X.1, an unreadable .0
+      with method, the parent-key sentence, stale text (F5-F11, F13, F14)"
+    owner: "build"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-46-retro-2026-12-30.md"
+  - id: "epic-46-retro-item-3-test-pass-route-error-path-capstone-and-guards"
+    epic: 46
+    action: "Test pass: a live leg that raises inside the object-code route's read,
+      the capstone's stub query check and plain-routine fixture with the epics.md
+      gate wording, and a case for each unpinned guard and route rule (F2, F3, F4,
+      F15)"
+    owner: "build"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-46-retro-2026-12-30.md"
+  - id: "epic-46-retro-item-4-object-code-tool-gets-its-own-file"
+    epic: 46
+    action: "Move the object-code tool out of packages/iris-dev-mcp/src/tools/routine.ts
+      (172 to 804 lines) into its own file, before another tool joins"
+    owner: "build"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-46-retro-2026-12-30.md"
+  - id: "epic-46-retro-item-5-ad-35-bounds-the-total-built"
+    epic: 46
+    action: "Amend AD-35 point 2: the total built from the data is bounded, not only
+      each length read (P3, the 46.3 high finding)"
+    owner: "build"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-46-retro-2026-12-30.md"
+  - id: "epic-46-retro-item-6-pause-notes-list-gates-not-yet-run"
+    epic: 46
+    action: "Pause notes list, per story, the gates that have not run, derived from
+      the cycle log (P1)"
+    owner: "build"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-46-retro-2026-12-30.md"
+  - id: "epic-46-retro-item-7-check-epics-sync-reads-a-wrapped-status"
+    epic: 46
+    action: "scripts/check-epics-sync.mjs reads a story status that the tracker writer
+      wrapped onto the next line (P4)"
+    owner: "build"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-46-retro-2026-12-30.md"
+  - id: "epic-46-retro-item-8-tell-the-kit-maintainer-about-the-harness-limits"
+    epic: 46
+    action: "Tell the /epic-cycle kit's maintainer that commands move to the background
+      after 180 seconds and that the Agent tool has no run_in_background parameter
+      (P5)"
+    owner: "user"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-46-retro-2026-12-30.md"
