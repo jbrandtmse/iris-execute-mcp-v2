@@ -109,3 +109,5 @@
 2026-12-31T04:20:25Z	Epic 46	epic_status_done	stories=3
 2026-12-31T04:20:25Z	Epic 46	model_tier_checkpoint	armed=false stack_risk=none review_tier=full-opus implement_model=claude-sonnet-5-5 high_med_avg=8.67 unresolved_high_med_avg=0.33 metric=unresolved rework_stories=2(46-1_CI_pins,46-2_owner_decision;not_language_semantics) review_loop_thrash=0 rework_lang_defects=0 review_high=2 review_med=24 result=hold applied=false
 2026-12-31T04:20:25Z	Epic 46	decision_sheet_recorded	decided=0 items=DW-719,DW-720,DW-722(owner_items,rulings_of_2026-11-23_stand,restated_only) to_action_items=0 to_x0=0 owner_decisions_this_epic=6+DW-799
+2026-12-31T05:00:12Z	Epic 46	ci_green_verified	run=52900503405 head=bde1a7fc jobs=9/9
+2026-12-31T05:00:12Z	Epic 46	epic_merged_to_feature	repos=. authority=user("Yes_merge_into_wave-11") feature_sha=4c3fba31 merge_sha=f36bfcb9 submodules= tree=identical_to_green_head epic46_branch=deleted(local,remote) main=untouched(c7f8ccc0)
