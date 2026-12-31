@@ -4577,3 +4577,8 @@ See _bmad/custom/skill-rules.md Rule 15 (entry grammar) and Rule 17 (the drain).
 - source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: low | fix-risk: low | footprint: in-story
 - evidence: The contract resolves .0 to .15 by direct lookup; .G1 is readable by its own name (46.2 CR)
 - 2026-12-31T00:08:30Z status=by-design owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=reopens only by a spec amendment
+
+### DW-805: iris_routine_objcode: a class with a property whose name has a character outside Latin-1 gets no method table and no method blocks (decoded false: property-method name pointer outside the descriptor)
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: med | fix-risk: low | footprint: in-story
+- evidence: probed on a throwaway, Build 221U: a property named P + U+0394 gives the reason; method names outside Latin-1 decode since the build's review pass; dev README documents the limit
+- 2026-12-31T02:23:43Z status=open owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=harvest note=lead 2026-12-30: first CR probes the property-name form and patches it if one rule covers it, else routes it to burndown

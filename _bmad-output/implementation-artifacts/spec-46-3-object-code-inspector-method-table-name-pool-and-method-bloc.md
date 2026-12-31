@@ -4,6 +4,7 @@ type: 'feature'
 created: '2026-12-30'
 status: 'done'
 baseline_revision: 'db28dd54954414c33f6018b0799c4c8662309633'
+baseline_commit: 'db28dd54954414c33f6018b0799c4c8662309633'
 review_loop_iteration: 0
 followup_review_recommended: true
 context:
@@ -114,6 +115,9 @@ deferred:
 - Given a call without `method`, when it is compared with 46.2's response, then every 46.2 field is identical; given no call to the tool, then every other request and response is byte-identical and only the `iris_routine_objcode` entry of the snapshot differs.
 - Given `pnpm gen:governance-baseline:check`, `pnpm gen:ipm:check` and `pnpm run gen:bootstrap`, when they run, then nothing changes (`BOOTSTRAP_VERSION` stays `1.3.0+15.ffa7ae64ec9d`).
 
+- [ ] [Review] F6 (lead decision 2026-12-30): two accepted readings of a layout B string table that DIFFER give `strings: {decoded: false, reason}`, like every other failed check, and `strings.verified` is removed from the response, the README and the tests. Two identical readings are one reading. Correct F6's last bullet and the Response note to say so. -- AD-35 point 3 (never a guess), project rule #54.
+- [ ] [Review] DW-805: probe on a throwaway how a property-method entry of F2 points at a property name (and suffix) outside Latin-1, with authored classes. If one rule covers it (for example the zero byte and UTF-16LE form of method names), decode it, add the shape to the `wide-name` fixture through the capture script, and update F2 and the README limit. If it needs more than one bounded rule, leave it as it is and route it to `burndown` with what the probe found.
+
 ## Spec Change Log
 
 - 2026-12-30, plan stage (probe-driven amendments to `epics.md`, Rule 5 apply-and-report; the lead re-runs the epic-context pre-warm). The promise is unchanged; the wording now matches what the bytes hold.
@@ -123,6 +127,7 @@ deferred:
   - AC 46.3.4: adds the continuation in the next segment, the bounds and the `offset` paging. Reason: F4 and the response size.
   - AC 46.3.6: adds that an abstract method has no entry and a constant method has no offset. Reason: F7.
 - 2026-12-30, implement stage (not yet applied, for the lead): F6's 102 layout B routines with two readings are two identical solutions (same strings; an empty pool part accepted with and without the zero byte), so `verified: false` is reported only when two accepted readings differ, which no observed data does and no test reaches. Recommended amendment: drop that sentence of F6, or remove the branch. A one-character literal is compiled inside the method's bytes, so it is not in `strings`.
+- 2026-12-30, lead (after the build): the F6 branch becomes `decoded: false` and `strings.verified` goes; showing one of two differing readings is the guess AD-35 rules out, and no observed data has two. The wide property name is DW-805. Both are `[Review]` items for the first code review.
 - 2026-12-30, review pass: the branch is kept and pinned by a payload built in the test. F2 gains one fact, probed on the throwaway: an entry name with a character outside Latin-1 is a zero byte and then UTF-16LE (fixture `wide-name`, a seventh structure fixture).
 
 ## Review Triage Log

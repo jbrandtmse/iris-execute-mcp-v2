@@ -90,3 +90,8 @@
 2026-12-31T01:09:26Z	Epic 46	epic_context_compiled	reason=planning_artifact_newer(epics:AC46.3.x) by=lead_patch(5_bullets_from_spec_F1-F7) header=ok
 2026-12-31T01:21:09Z	Story 46.2	ci_resolved	story=46.2 run=52872354613 result=success resolved_at=next_implement head=c3afcdfa jobs=9/9
 2026-12-31T01:21:09Z	Story 46.3	stage_spawned	stage=implement spawn_at=2026-12-31T01:21:09Z model=claude-sonnet-5-5 agent_name=46-3-objcode-structure-implement-1 cycle_iteration=1 prev_ci=success(52872354613)
+2026-12-31T02:23:44Z	Story 46.3	dev_complete	model=claude-sonnet-5-5 build_sha=8856d06d baseline_revision=db28dd54 review_loop_iteration=0 followup_review_recommended=true deferred=1(DW-805) files=25 loc_added=7526 loc_removed=103 bootstrap=unchanged(1.3.0+15.ffa7ae64ec9d) review_rows=36(med10_patched,low15_patched,rejected11) mutations=43 suites=offline_13474p/1205s live=gate42/42,capstone6/6,prepublish-all909p/0f,prepublish-dev420/420
+2026-12-31T02:23:44Z	Story 46.3	decision	owner=lead q=F6_two_readings answer=decoded_false(no_guess,AD-35.3);drop_strings.verified
+2026-12-31T02:23:44Z	Story 46.3	protocol_violation	stage=implement depth=1,2 agent=46-3-objcode-structure-implement-1 violation=rule55_heredoc_file_edits consequence=none(files_lint+pass) detected_by=self-report outcome=CR_checks_files_are_text
+2026-12-31T02:23:44Z	Story 46.3	adr_verifications_complete	result=none_required note=no_AD_commits_a_tool_stack;AD-35/12/15_checked_by_CR mutations=none model=claude-opus-5-6
+2026-12-31T02:23:44Z	Story 46.3	stage_spawned	stage=qa spawn_at=2026-12-31T02:23:44Z model=claude-sonnet-5-5 agent_name=46-3-objcode-structure-qa-1 cycle_iteration=1
