@@ -20,6 +20,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { zstdDecompressSync } from "node:zlib";
 import { describe, it, expect } from "vitest";
 import {
   decodeObjectCode,
@@ -90,10 +91,10 @@ function decodedOf(bytes: Uint8Array): Extract<ObjectCodeDecode, { decoded: true
 }
 
 describe("fixture integrity", () => {
-  it("records the command and the IRIS build it was captured with, and has the 5 fixtures", () => {
+  it("records the command and the IRIS build it was captured with, and has the 6 fixtures", () => {
     expect(FILE.capturedWith).toContain("capture-robj-fixtures.mjs");
     expect(FILE.zv).toContain(OBSERVED_IRIS_VERSION.replace(" Build ", " (Build "));
-    expect(FILE.fixtures.map((entry) => entry.id)).toEqual(["user-pair", "routine", "mvbasic", "multi-segment", "raw-segment"]);
+    expect(FILE.fixtures.map((entry) => entry.id)).toEqual(["user-pair", "routine", "mvbasic", "multi-segment", "raw-segment", "deployed"]);
   });
 
   it("holds only code this repository authored: every fixture and routine is a ZZ46Obj name in the user database (DW-799)", () => {
@@ -115,6 +116,8 @@ describe("fixture integrity", () => {
     ]);
     expect(fixture("multi-segment").routines.map((entry) => entry.routine)).toEqual(["ZZ46ObjFixture.Large.0", "ZZ46ObjFixture.Large.1"]);
     expect(fixture("raw-segment").routines.map((entry) => entry.routine)).toEqual(["ZZ46ObjFixture.Raw.0", "ZZ46ObjFixture.Raw.1"]);
+    expect(fixture("deployed").routines.map((entry) => entry.routine)).toEqual(["ZZ46ObjFixture.Deployed.0", "ZZ46ObjFixture.Deployed.1"]);
+    expect(fixture("deployed")).toMatchObject({ resolvedAs: "class", classDefined: true });
     expect(fixture("routine")).toMatchObject({ resolvedAs: "routine", classDefined: false });
     expect(fixture("routine").routines.map((entry) => entry.routine)).toEqual(["ZZ46ObjFixtureRtn"]);
     expect(fixture("routine").routines[0]?.subnodes.map((sub) => sub.name)).toEqual(["INT", "MAC"]);
@@ -143,10 +146,12 @@ describe("decoding every captured routine", () => {
         // Rule #11: compiledAt is the converted compiledAtRaw.
         expect(Date.parse(result.header.compiledAt) / 1000).toBe(result.header.compiledAtRaw);
         // The independent oracle: IRIS's own ^rINDEX timestamp is the same instant in the local time of the capturing machine, so it
-        // differs from compiledAt by a whole number of hours within the time zones (never by a misread of the four bytes).
+        // differs from compiledAt by a whole number of hours within the time zones (never by a misread of the four bytes). IRIS writes
+        // the index entry after the header, so up to 2 seconds may lie between them.
         const local = Date.parse(`${(captured.indexEntry?.timestamp ?? "").replace(" ", "T")}Z`);
         const offsetHours = (local - Date.parse(result.header.compiledAt)) / 3_600_000;
-        expect(Number.isInteger(offsetHours) && Math.abs(offsetHours) <= 14, `${captured.routine}: ^rINDEX ${captured.indexEntry?.timestamp} vs compiledAt ${result.header.compiledAt}`).toBe(true);
+        const secondsOff = Math.abs(offsetHours - Math.round(offsetHours)) * 3600;
+        expect(secondsOff <= 2.001 && Math.abs(offsetHours) < 14.01, `${captured.routine}: ^rINDEX ${captured.indexEntry?.timestamp} vs compiledAt ${result.header.compiledAt}`).toBe(true);
         expect(result.header.compiledAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
         expect(result.header.contentValue).toMatch(/^[0-9A-F]{8}$/);
       });
@@ -162,14 +167,14 @@ describe("decoding every captured routine", () => {
     expect(result.payload.length).toBe(284);
   });
 
-  it("ZZ46ObjFixture.Sample.1: the compile time is the little-endian value in the captured header (bytes C3 7C 0D 6B), and ^rINDEX says the same instant", () => {
+  it("ZZ46ObjFixture.Sample.1: the compile time is the little-endian value in the captured header (bytes 25 99 35 6B), and ^rINDEX says the same instant", () => {
     const result = decodedOf(storedOf(SINGLE));
 
     // Captured with the command in this file's header; the `^rINDEX` timestamp is the capturing container's local time (UTC).
-    expect(storedOf(SINGLE).subarray(4, 8).toString("hex")).toBe("c37c0d6b");
-    expect(result.header.compiledAtRaw).toBe(1796046019);
-    expect(result.header.compiledAt).toBe("2026-11-30T13:40:19Z");
-    expect(SINGLE.indexEntry?.timestamp).toBe("2026-11-30 13:40:19");
+    expect(storedOf(SINGLE).subarray(4, 8).toString("hex")).toBe("2599356b");
+    expect(result.header.compiledAtRaw).toBe(1798674725);
+    expect(result.header.compiledAt).toBe("2026-12-30T23:52:05Z");
+    expect(SINGLE.indexEntry?.timestamp).toBe("2026-12-30 23:52:05");
     expect(result.header.contentValue).toBe("9FC2C96C");
   });
 
@@ -205,6 +210,11 @@ describe("decoding every captured routine", () => {
     expect(Buffer.from(decodedOf(storedOf(method)).payload).toString("latin1")).not.toContain("ZZ46-OBJ-FIXTURE-MARKER");
   });
 
+  it("a deployed class decodes like any other: .1 carries the literal its Name method returns", () => {
+    const text = Buffer.from(decodedOf(storedOf(routine("deployed", "ZZ46ObjFixture.Deployed.1"))).payload).toString("latin1");
+    expect(text).toContain("ZZ46-OBJ-FIXTURE-DEPLOYED");
+  });
+
   it("returns the unknown bytes by offset, never named", () => {
     const result = decodedOf(storedOf(LARGE));
     expect(result.header.unknown).toHaveLength(1);
@@ -228,6 +238,53 @@ describe("decoding every captured routine", () => {
       "24:2:7F00",
     ]);
     expect(result.segments[1]?.unknown).toHaveLength(1);
+  });
+});
+
+describe("a raw segment of exactly 65,536 bytes: its 16-bit stored length is 0 (DW-800, probe P13)", () => {
+  /**
+   * `ZZ46ObjFixture.Raw.1` with its first segment (65,536 bytes) stored raw instead of compressed, the way IRIS stores a segment
+   * that does not shrink: method 0, stored length 0, then the 65,536 bytes. Header, directory and last record are the captured
+   * bytes; the segment's bytes are its captured frame, decompressed here. The live gate reads the shape IRIS itself writes.
+   */
+  function rawMaximum(): { bytes: Buffer; first: Buffer; last: Buffer } {
+    const stored = storedOf(RAW);
+    const first = zstdDecompressSync(stored.subarray(36, 36 + stored.readUInt16LE(34)));
+    const lastRecord = stored.subarray(stored.length - 8184);
+    expect([first.length, lastRecord.readUInt16LE(0), lastRecord.readUInt16LE(2)]).toEqual([65536, 0, 8180]);
+    return { bytes: Buffer.concat([stored.subarray(0, 32), Buffer.alloc(4), first, lastRecord]), first, last: lastRecord.subarray(4) };
+  }
+
+  it("decodes to the 65,536 bytes it holds followed by the next segment, and reports the bytes held as its stored length", () => {
+    const { bytes, first, last } = rawMaximum();
+
+    const result = decodedOf(bytes);
+
+    expect(Buffer.from(result.payload).equals(Buffer.concat([first, last]))).toBe(true);
+    expect(result.segments).toHaveLength(2);
+    expect(result.segments[0]).toMatchObject({ compression: "none", uncompressedLength: 65536, storedLength: 65536, dataOffset: 36 });
+    expect(result.segments[1]).toMatchObject({ compression: "none", uncompressedLength: 8180, storedLength: 8180, dataOffset: 36 + 65536 + 4 });
+  });
+
+  it("cut short, it does not decode: inside the raw segment, and one byte before the end", () => {
+    const { bytes } = rawMaximum();
+
+    expect(undecodable(bytes.subarray(0, 36 + 65535))).toMatch(/segment 0 stores 65536 bytes from byte 36, past the 65571 bytes stored/);
+    expect(undecodable(bytes.subarray(0, bytes.length - 1))).toMatch(/segment 1 stores 8180 bytes from byte 65576, past the 73755 bytes stored/);
+  });
+
+  it("no other record reads a stored length of 0 as 65,536: another directory length, another stored length, another method", () => {
+    const shorter = rawMaximum().bytes;
+    shorter.writeUInt32LE(65535, 20);
+    expect(undecodable(shorter)).toMatch(/segment 0 is stored raw with 0 bytes but its directory length is 65535/);
+
+    const stated = rawMaximum().bytes;
+    stated.writeUInt16LE(1, 34);
+    expect(undecodable(stated)).toMatch(/segment 0 is stored raw with 1 bytes but its directory length is 65536/);
+
+    const compressed = rawMaximum().bytes;
+    compressed.writeUInt16LE(1, 32);
+    expect(undecodable(compressed)).toMatch(/segment 0's Zstandard frame \(0 bytes from byte 36\) (did not decompress|produced 0 bytes)/);
   });
 });
 
@@ -316,6 +373,14 @@ describe("derived corruption: decoded false with a reason, never a throw (AC 46.
     expect(undecodable(bytes)).toMatch(/segment 0's Zstandard frame \(\d+ bytes from byte 28\) did not decompress/);
   });
 
+  it("bytes between the end of a frame and the end of its record", () => {
+    const stored = storedOf(SINGLE);
+    const frame = stored.readUInt16LE(26);
+    const bytes = Buffer.concat([stored, Buffer.from("excess")]);
+    bytes.writeUInt16LE(frame + 6, 26);
+    expect(undecodable(bytes)).toBe(`segment 0's Zstandard frame ends after ${frame} of the ${frame + 6} bytes stored from byte 28`);
+  });
+
   it("one trailing byte", () => {
     const bytes = Buffer.concat([storedOf(SINGLE), Buffer.from([0])]);
     expect(undecodable(bytes)).toMatch(new RegExp(`1 bytes follow the last segment, which ends at byte ${SINGLE.storedLength} of ${SINGLE.storedLength + 1}`));
@@ -402,6 +467,16 @@ describe("the capture script creates and deletes only authored code (DW-799)", (
       const script = (await import(SCRIPT_URL)) as CaptureScript;
 
       expect(() => script.parseCapture(rows(overrides), [FIXTURE])).toThrow(message);
+    });
+
+    it.each([
+      ["a class that was not deployed", "@@ZZ46|DEPLOY|ZZ46ObjFixture.Deployed|1|0"],
+      ["a missing deploy row", ""],
+    ])("throws by name for %s", async (_label, deploy) => {
+      const script = (await import(SCRIPT_URL)) as CaptureScript;
+      const output = ["@@ZZ46|ZV|IRIS for UnitTest|HSCUSTOM", "@@ZZ46|SAVE|ZZ46ObjFixture.Deployed|1", "@@ZZ46|COMPILE|ZZ46ObjFixture.Deployed|1", deploy].join("\n");
+
+      expect(() => script.parseCapture(output, [{ id: "deployed", name: "ZZ46ObjFixture.Deployed" }])).toThrow(/ZZ46ObjFixture\.Deployed: the class was not deployed/);
     });
 
     it("throws on a carriage return", async () => {

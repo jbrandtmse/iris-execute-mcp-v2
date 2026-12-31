@@ -4542,15 +4542,38 @@ See _bmad/custom/skill-rules.md Rule 15 (entry grammar) and Rule 17 (the drain).
 - source: spec-46-1-hex-dump-of-a-global-node.md | severity: med | fix-risk: low | footprint: in-epic
 - evidence: spec-46-2 Code Map line 91 / Tasks line 97 / Shared surfaces line 203 name the Dispatch routes but not packages/iris-data-mcp/src/__tests__/docdb-register.test.ts; 46.1 rework 1 added LATER_STORY_ROUTES whose doc comment says a later story appends its entry; epic-46-context.md silent too
 - 2026-11-30T08:48:26Z status=routed owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=46.2: add a 46.2 entry with its exact /routine/objcode line to LATER_STORY_ROUTES; list the file in Shared surfaces
+- 2026-12-31T00:29:28Z status=resolved-by:46-2-object-code-inspector-header-segments-and-payload by=adjudication note=docdb-register.test.ts:170_LATER_STORY_ROUTES_46.2_entry;data_suite_232_pass;mutation_recorded
 
 ### DW-799: Committed fixtures robj-captures.json hold the compiled object code of 6 InterSystems system routines (%SYS.SHARDSRV, %SYS.TokenAuth, %ZEN pieChart, %csr.csp.IFBASIC, %Library.String, EnsUtil; ~265 KB) in a public repo
 - source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: med | fix-risk: low | footprint: in-story
 - evidence: fixture file 271,306 bytes; only ZZ46ObjFixture.Sample is project-authored; irislib/irissys are gitignored for the same reason
 - 2026-11-30T13:32:36Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=harvest note=owner decided 2026-11-30: own classes only; system routines live-only in the armed gate; scrub unpushed history
 - 2026-11-30T13:32:37Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=merge_gate note=owner_decision_2026-11-30:own_classes_only(AskUserQuestion);rework_46.2_iteration_1
+- 2026-12-31T00:29:28Z status=resolved-by:46-2-object-code-inspector-header-segments-and-payload by=adjudication note=fixtures_are_12_authored_ZZ46ObjFixture_routines;unpushed_history_collapsed_2026-12-30(0_non-project_routines_in_1a153767..HEAD)
 
 ### DW-800: objcode decoder: a raw (method 0) segment of exactly 65,536 bytes gives decoded:false because its 16-bit stored length wraps to 0; reachable by authored code; the fix relaxes the spec contract's raw-length rule
 - source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: med | fix-risk: low | footprint: in-story
 - evidence: rework-1 probe P13 (deferred: list); fix needs a lead contract amendment
 - 2026-11-30T14:53:16Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=harvest note=decide at 46.2 re-review: amend contract (stored length 0 with method 0 means 65,536 when the directory entry says so) + pin
 - 2026-12-30T23:21:41Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=spec_gate note=lead_decision_2026-12-30:contract_amended(raw_65536_stored_0);patched_by_first_CR
+- 2026-12-31T00:08:30Z status=resolved-by:46-2-object-code-inspector-header-segments-and-payload by=cr note=decoder reads method 0 + stored 0 + directory 65,536 as 65,536 bytes; 3 offline tests + live leg ZZ46ObjGate.Wide.1; mutations red
+
+### DW-801: iris_routine_objcode: a recompile or delete between two adjacent reads of one ^rOBJ/^rINDEX entry gives <UNDEFINED> or a zero-byte routine
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: Routine.cls tests $Data, then reads the value; the window is microseconds and a retry succeeds (46.2 CR, 2 rows)
+- 2026-12-31T00:08:30Z status=wontfix-theoretical owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=reopen_if=one request ever returns <UNDEFINED> for rINDEX or a routine with storedLength 0
+
+### DW-802: objcode-decoder.ts imports zstdDecompressSync statically: a Node that drops the export stops the whole dev server at load instead of failing open
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: Link-time SyntaxError; every supported Node line (22.17 to 26.x) has the export (46.2 CR)
+- 2026-12-31T00:08:30Z status=wontfix-theoretical owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=reopen_if=a supported Node line lacks node:zlib zstdDecompressSync
+
+### DW-803: iris_routine_objcode: decoding checks lengths only; a changed payload byte still decodes
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: Frames carry no checksum and the contract lists length checks; the payload's first 8 bytes repeat the header's content value and compile time on 3,929 of 3,929 routines read, so a content check is possible (46.2 CR)
+- 2026-12-31T00:08:30Z status=by-design owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=README says so; 46.3 may use the 8-byte repeat if its spec asks for it
+
+### DW-804: iris_routine_objcode on a class does not list the class's .G1 generator routine
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: The contract resolves .0 to .15 by direct lookup; .G1 is readable by its own name (46.2 CR)
+- 2026-12-31T00:08:30Z status=by-design owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=reopens only by a spec amendment

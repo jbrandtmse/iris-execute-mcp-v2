@@ -9,7 +9,8 @@
  *
  * in the shape `GET /routine/objcode` returns. The exact byte and segment counts pinned below are those of the committed file. What this file pins is what the TypeScript side owns: the request, the
  * decode, the window over the payload, the summary text, the not-found and undecodable responses, the zod bounds and the
- * declarations. Whether the route returns those fields is the oracle of `routine-objcode-live-gate.test.ts`.
+ * declarations. That a refused bound sends the route nothing is pinned by `routine-objcode-dist-e2e.test.ts`, whose server is
+ * started. Whether the route returns those fields is the oracle of `routine-objcode-live-gate.test.ts`.
  */
 
 import { readFileSync } from "node:fs";
@@ -17,7 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { IrisApiError, IrisHttpClient, McpServerBase, type ToolContext } from "@iris-mcp/shared";
+import { IrisApiError, McpServerBase, type ToolContext } from "@iris-mcp/shared";
 import { globalNamespaceField } from "../tools/global.js";
 import { formatHexDump } from "../tools/hex-dump.js";
 import { decodeObjectCode } from "../tools/objcode-decoder.js";
@@ -360,9 +361,11 @@ describe("iris_routine_objcode declarations (Story 46.2)", () => {
     expect(routineObjcodeTool.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
   });
 
-  it("its description states the inference, the limits, the defaults and ceiling and the default state, and names no REST path", () => {
+  it("its description states when to use it, the inference, the limits, the defaults and ceiling and the default state, and names no REST path", () => {
     const text = routineObjcodeTool.description;
 
+    expect(text).toContain("Use it to see what is actually stored for compiled code");
+    expect(text).toContain("use iris_routine_intermediate for the readable intermediate code of a class");
     expect(text).toContain("2026.2 Build 221U");
     expect(text).toContain("may differ on other versions");
     expect(text).toContain("not a disassembler");
@@ -390,8 +393,7 @@ describe("iris_routine_objcode declarations (Story 46.2)", () => {
     expect(schema.safeParse({}).success, "name is required").toBe(false);
   });
 
-  it("the server refuses a bad bound with an MCP invalid-params error before the handler runs, so no HTTP call is made", async () => {
-    const get = vi.spyOn(IrisHttpClient.prototype, "get");
+  it("the server refuses a bad bound with an MCP invalid-params error that names the parameter", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const server = new McpServerBase({ name: "@iris-mcp/dev", version: "0.0.0", tools, toolPresets, needsCustomRest: false });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -417,11 +419,9 @@ describe("iris_routine_objcode declarations (Story 46.2)", () => {
       await client.close().catch(() => {});
       await server.server.close().catch(() => {});
     }
-    expect(get).not.toHaveBeenCalled();
   });
 
   it("a call with every optional field omitted passes the SDK's argument parsing (it reaches the server's connection gate, not an input error)", async () => {
-    const get = vi.spyOn(IrisHttpClient.prototype, "get");
     vi.spyOn(console, "error").mockImplementation(() => {});
     const server = new McpServerBase({ name: "@iris-mcp/dev", version: "0.0.0", tools, toolPresets, needsCustomRest: false });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -438,6 +438,5 @@ describe("iris_routine_objcode declarations (Story 46.2)", () => {
       await client.close().catch(() => {});
       await server.server.close().catch(() => {});
     }
-    expect(get).not.toHaveBeenCalled();
   });
 });

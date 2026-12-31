@@ -15,6 +15,7 @@ import { globalNamespaceField } from "./global.js";
 import { formatHexDump } from "./hex-dump.js";
 import {
   decodeObjectCode,
+  hex,
   OBSERVED_IRIS_VERSION,
   type ObjectCodeHeader,
   type ObjectCodeSegment,
@@ -219,11 +220,6 @@ const OBJCODE_INFERENCE =
   `The structure shown is inferred from stored object code observed on IRIS ${OBSERVED_IRIS_VERSION}; ` +
   "InterSystems does not document the format, it may differ on other versions, and bytes whose meaning is not known are returned as unknown.";
 
-/** Uppercase hex of `bytes`. */
-function toHex(bytes: Uint8Array): string {
-  return Buffer.from(bytes).toString("hex").toUpperCase();
-}
-
 /** `text` for a subnode value: only when it is non-empty and every byte is printable ASCII (0x20-0x7E). */
 function printableText(bytes: Uint8Array): string | undefined {
   if (bytes.length === 0) return undefined;
@@ -268,7 +264,7 @@ function inspectRoutine(entry: RouteRoutine, offset: number, maxBytes: number): 
     subnodes: entry.subnodes.map((sub) => {
       const value = Buffer.from(sub.base64, "base64");
       const text = printableText(value);
-      return { name: sub.name, length: sub.length, hex: toHex(value), ...(text !== undefined ? { text } : {}) };
+      return { name: sub.name, length: sub.length, hex: hex(value), ...(text !== undefined ? { text } : {}) };
     }),
     storedLength: stored.length,
     decoded: decoded.decoded,
@@ -295,6 +291,8 @@ export const routineObjcodeTool: ToolDefinition = {
   title: "Object Code",
   description:
     "Inspect the stored object code of a routine or class: the compiled bytes IRIS keeps for it, as far as they can be read without running anything. " +
+    "Use it to see what is actually stored for compiled code: when it was compiled, how large it is, which database it comes from, or the string constants of a deployed class or an object-code-only routine that has no source to read; " +
+    "use iris_routine_intermediate for the readable intermediate code of a class. " +
     "'name' is a routine (for example 'MyApp.Utils.1') or a class (for example 'MyApp.Utils', with or without '.cls'); a class returns each of its code routines '.0' to '.15' that has object code. " +
     "Per routine it returns the stored size, the decoded header (content value, compile time as ISO 8601 with a Raw sibling, segment count), each segment (compression, uncompressed and stored length), " +
     "the entry's subnodes, its routine index entry, the database it is mapped to, and a hex dump of a window of the decompressed payload in the layout of the ZZDUMP terminal command " +

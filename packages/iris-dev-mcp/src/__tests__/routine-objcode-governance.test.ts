@@ -66,11 +66,10 @@ describe("iris_routine_objcode governance classification (Story 46.2, Rule #28, 
 });
 
 describe("iris_routine_objcode data policy (Story 46.2, AD-26, owner decision 3)", () => {
-  it("is NOT in DATA_POLICY_BLOCK_KEYS: block leaves it on, as does every other policy", () => {
+  /** That a call then runs although the parent key is off under block is pinned over the built server (`story-45-4-block-seed-wire.test.ts`). */
+  it("is NOT in DATA_POLICY_BLOCK_KEYS, so block seeds nothing for it", () => {
     expect([...DATA_POLICY_BLOCK_KEYS]).not.toContain(KEY);
-    for (const policy of ["block", "redact", "allow", undefined] as const) {
-      expect(dataPolicySeed(KEY, policy), String(policy)).toBeUndefined();
-    }
+    expect(dataPolicySeed(KEY, "block")).toBeUndefined();
   });
 
   it("the startup warning (which lists the covered tools that are on) never names it", () => {

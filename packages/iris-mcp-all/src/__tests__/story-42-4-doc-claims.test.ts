@@ -156,7 +156,7 @@ describe("Story 42.4: the Continuous Integration section", () => {
     expect(section).toContain("`iris-community` 2026.2 container (`USER`)");
     expect(section).toContain("`irishealth-community` 2026.2 container (`HSCUSTOM`)");
     expect(section).toContain("On the community edition it shows that the install guard refuses a newer, `dev` or marker-less `Setup`");
-    expect(section).toContain("on both editions it shows that 36 classes compile");
+    expect(section).toContain("on both editions it shows that 37 classes compile");
     expect(section).toContain("`%IPM_Repo.Definition` holds 0 rows at every read");
     expect(section).toContain("only the IPM verbs `load`, `package` and `list`");
     expect(section).toContain("publishes nothing and reads no secret");

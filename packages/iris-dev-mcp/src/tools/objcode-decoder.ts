@@ -12,12 +12,15 @@
  *   little-endian u32); 2 bytes (`00 00`) separate consecutive entries.
  * - the segment records start at `16 + 8n`: per segment a little-endian u16 storage method (1 = one Zstandard frame, 0 =
  *   stored raw), a u16 stored length, then that many bytes of data. The last record ends at the value's last byte.
+ * - a raw segment of exactly 65,536 bytes does not fit the u16 stored length, which wraps to 0: method 0 with a stored length
+ *   of 0 and a directory length of 65,536 holds 65,536 bytes. No other record reads a stored length of 0 that way.
  *
  * The decoder is bounded (AD-35): every length read from the data is checked against the bytes present and a fixed ceiling
- * before it is used, and each frame is decompressed with `maxOutputLength` equal to its directory length and must produce
- * exactly that many bytes. It is inert: it only reads bytes, and nothing it reads is executed, evaluated, compiled or
- * loaded. It never throws: any failed check returns `decoded: false` and a one-line reason naming the check and the bytes
- * involved, and the caller shows the stored bytes instead.
+ * before it is used, and each frame is decompressed with `maxOutputLength` equal to its directory length, must produce
+ * exactly that many bytes and must fill its record. Lengths are all it checks: the frames carry no checksum. It is inert: it
+ * only reads bytes, and nothing it reads is executed, evaluated, compiled or loaded. It never throws: any failed check
+ * returns `decoded: false` and a one-line reason naming the check and the bytes involved, and the caller shows the stored
+ * bytes instead.
  */
 
 import { zstdDecompressSync } from "node:zlib";
@@ -28,7 +31,7 @@ export const OBSERVED_IRIS_VERSION = "2026.2 Build 221U";
 /** The most segments a value may declare. */
 export const SEGMENT_COUNT_MAX = 64;
 
-/** The most uncompressed bytes one segment may declare. */
+/** The most uncompressed bytes one segment may declare. A raw segment of this length has a stored length of 0 (the u16 wraps). */
 export const SEGMENT_BYTES_MAX = 65536;
 
 /** The signature bytes 10-13 carry, as uppercase hex. */
@@ -70,6 +73,7 @@ export interface ObjectCodeSegment {
   index: number;
   compression: "zstd" | "none";
   uncompressedLength: number;
+  /** The bytes of data the segment holds in the stored value (65,536 where the record's u16 wrapped to 0). */
   storedLength: number;
   /** The offset in the stored value at which the segment's data starts. */
   dataOffset: number;
@@ -82,7 +86,7 @@ export type ObjectCodeDecode =
   | { decoded: false; reason: string };
 
 /** Uppercase hex of `bytes`. */
-function hex(bytes: Uint8Array): string {
+export function hex(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("hex").toUpperCase();
 }
 
@@ -158,7 +162,9 @@ function decode(stored: Uint8Array): ObjectCodeDecode {
       return fail(`segment ${k}'s record header at byte ${position} runs past the ${total} bytes stored`);
     }
     const method = view.getUint16(position, true);
-    const storedLength = view.getUint16(position + 2, true);
+    const storedField = view.getUint16(position + 2, true);
+    const wrapped = method === 0 && storedField === 0 && entry.length === SEGMENT_BYTES_MAX;
+    const storedLength = wrapped ? SEGMENT_BYTES_MAX : storedField;
     const dataOffset = position + RECORD_HEADER_BYTES;
     if (dataOffset + storedLength > total) {
       return fail(`segment ${k} stores ${storedLength} bytes from byte ${dataOffset}, past the ${total} bytes stored`);
@@ -175,14 +181,24 @@ function decode(stored: Uint8Array): ObjectCodeDecode {
       compression = "none";
     } else if (method === 1) {
       let out: Uint8Array;
+      let consumed: number;
       try {
-        out = zstdDecompressSync(data, { maxOutputLength: entry.length });
+        // With `info`, Node returns the engine beside the output; the installed types do not declare that return shape.
+        const result = zstdDecompressSync(data, { maxOutputLength: entry.length, info: true }) as unknown as {
+          buffer: Uint8Array;
+          engine: { bytesWritten: number };
+        };
+        out = result.buffer;
+        consumed = result.engine.bytesWritten;
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
         return fail(`segment ${k}'s Zstandard frame (${storedLength} bytes from byte ${dataOffset}) did not decompress: ${message}`);
       }
       if (out.length !== entry.length) {
         return fail(`segment ${k}'s Zstandard frame (${storedLength} bytes from byte ${dataOffset}) produced ${out.length} bytes, the directory says ${entry.length}`);
+      }
+      if (consumed !== storedLength) {
+        return fail(`segment ${k}'s Zstandard frame ends after ${consumed} of the ${storedLength} bytes stored from byte ${dataOffset}`);
       }
       part = out;
       compression = "zstd";

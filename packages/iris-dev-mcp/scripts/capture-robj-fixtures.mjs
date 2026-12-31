@@ -29,6 +29,8 @@
  *    crosses the 65,536-byte segment size, so there are several Zstandard segments.
  *  - `ZZ46ObjFixture.Raw`: the same three large literals plus one method returning 4,000 pseudo-random characters above
  *    U+00FF (about 8,000 bytes that do not compress): the last segment is stored raw (storage method 0).
+ *  - `ZZ46ObjFixture.Deployed`: two small methods, compiled and then deployed (`$System.OBJ.MakeClassDeployed`), so the class
+ *    has object code and no method source.
  * The literals come from a fixed-seed linear congruential generator, so a recapture produces the same sources.
  */
 
@@ -61,6 +63,9 @@ export const LARGE_CLASS = "ZZ46ObjFixture.Large";
 /** The authored class whose last segment is stored raw. */
 export const RAW_CLASS = "ZZ46ObjFixture.Raw";
 
+/** The authored class that is deployed after it is compiled. */
+export const DEPLOYED_CLASS = "ZZ46ObjFixture.Deployed";
+
 /** The fixtures: `id` and the name the route is asked for. Every one is created by the session and deleted again. */
 export const FIXTURES = [
   { id: "user-pair", name: USER_CLASS },
@@ -68,6 +73,7 @@ export const FIXTURES = [
   { id: "mvbasic", name: MV_CLASS },
   { id: "multi-segment", name: LARGE_CLASS },
   { id: "raw-segment", name: RAW_CLASS },
+  { id: "deployed", name: DEPLOYED_CLASS },
 ];
 
 /** Marker lines start with this prefix and separate their fields with `|`. */
@@ -105,7 +111,7 @@ const wideLiteral = (length) =>
 
 /**
  * The authored classes. `methods` are written out as they are; `literals` are groups of generated methods, each
- * `Quit "<literal>"`, named `<prefix><n>`.
+ * `Quit "<literal>"`, named `<prefix><n>`. `deploy` deploys the class after its compile.
  */
 const AUTHORED_CLASSES = [
   {
@@ -140,6 +146,15 @@ const AUTHORED_CLASSES = [
       { prefix: "W", count: 1, kind: "wide", length: 4000 },
     ],
   },
+  {
+    name: DEPLOYED_CLASS,
+    methods: [
+      { name: "Add", spec: "a,b", body: "    Quit a+b" },
+      { name: "Name", spec: "", body: '    Quit "ZZ46-OBJ-FIXTURE-DEPLOYED"' },
+    ],
+    literals: [],
+    deploy: true,
+  },
 ];
 
 /** The authored routine: its MAC source lines. */
@@ -172,6 +187,13 @@ function classLines(definition) {
   }
   lines.push(`Set st=c.%Save() Write !,"${MARK}SAVE|",${cls},"|",st`);
   lines.push(`Set st=$System.OBJ.Compile(${cls},"ck-d") Write !,"${MARK}COMPILE|",${cls},"|",st`);
+  if (definition.deploy) {
+    // The open definition objects are dropped first, so the flag is read back from what is stored.
+    lines.push(
+      `Kill c,m Set st=$System.OBJ.MakeClassDeployed(${cls},"-d") ` +
+        `Write !,"${MARK}DEPLOY|",${cls},"|",st,"|",##class(%Dictionary.ClassDefinition).%OpenId(${cls}).Deployed`,
+    );
+  }
   return lines;
 }
 
@@ -256,6 +278,12 @@ export function parseCapture(output, fixtures) {
       const row = rows.find((candidate) => candidate[0] === kind && candidate[1] === name);
       if (!row || row[2] !== "1") {
         throw new Error(`${name}: ${kind.toLowerCase()} did not return 1 (${row ? row[2] : "no line"})`);
+      }
+    }
+    if (AUTHORED_CLASSES.some((definition) => definition.name === name && definition.deploy)) {
+      const row = rows.find((candidate) => candidate[0] === "DEPLOY" && candidate[1] === name);
+      if (!row || row[2] !== "1" || row[3] !== "1") {
+        throw new Error(`${name}: the class was not deployed (${row ? row.slice(2).join(",") : "no line"})`);
       }
     }
     const left = rows.find((row) => row[0] === "LEFT" && row[1] === name);

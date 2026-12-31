@@ -312,6 +312,22 @@ describe("Story 45.4: block denies every covered key before IRIS (AC 45.4.2, AC 
     });
   });
 
+  // Story 46.2 (owner decision 3; AD-4, AD-6): `iris_routine_objcode` is the one tool outside the set whose parent key is in it. Only an
+  // EXPLICIT disable is inherited, so block turns `iris_global_get` off and leaves its child on.
+  // mutation: `effective()` and `configSource()` also ask the parent key's block seed -> the call is denied.
+  it("dev: under block iris_routine_objcode stays on although its parent key iris_global_get is off: the call reaches IRIS and discovery says default", async (ctx) => {
+    if (skipIfReason(skipReason, ctx)) return;
+    await serve("dev", { IRIS_DATA_POLICY: "block" }, async (served) => {
+      const key = "iris_routine_objcode";
+      const open = await callCounted(served, { key, tool: key, args: { name: "Story454.Probe" } });
+      expect(isDenied(open.result), "not denied by the data policy").toBe(false);
+      expect(open.requests, "the call reaches IRIS").toBeGreaterThan(0);
+      const report = await governanceReport(served.session);
+      expect([report.policy[key], report.configSource[key]]).toEqual([true, "default"]);
+      expect([report.policy["iris_global_get"], report.configSource["iris_global_get"]]).toEqual([false, "dataPolicy"]);
+    });
+  });
+
   it("interop and data: the covered keys (docdb delete included) are denied the same way; the docdb insert action is not covered", async (ctx) => {
     if (skipIfReason(skipReason, ctx)) return;
     await serve("interop", { IRIS_DATA_POLICY: "block" }, async (served) => {

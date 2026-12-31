@@ -5,7 +5,7 @@
  *
  *  - `Dispatch.cls` and the generated embed hold exactly one `/routine/objcode` route line, and every other route line, in
  *    order, hashes to the 105 route lines of the revision before the story (the lines are compared by hash, so a changed,
- *    dropped or reordered line fails);
+ *    dropped or reordered line fails); a later story lists its own new route line in `LATER_STORY_ROUTES`;
  *  - `Global.cls` (the `/global` handlers and `FormatDump`) is byte-identical to that revision, in the source and the embed;
  *  - `Routine.cls` keeps the REST handler rules and the inert, read-only rules that no test of the route can see: no
  *    `New $NAMESPACE`, no `$Get(` around a method call, no `Xecute`, no indirection, no global write, the name check before
@@ -43,6 +43,9 @@ const PRE_STORY_GLOBAL_CLS_SHA256 = "311340404a3d3199aa37b32bbdd8b7dcb8cfb8ff30f
 
 const OBJCODE_ROUTE = '  <Route Url="/routine/objcode" Method="GET" Call="ExecuteMCPv2.REST.Routine:ObjCode" />';
 
+/** The exact route lines later stories add, by story (`docdb-register.test.ts` keeps the same kind of list). */
+const LATER_STORY_ROUTES: Record<string, string[]> = {};
+
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 const routeLines = (text: string): string[] => text.replace(/\r/g, "").split("\n").filter((line) => line.includes("<Route "));
 
@@ -66,7 +69,8 @@ describe("the /routine/objcode route is additive (Story 46.2, AD-33)", () => {
 
       const lines = routeLines(text);
       expect(lines.filter((line) => line.includes('Url="/routine/objcode"'))).toEqual([OBJCODE_ROUTE]);
-      const others = lines.filter((line) => line !== OBJCODE_ROUTE);
+      const later = Object.values(LATER_STORY_ROUTES).flat();
+      const others = lines.filter((line) => line !== OBJCODE_ROUTE && !later.includes(line));
       expect(others).toHaveLength(PRE_STORY_ROUTE_LINE_COUNT);
       expect(sha256(others.join("\n"))).toBe(PRE_STORY_ROUTE_LINES_SHA256);
     });
