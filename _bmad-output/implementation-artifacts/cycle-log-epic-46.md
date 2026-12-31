@@ -82,3 +82,6 @@
 2026-12-31T00:31:02Z	Story 46.2	fresh_check	env=recipe(fresh_throwaway)+closed-port tests=live66,dev141,all389,data232 result=pass order=forward,shuffle(seed462)
 2026-12-31T00:40:15Z	Story 46.2	armed_suite	suite=prepublish-all result=pass exit=0 throwaway=52991(removed)
 2026-12-31T00:40:15Z	Epic 46	epic_context_compiled	reason=planning_artifact_newer(epics:AC46.2.7,DW-798;spine:conv_fixtures) model=claude-opus-5-6 bytes=8326 header=ok
+2026-12-31T00:40:37Z	Story 46.2	committed	sha=c3afcdfa submodules= ci=pending run=52872354613 amendments=epics.md:AC46.2.2,AC46.2.3,AC46.2.7;spine:Stack_zstd,AD-4,conv_fixtures;spec:Bounded_rule(DW-800)
+2026-12-31T00:40:37Z	Story 46.2	story_cycle	plan_to_commit_min=n/a(paused_2026-11-30..12-30) implement_passes=2 reviews=1 rework=1(owner_decision) first_ci=pending models=plan:claude-opus-5-5,implement:claude-sonnet-5-5,qa:claude-sonnet-5-5,cr:claude-opus-5-6
+2026-12-31T00:40:37Z	Story 46.3	stage_spawned	stage=plan spawn_at=2026-12-31T00:40:37Z model=claude-opus-5-6 agent_name=46-3-objcode-structure-plan-1 cycle_iteration=1 ledger_inbox=none
