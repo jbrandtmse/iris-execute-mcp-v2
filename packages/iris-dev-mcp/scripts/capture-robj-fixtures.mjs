@@ -4,7 +4,11 @@
  * code (`^rOBJ`) of the fixture routines of the `iris_routine_objcode` decoder, in the shape the `GET /routine/objcode`
  * route returns, and writes it to `src/__tests__/fixtures/robj-captures.json`.
  *
- *   node packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs --state <throwaway state file>
+ *   node packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs --state <throwaway state file> [--set structure]
+ *
+ * `--set structure` captures the second fixture list, the shapes of the method table, string table and method blocks, into
+ * `src/__tests__/fixtures/robj-structure-captures.json`. Each of its class fixtures also records `compiledMethods`, one row
+ * per method of `%Dictionary.CompiledMethod` read in the same session: the oracle of the method table comes from IRIS.
  *
  * Every fixture is code this repository authors: the session creates the classes and the routine below, compiles them in
  * HSCUSTOM, reads their `^rOBJ` and deletes them again. No InterSystems routine or class is read, so no InterSystems object
@@ -32,6 +36,18 @@
  *  - `ZZ46ObjFixture.Deployed`: two small methods, compiled and then deployed (`$System.OBJ.MakeClassDeployed`), so the class
  *    has object code and no method source.
  * The literals come from a fixed-seed linear congruential generator, so a recapture produces the same sources.
+ *
+ * The structure list (`ZZ46ObjStruct.*`):
+ *  - `Kinds`: registered, one property with its own `NameGet`; methods with 0, 2 and 5 arguments, by-reference and output,
+ *    defaults, variadic, private, instance, `ProcedureBlock = 0` with 0 to 4 arguments, an object generator, `Quit 1` and one
+ *    abstract method;
+ *  - `Child`: extends `Kinds`, overrides one method and adds one;
+ *  - `Code`: 110 methods of generated statements and one `mvbasic` method, so there are two code segments, a segment map
+ *    and a `.2`;
+ *  - `Empty`: no methods, so there is a `.0` only;
+ *  - `Text`: `Set v = "<literal>"` with 1, 200, 255, 256 and 300 characters, a Latin-1 and a wide literal;
+ *  - `TextSmall`: the same up to 255 characters, and two wide literals;
+ *  - `WideName`: method names with characters outside Latin-1 and inside it.
  */
 
 import { execFileSync } from "node:child_process";
@@ -44,6 +60,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..", "..");
 const throwaway = path.join(repoRoot, "scripts", "throwaway-iris.mjs");
 const outFile = path.join(here, "..", "src", "__tests__", "fixtures", "robj-captures.json");
+const structureOutFile = path.join(here, "..", "src", "__tests__", "fixtures", "robj-structure-captures.json");
 
 /** The small authored class: a `.0`/`.1` pair in one segment. */
 export const USER_CLASS = "ZZ46ObjFixture.Sample";
@@ -75,6 +92,44 @@ export const FIXTURES = [
   { id: "raw-segment", name: RAW_CLASS },
   { id: "deployed", name: DEPLOYED_CLASS },
 ];
+
+/** The structure fixtures: `id` and class name. */
+export const STRUCTURE_FIXTURES = [
+  { id: "kinds", name: "ZZ46ObjStruct.Kinds" },
+  { id: "child", name: "ZZ46ObjStruct.Child" },
+  { id: "code", name: "ZZ46ObjStruct.Code" },
+  { id: "empty", name: "ZZ46ObjStruct.Empty" },
+  { id: "text", name: "ZZ46ObjStruct.Text" },
+  { id: "text-small", name: "ZZ46ObjStruct.TextSmall" },
+  { id: "wide-name", name: "ZZ46ObjStruct.WideName" },
+];
+
+/** A printable literal of `length` characters that starts with `tag`. */
+const literalOf = (tag, length) => (tag + "-abcdefghijklmnopqrstuvwxyz".repeat(length)).slice(0, length);
+
+const LATIN1_LITERAL = "ZZ46-latin1 caf\u00e9 \u00fcber \u00ff";
+const WIDE_LITERAL = "ZZ46-wide \u0394\u03b5\u03bb\u03c4\u03b1 \u4e2d\u6587";
+
+/** The literals of the two text classes, by class name: each is the value of one method's `Set v = "..."`. */
+export const STRUCTURE_LITERALS = {
+  "ZZ46ObjStruct.Text": [
+    "q",
+    literalOf("ZZ46-200", 200),
+    literalOf("ZZ46-255", 255),
+    literalOf("ZZ46-256", 256),
+    literalOf("ZZ46-300", 300),
+    LATIN1_LITERAL,
+    WIDE_LITERAL,
+  ],
+  "ZZ46ObjStruct.TextSmall": [
+    "q",
+    literalOf("ZZ46-200", 200),
+    literalOf("ZZ46-255", 255),
+    LATIN1_LITERAL,
+    WIDE_LITERAL,
+    "ZZ46-wide2 \u0416\u0438\u0437\u043d\u044c",
+  ],
+};
 
 /** Marker lines start with this prefix and separate their fields with `|`. */
 const MARK = "@@ZZ46|";
@@ -113,7 +168,7 @@ const wideLiteral = (length) =>
  * The authored classes. `methods` are written out as they are; `literals` are groups of generated methods, each
  * `Quit "<literal>"`, named `<prefix><n>`. `deploy` deploys the class after its compile.
  */
-const AUTHORED_CLASSES = [
+export const AUTHORED_CLASSES = [
   {
     name: USER_CLASS,
     methods: [
@@ -157,6 +212,90 @@ const AUTHORED_CLASSES = [
   },
 ];
 
+/** A method that sets `v` to `expression` and returns it. */
+const sumMethod = (name, spec, expression, extra = {}) => ({
+  name,
+  spec,
+  body: [`    Set v = ${expression}`, "    Quit v"],
+  ...extra,
+});
+
+/** The structure classes; `record` asks for their `compiledMethods`. */
+export const STRUCTURE_CLASSES = [
+  {
+    name: "ZZ46ObjStruct.Kinds",
+    record: true,
+    property: "Name",
+    methods: [
+      sumMethod("Args0", "", "7"),
+      sumMethod("Args2", "a,b", "a + b"),
+      sumMethod("Args5", "a,b,c,d,e", "a + b + c + d + e"),
+      { name: "ByReference", spec: "&a,*b", body: ["    Set b = a, a = 2", "    Quit b"] },
+      { name: "Defaults", spec: 'a:%String="x",b:%Integer=5', body: "    Quit a_b" },
+      { name: "Variadic", spec: "a,rest...", body: ["    Set n = $Get(rest)", "    Quit n_a"] },
+      sumMethod("Hidden", "a", "a * 3", { private: true }),
+      sumMethod("Open0", "", "7", { procedureBlock: 0 }),
+      sumMethod("Open1", "a", "a", { procedureBlock: 0 }),
+      sumMethod("Open2", "a,b", "a + b", { procedureBlock: 0 }),
+      sumMethod("Open3", "a,b,c", "a + b + c", { procedureBlock: 0 }),
+      sumMethod("Open4", "a,b,c,d", "a + b + c + d", { procedureBlock: 0 }),
+      { name: "Constant", spec: "", body: "    Quit 1" },
+      { name: "Nothing", spec: "a,b", body: [], abstract: true },
+      { name: "Instance", spec: "a,b", body: ["    Set x = a - b", "    Quit x_..Name"], instance: true },
+      { name: "NameGet", spec: "", body: ['    Set x = i%Name_"!"', "    Quit x"], instance: true, returnType: "%String" },
+      {
+        name: "Generated",
+        spec: "a,b,c",
+        codeMode: "objectgenerator",
+        body: ['    Do %code.WriteLine("    Set y = a_b_c")', '    Do %code.WriteLine("    Quit y_"""_%class.Name_"""")', "    Quit $$$OK"],
+      },
+    ],
+    literals: [],
+  },
+  {
+    name: "ZZ46ObjStruct.Child",
+    record: true,
+    super: "ZZ46ObjStruct.Kinds",
+    methods: [
+      sumMethod("Args2", "a,b", "a + b + 100"),
+      { name: "Added", spec: "q", body: '    Quit q_"-ZZ46"' },
+    ],
+    literals: [],
+  },
+  {
+    name: "ZZ46ObjStruct.Code",
+    record: true,
+    methods: [{ name: "Mv", spec: "a,b", body: "RETURN a+b", language: "mvbasic", returnType: "%String" }],
+    literals: [],
+    statements: { prefix: "M", count: 110, lines: 41 },
+  },
+  { name: "ZZ46ObjStruct.Empty", record: true, methods: [], literals: [] },
+  {
+    name: "ZZ46ObjStruct.WideName",
+    record: true,
+    methods: [
+      sumMethod("\u0394\u03b5\u03bb\u03c4\u03b1", "a,b", "a + b"),
+      sumMethod("\u4e2d\u6587", "a", "a"),
+      sumMethod("Caf\u00e9", "a,b,c", "a + b + c"),
+      sumMethod("Plain", "a", "a"),
+    ],
+    literals: [],
+  },
+  ...Object.entries(STRUCTURE_LITERALS).map(([name, literals]) => ({
+    name,
+    record: true,
+    methods: literals.map((value, i) => ({ name: `L${i + 1}`, spec: "", value })),
+    literals: [],
+  })),
+];
+
+/** An ObjectScript expression for `text`: quoted runs of ASCII and `$Char` for every other character. */
+function objectScriptExpression(text) {
+  return [...text.matchAll(/[ -~]+|[^ -~]+/g)]
+    .map(([run]) => (/^[ -~]/.test(run) ? objectScriptString(run) : `$Char(${[...run].map((ch) => ch.codePointAt(0)).join(",")})`))
+    .join("_");
+}
+
 /** The authored routine: its MAC source lines. */
 const ROUTINE_LINES = [`${ROUTINE_NAME} ; Story 46.2 object-code fixture`, " Quit", "Add(a,b) Quit a+b"];
 
@@ -165,16 +304,45 @@ function classLines(definition) {
   const cls = objectScriptString(definition.name);
   const lines = [
     `Do $System.OBJ.Delete(${cls},"-d")`,
-    `Set c=##class(%Dictionary.ClassDefinition).%New(${cls}) Set c.Super="%RegisteredObject"` +
+    `Set c=##class(%Dictionary.ClassDefinition).%New(${cls}) Set c.Super=${objectScriptString(definition.super ?? "%RegisteredObject")}` +
       (definition.seed === undefined ? "" : ` Set seed=${definition.seed}`),
   ];
-  for (const method of definition.methods) {
-    const language = method.language ? `,m.Language=${objectScriptString(method.language)}` : "";
-    const returnType = method.returnType ? `,m.ReturnType=${objectScriptString(method.returnType)}` : "";
+  if (definition.property) {
     lines.push(
-      `Set m=##class(%Dictionary.MethodDefinition).%New() Set m.parent=c,m.Name=${objectScriptString(method.name)},` +
-        `m.ClassMethod=1,m.FormalSpec=${objectScriptString(method.spec)}${language}${returnType} ` +
-        `Do m.Implementation.WriteLine(${objectScriptString(method.body)})`,
+      `Set p=##class(%Dictionary.PropertyDefinition).%New() Set p.parent=c,p.Name=${objectScriptString(definition.property)},p.Type="%String"`,
+    );
+  }
+  for (const method of definition.methods) {
+    const settings = [
+      method.language ? `,m.Language=${objectScriptString(method.language)}` : "",
+      method.returnType ? `,m.ReturnType=${objectScriptString(method.returnType)}` : "",
+      method.abstract ? ",m.Abstract=1" : "",
+      method.procedureBlock === undefined ? "" : `,m.ProcedureBlock=${method.procedureBlock}`,
+      method.codeMode ? `,m.CodeMode=${objectScriptString(method.codeMode)}` : "",
+    ].join("");
+    const body =
+      method.value === undefined
+        ? [method.body].flat().map((line) => `Do m.Implementation.WriteLine(${objectScriptString(line)})`)
+        : [
+            `Do m.Implementation.WriteLine("    Set v = """_${objectScriptExpression(method.value)}_"""")`,
+            'Do m.Implementation.WriteLine("    Quit v")',
+          ];
+    lines.push(
+      [
+        `Set m=##class(%Dictionary.MethodDefinition).%New() Set m.parent=c,m.Name=${objectScriptExpression(method.name)},` +
+          `m.ClassMethod=${method.instance ? 0 : 1},m.FormalSpec=${objectScriptString(method.spec)}${settings}`,
+        ...body,
+      ].join(" "),
+    );
+  }
+  if (definition.statements) {
+    const { prefix, count, lines: statements } = definition.statements;
+    lines.push(
+      `For i=1:1:${count} { Set m=##class(%Dictionary.MethodDefinition).%New() ` +
+        `Set m.parent=c,m.Name=${objectScriptString(prefix)}_i,m.ClassMethod=1,m.FormalSpec="a" ` +
+        `Do m.Implementation.WriteLine("    Set x = 1") ` +
+        `For j=2:1:${statements} { Do m.Implementation.WriteLine("    Set x = x * "_j_" + "_i_", y"_((j-2)#5)_" = x # 7") } ` +
+        `Do m.Implementation.WriteLine("    Quit x_""${prefix}"_i_"""") }`,
     );
   }
   for (const group of definition.literals) {
@@ -186,6 +354,14 @@ function classLines(definition) {
     );
   }
   lines.push(`Set st=c.%Save() Write !,"${MARK}SAVE|",${cls},"|",st`);
+  // Private is set on the saved definition: set on the new object it does not reach the compiled method.
+  for (const method of definition.methods.filter((candidate) => candidate.private)) {
+    const id = objectScriptString(`${definition.name}||${method.name}`);
+    lines.push(
+      `Kill c,m Set m=##class(%Dictionary.MethodDefinition).%OpenId(${id}) Set m.Private=1 ` +
+        `Set st=m.%Save() Write !,"${MARK}PRIVATE|",${cls},"|",st`,
+    );
+  }
   lines.push(`Set st=$System.OBJ.Compile(${cls},"ck-d") Write !,"${MARK}COMPILE|",${cls},"|",st`);
   if (definition.deploy) {
     // The open definition objects are dropped first, so the flag is read back from what is stored.
@@ -223,6 +399,19 @@ function cleanupLines(name) {
   return [`${remove} Write !,"${MARK}LEFT|",${n},"|",${exists},"|",${data}`];
 }
 
+/** The session lines that write one row per compiled method of the class of fixture `id`; a name is base64 of UTF-8. */
+function methodLines({ id, name }) {
+  const sql = 'SELECT Name,FormalSpecParsed,ClassMethod,Private,Abstract,Origin FROM %Dictionary.CompiledMethod WHERE "parent"=? ORDER BY Name';
+  return [
+    `Set rs=##class(%SQL.Statement).%ExecDirect(,${objectScriptString(sql)},${objectScriptString(name)}) ` +
+      `While rs.%Next() { Write !,"${MARK}METHOD|",${objectScriptString(id)},"|",$SYSTEM.Encryption.Base64Encode($ZCONVERT(rs.%Get("Name"),"O","UTF8"),1),"|",$ListLength(rs.%Get("FormalSpecParsed")),` +
+      `"|",+rs.%Get("ClassMethod"),"|",+rs.%Get("Private"),"|",+rs.%Get("Abstract"),"|",+(rs.%Get("Origin")=${objectScriptString(name)}) }`,
+  ];
+}
+
+/** Whether the fixture `name` records its compiled methods. */
+const recordsMethods = (name) => STRUCTURE_CLASSES.some((definition) => definition.name === name && definition.record);
+
 /** Only code this repository authors is created, read and deleted: a fixture name outside this family is refused. */
 const AUTHORED_NAME = /^ZZ46Obj[A-Za-z0-9.]*$/;
 
@@ -233,7 +422,7 @@ export function buildSessionScript(fixtures) {
   }
   const lines = ['Write !,"@@ZZ46|ZV|",$ZV,"|",$Namespace'];
   const wanted = new Set(fixtures.map(({ name }) => name));
-  for (const definition of AUTHORED_CLASSES) {
+  for (const definition of [...AUTHORED_CLASSES, ...STRUCTURE_CLASSES]) {
     if (wanted.has(definition.name)) lines.push(...classLines(definition));
   }
   if (wanted.has(ROUTINE_NAME)) lines.push(...routineLines());
@@ -246,6 +435,7 @@ export function buildSessionScript(fixtures) {
         `Else { Set b=$zu(135,23,n) For k=0:1:15 { Set r=b_"."_k If $Data(^rOBJ(r))#2 { ${EMIT_ROUTINE} } } }`,
     );
   }
+  for (const fixture of fixtures) if (recordsMethods(fixture.name)) lines.push(...methodLines(fixture));
   for (const { name } of fixtures) lines.push(...cleanupLines(name));
   lines.push("Halt");
   return `${lines.join("\n")}\n`;
@@ -336,6 +526,20 @@ export function parseCapture(output, fixtures) {
       resolvedAs: header[0][4],
       classDefined: header[0][3] === "1",
       routines,
+      ...(recordsMethods(name)
+        ? {
+            compiledMethods: forFixture
+              .filter((row) => row[0] === "METHOD")
+              .map((row) => ({
+                name: Buffer.from(row[2], "base64").toString("utf8"),
+                argumentCount: Number(row[3]),
+                classMethod: row[4] === "1",
+                private: row[5] === "1",
+                abstract: row[6] === "1",
+                own: row[7] === "1",
+              })),
+          }
+        : {}),
     });
   }
   return { zv: zv.slice(1, -1).join("|"), namespace: zv[zv.length - 1], fixtures: captured };
@@ -352,14 +556,20 @@ export function toAsciiJson(value) {
 function main(argv) {
   const at = argv.indexOf("--state");
   const state = at === -1 ? undefined : argv[at + 1];
-  if (!state || state.startsWith("--") || argv.length !== 2) {
-    process.stderr.write("usage: node packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs --state <throwaway state file>\n");
+  const setAt = argv.indexOf("--set");
+  const set = setAt === -1 ? undefined : argv[setAt + 1];
+  if (!state || state.startsWith("--") || (setAt !== -1 && set !== "structure") || argv.length !== (setAt === -1 ? 2 : 4)) {
+    process.stderr.write(
+      "usage: node packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs --state <throwaway state file> [--set structure]\n",
+    );
     return 2;
   }
+  const fixtures = set === "structure" ? STRUCTURE_FIXTURES : FIXTURES;
+  const target = set === "structure" ? structureOutFile : outFile;
   const dir = mkdtempSync(path.join(tmpdir(), "robj-capture-"));
   try {
     const script = path.join(dir, "capture.script");
-    writeFileSync(script, buildSessionScript(FIXTURES), "utf8");
+    writeFileSync(script, buildSessionScript(fixtures), "utf8");
     // The session output goes to a file, not a pipe: the values are hundreds of kilobytes of base64.
     const outPath = path.join(dir, "session.out");
     const outFd = openSync(outPath, "w");
@@ -372,9 +582,11 @@ function main(argv) {
     } finally {
       closeSync(outFd);
     }
-    const parsed = parseCapture(readFileSync(outPath).toString("utf8"), FIXTURES);
+    const parsed = parseCapture(readFileSync(outPath).toString("utf8"), fixtures);
     const document = {
-      capturedWith: "node packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs --state <throwaway state file>",
+      capturedWith:
+        "node packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs --state <throwaway state file>" +
+        (set === "structure" ? " --set structure" : ""),
       zv: parsed.zv,
       capturedAt: new Date().toISOString(),
       namespace: parsed.namespace,
@@ -384,8 +596,8 @@ function main(argv) {
     if (JSON.stringify(JSON.parse(text)) !== JSON.stringify(document)) {
       throw new Error("the JSON file does not parse back to the captured document");
     }
-    writeFileSync(outFile, text, "utf8");
-    process.stdout.write(`wrote ${parsed.fixtures.length} fixtures to ${outFile}\n`);
+    writeFileSync(target, text, "utf8");
+    process.stdout.write(`wrote ${parsed.fixtures.length} fixtures to ${target}\n`);
     return 0;
   } finally {
     rmSync(dir, { recursive: true, force: true });

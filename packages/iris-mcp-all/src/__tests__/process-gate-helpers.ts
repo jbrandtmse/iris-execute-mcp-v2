@@ -995,19 +995,21 @@ export interface RouteStub {
   requests: RecordedRequest[];
   /** While `false` every request is answered 503, which is how a server starts without an IRIS. */
   serving: boolean;
-  /** The reply of the route, built from the parsed request body. */
+  /** The reply of the route, built from the parsed request body (`POST`) or the query parameters (`GET`). */
   reply: (request: Record<string, unknown>) => unknown;
   close: () => Promise<void>;
 }
 
 /**
  * Start a local listener on an ephemeral port. While `serving` is true it answers `HEAD /api/atelier/`
- * with 200 and `POST <route>` with `reply(<parsed body>)` as JSON; every other request, and every
- * request while `serving` is false, gets a 503. Every request is recorded.
+ * with 200 and `POST <route>` with `reply(<parsed body>)` as JSON, or, when `method` is `GET`, `GET <route>?<query>` with
+ * `reply(<query parameters>)`; every other request, and every request while `serving` is false, gets a 503. Every request
+ * is recorded.
  *
  * @param route - The full path of the route to serve, such as `/api/executemcp/v2/interop/message/body`.
+ * @param method - The route's method.
  */
-export async function startRouteStub(route: string): Promise<RouteStub> {
+export async function startRouteStub(route: string, method: "POST" | "GET" = "POST"): Promise<RouteStub> {
   const stub: RouteStub = { port: 0, requests: [], serving: false, reply: () => ({}), close: () => Promise.resolve() };
   const server = http.createServer((req, res) => {
     const chunks: Buffer[] = [];
@@ -1020,10 +1022,13 @@ export async function startRouteStub(route: string): Promise<RouteStub> {
         res.end();
         return;
       }
-      if (stub.serving && req.method === "POST" && req.url === route) {
+      const url = new URL(req.url ?? "/", "http://stub");
+      const served = method === "GET" ? url.pathname === route : req.url === route;
+      if (stub.serving && req.method === method && served) {
         res.statusCode = 200;
         res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify(stub.reply(JSON.parse(body) as Record<string, unknown>)));
+        const request = method === "GET" ? Object.fromEntries(url.searchParams) : (JSON.parse(body) as Record<string, unknown>);
+        res.end(JSON.stringify(stub.reply(request)));
         return;
       }
       res.statusCode = 503;

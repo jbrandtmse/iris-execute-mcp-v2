@@ -4,8 +4,9 @@
  * - {@link routineIntermediateTool} - resolve a class name to its compiled-intermediate routine (the macro-expanded form
  *   IRIS actually executes at runtime). Tries `.1.int` first (IRIS's standard compilation output) then `.int` as a
  *   fallback. Uses the Atelier REST API via the shared {@link IrisHttpClient}.
- * - {@link routineObjcodeTool} - read the stored object code of a routine or class: the header, the segments and a window
- *   of the decompressed payload, decoded in TypeScript from the bytes the custom REST service returns (read-only).
+ * - {@link routineObjcodeTool} - read the stored object code of a routine or class: the header, the segments, a window of
+ *   the decompressed payload, the method table of a class, and the strings and method blocks of each code routine, all
+ *   decoded in TypeScript from the bytes the custom REST service returns (read-only).
  */
 
 import { atelierPath, IrisApiError, type ToolDefinition } from "@iris-mcp/shared";
@@ -20,6 +21,13 @@ import {
   type ObjectCodeHeader,
   type ObjectCodeSegment,
 } from "./objcode-decoder.js";
+import {
+  inspectStructure,
+  type MethodBlock,
+  type MethodRow,
+  type PoolString,
+  type RoutineStructure,
+} from "./objcode-structure.js";
 
 /** Base URL for the custom ExecuteMCPv2 REST service. */
 const BASE_URL = "/api/executemcp/v2";
@@ -215,6 +223,13 @@ interface RouteObjcodeResult {
 const OBJCODE_DEFAULT_OFFSET = 0;
 const OBJCODE_DEFAULT_MAX_BYTES = 1024;
 
+/** Limits of one response: rows and strings per list, characters (bytes as hex) of one string, block-dump bytes per code routine. */
+const METHOD_ROWS_MAX = 64;
+const STRING_ITEMS_MAX = 64;
+const STRING_CHARS_MAX = 80;
+const STRING_HEX_BYTES_MAX = 40;
+const BLOCK_BYTES_MAX = 1024;
+
 /** The sentence that labels every structural claim of the response as inference. */
 const OBJCODE_INFERENCE =
   `The structure shown is inferred from stored object code observed on IRIS ${OBSERVED_IRIS_VERSION}; ` +
@@ -229,7 +244,43 @@ function printableText(bytes: Uint8Array): string | undefined {
   return Buffer.from(bytes).toString("latin1");
 }
 
-/** One routine of the tool's `structuredContent`. */
+/** The counts of one paged list. `nextOffset` is the `offset` that continues a truncated list. */
+interface Paged {
+  total: number;
+  skipped: number;
+  returned: number;
+  truncated: boolean;
+  nextOffset?: number;
+}
+
+/** A part of the structure as the response carries it: its page, or the reason it was not decoded. */
+type PartOut<T> =
+  | ({ decoded: true; inferredFrom: string } & Paged & T)
+  | { decoded: false; inferredFrom: string; reason: string };
+
+interface StringOut {
+  offset: number;
+  length: number;
+  wide?: true;
+  text?: string;
+  hex?: string;
+  truncated?: true;
+}
+
+interface BlockOut {
+  methods: string[];
+  offset: number;
+  length: number;
+  returned: number;
+  truncated: boolean;
+  dump: string;
+}
+
+type MethodTableOut = PartOut<{ entries: Omit<MethodRow, "at">[] }>;
+type StringsOut = PartOut<{ verified: boolean; reason?: string; items: StringOut[] }>;
+type MethodBlocksOut = PartOut<{ items: BlockOut[] }>;
+
+/** One routine of the tool's `structuredContent`. The window fields are left out when `method` is given and it decoded. */
 interface ObjcodeRoutineOut {
   routine: string;
   database: RouteRoutine["database"];
@@ -241,21 +292,260 @@ interface ObjcodeRoutineOut {
   header?: ObjectCodeHeader;
   segments?: ObjectCodeSegment[];
   decompressedLength?: number;
-  dumpOf: "decompressed" | "stored";
-  offset: number;
-  returned: number;
-  truncated: boolean;
-  dump: string;
+  dumpOf?: "decompressed" | "stored";
+  offset?: number;
+  returned?: number;
+  truncated?: boolean;
+  dump?: string;
+  methodTable?: MethodTableOut;
+  strings?: StringsOut;
+  methodBlocks?: MethodBlocksOut;
 }
 
-/** Decode one routine and render its window; returns the structured entry and its summary line. */
-function inspectRoutine(entry: RouteRoutine, offset: number, maxBytes: number): { out: ObjcodeRoutineOut; summary: string } {
-  const stored = Buffer.from(entry.storedBase64, "base64");
-  const decoded = decodeObjectCode(stored);
+/** One routine of the route's answer with its stored bytes decoded. */
+interface Decoded {
+  entry: RouteRoutine;
+  stored: Buffer;
+  result: ReturnType<typeof decodeObjectCode>;
+}
+
+/** The items at or after `offset`, at most `limit` of them. `at` gives an item's payload offset; items are in that order. */
+function page<T>(items: T[], at: (item: T) => number, offset: number, limit: number): { paged: Paged; shown: T[] } {
+  const from = items.filter((item) => at(item) >= offset);
+  const shown = from.slice(0, limit);
+  const next = from[limit];
+  return {
+    shown,
+    paged: {
+      total: items.length,
+      skipped: items.length - from.length,
+      returned: shown.length,
+      truncated: next !== undefined,
+      ...(next !== undefined ? { nextOffset: at(next) } : {}),
+    },
+  };
+}
+
+/** True for a C0 or C1 control character or DEL. */
+const isControlCode = (code: number): boolean => code < 32 || (code >= 127 && code <= 159);
+
+/** True when `text` holds a control character or an unpaired surrogate, so it is shown as hex. */
+const needsHex = (text: string): boolean =>
+  [...text].some((character) => {
+    // Iteration pairs surrogates, so a single code unit in the surrogate range is an unpaired one.
+    const code = character.codePointAt(0) as number;
+    return isControlCode(code) || (code >= 0xd800 && code <= 0xdfff);
+  });
+
+/** One string as the response shows it: cut to the limit, with no silent cut. */
+function stringOut(item: PoolString): StringOut {
+  let shown = item.text.slice(0, STRING_CHARS_MAX);
+  let cut = shown.length < item.text.length;
+  // A cut between the two units of a surrogate pair drops the half left over.
+  if (cut && /[\uD800-\uDBFF]$/.test(shown)) shown = shown.slice(0, -1);
+  let asHex: string | undefined;
+  if (needsHex(shown)) {
+    const bytes = Buffer.from(shown, item.wide ? "utf16le" : "latin1");
+    asHex = hex(bytes.subarray(0, STRING_HEX_BYTES_MAX));
+    cut ||= bytes.length > STRING_HEX_BYTES_MAX;
+    shown = "";
+  }
+  return {
+    offset: item.offset,
+    length: item.text.length,
+    ...(item.wide ? { wide: true as const } : {}),
+    ...(asHex !== undefined ? { hex: asHex } : { text: shown }),
+    ...(cut ? { truncated: true as const } : {}),
+  };
+}
+
+/** Dump the blocks from `offset` on, using at most `budget` bytes in all. */
+function pageBlocks(blocks: MethodBlock[], payload: Uint8Array, offset: number, budget: number): { paged: Paged; items: BlockOut[] } {
+  const items: BlockOut[] = [];
+  let left = budget;
+  let skipped = 0;
+  let nextOffset: number | undefined;
+  for (const block of blocks) {
+    const dumps: string[] = [];
+    let returned = 0;
+    for (const [start, end] of block.ranges) {
+      const from = Math.max(start, offset);
+      if (from >= end) continue;
+      const take = Math.min(end - from, left);
+      if (take > 0) dumps.push(formatHexDump(payload.subarray(from, from + take), from));
+      returned += take;
+      left -= take;
+      if (from + take < end) {
+        nextOffset = from + take;
+        break;
+      }
+    }
+    if (returned > 0) {
+      items.push({
+        methods: block.methods,
+        offset: block.offset,
+        length: block.length,
+        returned,
+        truncated: nextOffset !== undefined,
+        dump: dumps.join("\n"),
+      });
+    } else if (nextOffset === undefined) {
+      skipped += 1;
+    }
+    if (nextOffset !== undefined) break;
+  }
+  return {
+    items,
+    paged: {
+      total: blocks.length,
+      skipped,
+      returned: items.length,
+      truncated: nextOffset !== undefined,
+      ...(nextOffset !== undefined ? { nextOffset } : {}),
+    },
+  };
+}
+
+/** What the caller asked for: the page, the dump size, and the one method, if any, with the rows that carry its name. */
+interface Request {
+  offset: number;
+  maxBytes: number;
+  method: string | undefined;
+  methodRows: MethodRow[];
+}
+
+/** Add the paged structure parts of one routine to its entry. */
+function addParts(out: ObjcodeRoutineOut, structure: RoutineStructure, payload: Uint8Array, request: Request): void {
+  const { offset, maxBytes, method } = request;
+  const table = structure.methodTable;
+  if (table?.decoded) {
+    const rows =
+      method === undefined
+        ? page(table.entries, (row) => row.at, offset, METHOD_ROWS_MAX)
+        : page(table.entries.filter((row) => row.name === method), (row) => row.at, 0, METHOD_ROWS_MAX);
+    out.methodTable = {
+      decoded: true,
+      inferredFrom: table.inferredFrom,
+      ...rows.paged,
+      total: table.entries.length,
+      entries: rows.shown.map(({ at: _at, ...row }) => row),
+    };
+  } else if (table) {
+    out.methodTable = table;
+  }
+
+  const strings = structure.strings;
+  if (method === undefined && strings?.decoded) {
+    const list = page(strings.items, (item) => item.offset, offset, STRING_ITEMS_MAX);
+    out.strings = {
+      decoded: true,
+      inferredFrom: strings.inferredFrom,
+      verified: strings.verified,
+      ...(strings.reason !== undefined ? { reason: strings.reason } : {}),
+      ...list.paged,
+      items: list.shown.map(stringOut),
+    };
+  } else if (method === undefined && strings && !strings.decoded) {
+    out.strings = strings;
+  }
+
+  const blocks = structure.methodBlocks;
+  if (blocks?.decoded) {
+    let wanted = blocks.items;
+    if (method !== undefined) {
+      const k = Number(structure.routine.slice(structure.routine.lastIndexOf(".") + 1));
+      const starts = new Set(request.methodRows.filter((row) => row.verified && row.codeRoutine === k).map((row) => row.offset));
+      wanted = wanted.filter((block) => starts.has(block.offset));
+    }
+    const list = pageBlocks(wanted, payload, offset, method === undefined ? Math.min(maxBytes, BLOCK_BYTES_MAX) : maxBytes);
+    out.methodBlocks = {
+      decoded: true,
+      inferredFrom: blocks.inferredFrom,
+      ...list.paged,
+      total: blocks.items.length,
+      items: list.items,
+    };
+  } else if (blocks) {
+    out.methodBlocks = blocks;
+  }
+}
+
+const hex4 = (value: number): string => value.toString(16).toUpperCase().padStart(4, "0");
+
+/** A method name as a line of text shows it: control characters as '.'. */
+const printableName = (name: string): string =>
+  [...name].map((character) => (isControlCode(character.codePointAt(0) as number) ? "." : character)).join("");
+
+const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
+
+/** The count a part's heading states, with how to continue when the list is cut. */
+function countText(part: Paged, one: string, many: string, hint: string): string {
+  if (part.truncated) {
+    return `${part.returned} of ${part.total} ${many}; truncated, pass offset=${part.nextOffset} to continue${hint}`;
+  }
+  return part.returned < part.total ? `${part.returned} of ${part.total} ${many}` : plural(part.total, one, many);
+}
+
+function rowText(row: Omit<MethodRow, "at">): string {
+  const kind = row.propertyMethod ? "property method" : `${row.classMethod ? "class" : "instance"} method${row.private ? ", private" : ""}`;
+  const where = row.codeRoutine !== null && row.offset !== null ? `.${row.codeRoutine} at ${hex4(row.offset)}, ` : "";
+  const read = row.verified ? plural(row.argumentCount ?? 0, "argument", "arguments") : `unverified (${row.reason})`;
+  return `  ${printableName(row.name)}: ${where}${read}, ${kind}`;
+}
+
+function stringText(item: StringOut): string {
+  const value = item.hex !== undefined ? `hex ${item.hex}` : JSON.stringify(item.text);
+  const notes = [...(item.wide ? ["wide"] : []), ...(item.truncated ? [`${item.length} characters, cut`] : [])];
+  return `  ${hex4(item.offset)}: ${value}${notes.length > 0 ? ` (${notes.join(", ")})` : ""}`;
+}
+
+function blockText(item: BlockOut): string {
+  const shown = item.returned < item.length ? `, ${item.returned} shown` : "";
+  return `${item.methods.map(printableName).join(", ")}: ${item.length} bytes at ${hex4(item.offset)}${shown}\n${item.dump}`;
+}
+
+/** The text sections of a routine's parts. */
+function partsText(out: ObjcodeRoutineOut, method: string | undefined): string[] {
+  const hint = method === undefined ? " or method=<name> for one method" : "";
+  const sections: string[] = [];
+  const add = <T extends object>(title: string, name: string, part: PartOut<T> | undefined, body: (part: Paged & T) => [string, string[]]): void => {
+    if (!part) return;
+    const heading = `${title} of ${name} (inferred from ${part.inferredFrom})`;
+    if (!part.decoded) {
+      sections.push(`${heading}: not decoded: ${part.reason}`);
+      return;
+    }
+    const [count, lines] = body(part);
+    sections.push([`${heading}: ${count}`, ...lines].join("\n"));
+  };
+  add("Method table", out.routine.slice(0, -2), out.methodTable, (table) => [
+    countText(table, "entry", "entries", hint),
+    table.entries.map(rowText),
+  ]);
+  add("Strings", out.routine, out.strings, (strings) => [
+    countText(strings, "string", "strings", "") + (strings.verified ? "" : `; unverified: ${strings.reason}`),
+    strings.items.map(stringText),
+  ]);
+  add("Method blocks", out.routine, out.methodBlocks, (blocks) => [
+    countText(blocks, "block", "blocks", hint),
+    blocks.items.map(blockText),
+  ]);
+  return sections;
+}
+
+/** Render one decoded routine; returns its structured entry and its text. */
+function inspectRoutine(
+  { entry, stored, result: decoded }: Decoded,
+  structure: RoutineStructure | undefined,
+  request: Request,
+): { out: ObjcodeRoutineOut; text: string } {
+  const { offset, maxBytes, method } = request;
   const bytes = decoded.decoded ? decoded.payload : stored;
   const window = offset >= bytes.length ? bytes.subarray(0, 0) : bytes.subarray(offset, offset + maxBytes);
   const returned = window.length;
   const truncated = offset + returned < bytes.length;
+  // One method: the payload window is left out. A routine that did not decode keeps its stored bytes, its only content.
+  const windowed = method === undefined || !decoded.decoded;
 
   const out: ObjcodeRoutineOut = {
     routine: entry.routine,
@@ -271,19 +561,80 @@ function inspectRoutine(entry: RouteRoutine, offset: number, maxBytes: number): 
     ...(decoded.decoded
       ? { header: decoded.header, segments: decoded.segments, decompressedLength: decoded.payload.length }
       : { reason: decoded.reason }),
-    dumpOf: decoded.decoded ? "decompressed" : "stored",
-    offset,
-    returned,
-    truncated,
-    dump: formatHexDump(window, offset),
+    ...(windowed
+      ? { dumpOf: decoded.decoded ? "decompressed" : "stored", offset, returned, truncated, dump: formatHexDump(window, offset) }
+      : {}),
   };
+  if (decoded.decoded && structure) addParts(out, structure, decoded.payload, request);
 
   const continuation = truncated ? `; truncated, pass offset=${offset + returned} to continue` : "";
+  const showing = windowed ? `; showing ${returned} bytes from offset ${offset}${continuation}` : "";
   const summary = decoded.decoded
     ? `${entry.routine}: stored ${stored.length} bytes, ${decoded.segments.length} ${decoded.segments.length === 1 ? "segment" : "segments"}, ` +
-      `decompressed ${decoded.payload.length} bytes, compiled ${decoded.header.compiledAt}; showing ${returned} bytes from offset ${offset}${continuation}`
+      `decompressed ${decoded.payload.length} bytes, compiled ${decoded.header.compiledAt}${showing}`
     : `${entry.routine}: not decoded (${decoded.reason}); stored bytes shown, ${returned} bytes from offset ${offset}${continuation}`;
-  return { out, summary };
+  const text = [summary, ...(out.dump ? [out.dump] : []), ...partsText(out, method)].join("\n\n");
+  return { out, text };
+}
+
+/** Why `method` has no row in this response. */
+function methodMissing(name: string, method: string, decoded: Decoded[], structures: Map<string, RoutineStructure>): string {
+  const descriptor = decoded.find(({ entry }) => entry.routine.endsWith(".0"));
+  if (!descriptor) return `'${name}' is a routine: only a class has a method table`;
+  if (!descriptor.result.decoded) return `${descriptor.entry.routine} was not decoded: ${descriptor.result.reason}`;
+  const table = structures.get(descriptor.entry.routine)?.methodTable;
+  if (table && !table.decoded) return `the method table was not decoded: ${table.reason}`;
+  return `no method named '${method}' has an entry in the method table (names are case-sensitive; abstract and inherited methods have no entry)`;
+}
+
+/** Decode every routine, read the structure across them, then page and render each one. */
+function inspectRoutines(
+  name: string,
+  entries: RouteRoutine[],
+  offset: number,
+  maxBytes: number,
+  method: string | undefined,
+): { methodFound: boolean; methodReason?: string; routines: ObjcodeRoutineOut[]; text: string } {
+  const decoded: Decoded[] = entries.map((entry) => {
+    const stored = Buffer.from(entry.storedBase64, "base64");
+    return { entry, stored, result: decodeObjectCode(stored) };
+  });
+  const structures = new Map(
+    inspectStructure(
+      decoded.map(({ entry, result }) =>
+        result.decoded
+          ? { routine: entry.routine, payload: result.payload, segmentLengths: result.segments.map((s) => s.uncompressedLength) }
+          : { routine: entry.routine },
+      ),
+    ).map((structure) => [structure.routine, structure]),
+  );
+
+  const methodRows = [...structures.values()].flatMap((structure) =>
+    structure.methodTable?.decoded ? structure.methodTable.entries.filter((row) => row.name === method) : [],
+  );
+  const methodFound = methodRows.length > 0;
+  const methodReason = method === undefined || methodFound ? undefined : methodMissing(name, method, decoded, structures);
+
+  // One method of a class: the descriptor, and the code routine that holds its block.
+  let shown = decoded;
+  if (method !== undefined && decoded.some(({ entry }) => entry.routine.endsWith(".0"))) {
+    // An unverified row keeps its code routine too, so that the routine's own reason for it is in the response.
+    const holders = new Set(methodRows.map((row) => row.codeRoutine));
+    shown = decoded.filter(({ entry }) => {
+      const suffix = Number(entry.routine.slice(entry.routine.lastIndexOf(".") + 1));
+      return entry.routine.endsWith(".0") || holders.has(suffix);
+    });
+  }
+
+  const request: Request = { offset, maxBytes, method, methodRows };
+  const inspected = shown.map((routine) => inspectRoutine(routine, structures.get(routine.entry.routine), request));
+  const texts = [...(methodReason !== undefined ? [methodReason] : []), ...inspected.map(({ text }) => text)];
+  return {
+    methodFound,
+    ...(methodReason !== undefined ? { methodReason } : {}),
+    routines: inspected.map(({ out }) => out),
+    text: texts.join("\n\n"),
+  };
 }
 
 export const routineObjcodeTool: ToolDefinition = {
@@ -297,12 +648,20 @@ export const routineObjcodeTool: ToolDefinition = {
     "Per routine it returns the stored size, the decoded header (content value, compile time as ISO 8601 with a Raw sibling, segment count), each segment (compression, uncompressed and stored length), " +
     "the entry's subnodes, its routine index entry, the database it is mapped to, and a hex dump of a window of the decompressed payload in the layout of the ZZDUMP terminal command " +
     "(16 bytes per line, 2 hex digits each, a hex offset on each line, control bytes shown as '.'). " +
+    "For a class it also returns the method table (each method's name, code routine, payload offset and the argument count read there), " +
+    "and for each code routine the strings of its string table and a hex dump of each method's block. " +
+    "'method' (exact, case-sensitive) limits the output to one method. " +
+    "Per response: 64 method-table rows, 64 strings per code routine of at most 80 characters each (40 bytes when shown as hex), " +
+    "and min(maxBytes, 1024) bytes of block dumps per code routine (all of maxBytes with 'method'). " +
+    "A cut list says truncated and gives nextOffset, the 'offset' to pass to continue: 'offset' is a payload offset, and each list and block dump starts at it. " +
+    "A method-table row whose offset does not land on a known block start, or that holds a value instead of an offset, is returned as unverified. " +
+    "A constant the compiler placed inside a method's own bytes is not in the string list. " +
     "'offset' (default 0) is the number of payload bytes to skip and 'maxBytes' (default 1024, maximum 4096) the number of bytes to dump per routine; " +
     "when the payload is longer the response says truncated and the offset to continue from. " +
     "What cannot be decoded comes back as decoded false with the reason and a dump of the stored bytes. " +
     "A name with no object code is a normal response (found false), and says whether a class of that name exists but was never compiled. " +
     "The structure is inferred from IRIS 2026.2 Build 221U, which InterSystems does not document, and may differ on other versions; " +
-    "bytes whose meaning is not known are returned as unknown. This is not a disassembler or a decompiler: it does not name instructions or decode methods. " +
+    "bytes whose meaning is not known are returned as unknown. This is not a disassembler or a decompiler: it does not name or explain instructions. " +
     "Read-only. Enabled by default and stays on under dataPolicy: block; it is turned off when iris_global_get is turned off, unless its own governance key is set.",
   inputSchema: z.object({
     name: z
@@ -326,6 +685,12 @@ export const routineObjcodeTool: ToolDefinition = {
       .max(4096)
       .optional()
       .describe("Number of payload bytes to dump per routine (integer from 1 to 4096, default 1024)"),
+    method: z
+      .string()
+      .min(1)
+      .max(220)
+      .optional()
+      .describe("Name of one method of a class (exact, case-sensitive): the output is limited to its method-table row and block"),
   }),
   annotations: {
     readOnlyHint: true,
@@ -337,11 +702,12 @@ export const routineObjcodeTool: ToolDefinition = {
   mutates: "read",
   parent: "iris_global_get",
   handler: async (args, ctx) => {
-    const { name, namespace, offset, maxBytes } = args as {
+    const { name, namespace, offset, maxBytes, method } = args as {
       name: string;
       namespace?: string;
       offset?: number;
       maxBytes?: number;
+      method?: string;
     };
 
     const ns = ctx.resolveNamespace(namespace);
@@ -374,21 +740,32 @@ export const routineObjcodeTool: ToolDefinition = {
           : `no routine or class named '${name}' has object code in ${base.namespace}`;
         return {
           content: [{ type: "text", text: reason }],
-          structuredContent: { ...base, reason, offset: windowOffset, maxBytes: windowBytes, routines: [] },
+          structuredContent: {
+            ...base,
+            reason,
+            offset: windowOffset,
+            maxBytes: windowBytes,
+            ...(method !== undefined ? { method, methodFound: false, methodReason: reason } : {}),
+            routines: [],
+          },
         };
       }
 
-      const inspected = result.routines.map((entry) => inspectRoutine(entry, windowOffset, windowBytes));
-      const text = inspected
-        .map(({ out, summary }) => (out.dump === "" ? summary : `${summary}\n\n${out.dump}`))
-        .join("\n\n");
+      const inspected = inspectRoutines(name, result.routines, windowOffset, windowBytes, method);
       return {
-        content: [{ type: "text", text }],
+        content: [{ type: "text", text: inspected.text }],
         structuredContent: {
           ...base,
           offset: windowOffset,
           maxBytes: windowBytes,
-          routines: inspected.map(({ out }) => out),
+          ...(method !== undefined
+            ? {
+                method,
+                methodFound: inspected.methodFound,
+                ...(inspected.methodReason !== undefined ? { methodReason: inspected.methodReason } : {}),
+              }
+            : {}),
+          routines: inspected.routines,
         },
       };
     } catch (error: unknown) {

@@ -262,7 +262,7 @@ function splitHexdump(pkg: string, tools: Tool[]): { rest: Tool[]; hexdump?: Too
   const objcode = tools[tools.length - 2] as Tool & { annotations: Json; inputSchema: Schema & { required: string[] } };
   expect(objcode["title"]).toBe("Object Code");
   expect(objcode.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
-  expect(Object.keys(objcode.inputSchema.properties)).toEqual(["name", "namespace", "offset", "maxBytes", "server"]);
+  expect(Object.keys(objcode.inputSchema.properties)).toEqual(["name", "namespace", "offset", "maxBytes", "method", "server"]);
   expect(objcode.inputSchema.required).toEqual(["name"]);
   expect(objcode.inputSchema.properties["maxBytes"]).toMatchObject({ type: "integer", minimum: 1, maximum: 4096 });
   expect(objcode.inputSchema.properties["offset"]).toMatchObject({ type: "integer", minimum: 0 });

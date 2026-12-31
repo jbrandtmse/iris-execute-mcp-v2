@@ -219,7 +219,7 @@ describe("Story 42.9: the payload table (DW-661)", () => {
 
   it("has the measured dev row of 2026-12-30, re-measured by Story 46.2 (after 2026-11-29, Story 46.1) (the output of `node scripts/measure-tools-payload.mjs` on freshly built dists)", () => {
     const row = (prefix: string): string => readme.split("\n").find((line) => line.startsWith(prefix)) ?? "";
-    expect(row("| @iris-mcp/dev | 35 /")).toBe("| @iris-mcp/dev | 35 / 104,125 / ~26,031 | 15 / 45,835 / ~11,459 | 35 / 104,125 / ~26,031 |");
+    expect(row("| @iris-mcp/dev | 35 /")).toBe("| @iris-mcp/dev | 35 / 105,197 / ~26,299 | 15 / 45,835 / ~11,459 | 35 / 105,197 / ~26,299 |");
   });
 });
 

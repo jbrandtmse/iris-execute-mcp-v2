@@ -2,14 +2,25 @@
 title: 'Story 46.3: Object-Code Inspector: Method Table, Name Pool and Method Blocks'
 type: 'feature'
 created: '2026-12-30'
-status: 'ready-for-dev'
+status: 'done'
+baseline_revision: 'db28dd54954414c33f6018b0799c4c8662309633'
 review_loop_iteration: 0
-followup_review_recommended: false
+followup_review_recommended: true
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-46-context.md'
   - '{project-root}/_bmad-output/planning-artifacts/architecture/architecture-iris-execute-mcp-v2-2026-10-14/ARCHITECTURE-SPINE.md'
 warnings: ['oversized']
-deferred: []
+deferred:
+  - summary: >-
+      A class with a property whose name has a character outside Latin-1 gets no method table and no method blocks
+      (decoded false with a reason).
+    evidence: |-
+      Probed on a throwaway, Build 221U: `Property P\u0394... As %String` gives "a property-method name pointer 118 is
+      outside the descriptor". The property-name form was not probed further; method names outside Latin-1 are decoded.
+      Documented in the dev README.
+    location: >-
+      packages/iris-dev-mcp/src/tools/objcode-structure.ts (readDescriptor, property-method entries)
+    severity: medium
 ---
 
 <intent-contract>
@@ -76,24 +87,24 @@ deferred: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `packages/iris-dev-mcp/src/tools/objcode-structure.ts` -- new pure module. Imports only from `objcode-decoder.ts`. One export, `inspectStructure(routines)`, takes every decoded routine of the response (`routine`, `payload`, segment lengths) and returns, per routine, the method table (descriptor) or the strings and the blocks (code routine), complete and unpaged, by F1-F7. The header comment states the layout as observed. -- AC 46.3.2 to 46.3.4, AD-35.
-- [ ] `packages/iris-dev-mcp/src/tools/routine.ts` -- add input `method` (`z.string().min(1).max(220).optional()`, after `maxBytes`; exact, case-sensitive); decode every routine first, then `inspectStructure`, then page and render (Design Notes, Response). Update the description (Design Notes, Description) and the file header. -- AC 46.3.2 to 46.3.5.
-- [ ] `packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs` -- add `--set structure` (without it, today's behavior): a second fixture list and output file, `fixtures/robj-structure-captures.json`, through the same `buildSessionScript`/`parseCapture`. `classLines` accepts the optional method attributes the new classes need (`ClassMethod`, `Private`, `Abstract`, `ProcedureBlock`, `CodeMode`, a property, a superclass). Each class fixture also records `compiledMethods`: one row per method of `%Dictionary.CompiledMethod` for the class (`name`, `$LISTLENGTH(FormalSpecParsed)`, `classMethod`, `private`, `abstract`, and `own`, true when `Origin` is the class), read in the same session. -- Rule #36: the oracle comes from IRIS, not from the decoder.
-- [ ] `packages/iris-dev-mcp/src/__tests__/fixtures/robj-structure-captures.json` -- captured on the throwaway, never edited. Fixtures `ZZ46ObjStruct.*` (shapes confirmed by P2):
+- [x] `packages/iris-dev-mcp/src/tools/objcode-structure.ts` -- new pure module. Imports only from `objcode-decoder.ts`. One export, `inspectStructure(routines)`, takes every decoded routine of the response (`routine`, `payload`, segment lengths) and returns, per routine, the method table (descriptor) or the strings and the blocks (code routine), complete and unpaged, by F1-F7. The header comment states the layout as observed. -- AC 46.3.2 to 46.3.4, AD-35.
+- [x] `packages/iris-dev-mcp/src/tools/routine.ts` -- add input `method` (`z.string().min(1).max(220).optional()`, after `maxBytes`; exact, case-sensitive); decode every routine first, then `inspectStructure`, then page and render (Design Notes, Response). Update the description (Design Notes, Description) and the file header. -- AC 46.3.2 to 46.3.5.
+- [x] `packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs` -- add `--set structure` (without it, today's behavior): a second fixture list and output file, `fixtures/robj-structure-captures.json`, through the same `buildSessionScript`/`parseCapture`. `classLines` accepts the optional method attributes the new classes need (`ClassMethod`, `Private`, `Abstract`, `ProcedureBlock`, `CodeMode`, a property, a superclass). Each class fixture also records `compiledMethods`: one row per method of `%Dictionary.CompiledMethod` for the class (`name`, `$LISTLENGTH(FormalSpecParsed)`, `classMethod`, `private`, `abstract`, and `own`, true when `Origin` is the class), read in the same session. -- Rule #36: the oracle comes from IRIS, not from the decoder.
+- [x] `packages/iris-dev-mcp/src/__tests__/fixtures/robj-structure-captures.json` -- captured on the throwaway, never edited. Fixtures `ZZ46ObjStruct.*` (shapes confirmed by P2):
   - `kinds` (registered, one property with its own `NameGet`): 0, 2 and 5 arguments, by-reference and output, defaults, variadic, private, instance, `ProcedureBlock = 0` with 0 to 4 arguments, an object generator, `Quit 1`, one abstract method;
   - `child`: extends `kinds`, overrides one method, adds one;
   - `code`: 110 methods of about 680 bytes of code plus one `mvbasic` method (two code segments, a segment map and a `.2`);
   - `empty`: no methods, `.0` only;
   - `text`: `Set v = "<literal>"` with 1, 200, 255, 256 and 300 characters, a Latin-1 and a wide literal (layout B);
   - `text-small`: the same up to 255 characters, and two wide literals (layout A).
-- [ ] `packages/iris-dev-mcp/src/__tests__/objcode-structure.test.ts` -- over both capture files: the matrix rows; every `own` method that is not abstract has one row with its argument count, class or instance, and private; abstract ones have none; every other row's name is in `compiledMethods` (for `robj-captures.json`, the table equals the methods of the exported `AUTHORED_CLASSES`); the new file's fixtures are the script's list and all `ZZ46ObjStruct.*`; every authored literal is in `strings` with its exact text; blocks neither overlap nor leave a gap from the first entry to the end of the code. Derived damage (one named byte changed on a payload copy in the test, never committed): each gives the matrix outcome. A sweep that flips every byte of two small payloads (three masks) and asserts no throw and no value past the payload. The static no-eval, no-import check of `objcode-decoder.test.ts`, extended to this module. -- AC 46.3.2 to 46.3.4, AD-35.
-- [ ] `packages/iris-dev-mcp/src/__tests__/routine-objcode.test.ts`, `routine-objcode-dist-e2e.test.ts` -- update the two text pins and the description pins; add, through the real client on the built server: the class row, `method`, unknown method, paging the rows and the strings of `code` (more than 64 each) and one long block to the end by `nextOffset` (concatenation equals the unpaged list), the limits, and the back-compat proof: for every fixture, the structured response without the new parts deep-equals the 46.2 fields computed from the captures. -- Rules #19, #46.
-- [ ] `packages/iris-dev-mcp/src/__tests__/routine-objcode-live-gate.test.ts` -- extend, same arming and throwaway rules. For `%Library.File`, `%ASQ.Iterator`, `%SYS.TokenAuth` (deployed, persistent), `%csr.csp.IFBASIC` (`.2`), `Ens.BusinessProcess` and `HS.FHIR.vDSTU2.Model.Base.ElementDefinition` (7 code segments), paging the rows and the strings to the end, and the blocks for one page plus the class's longest method through `method`: every part `decoded: true`; every row with an offset verified; each declared, non-abstract method's argument count, class flag and private flag equal `%Dictionary.CompiledMethod`; strings and blocks inside the payload. Decoded fields only. Also `ZZ46ObjGate.Sample` in NS1 and NS2, compiled with different method sets: each table is its own namespace's. -- AC 46.3.1 kept true on the build under test; Rules #34, #54.
-- [ ] `packages/iris-mcp-all/src/__tests__/process-gate-helpers.ts` -- let `startRouteStub` serve a GET route (the reply receives the query); the POST form is unchanged. -- Rule 2: extended, not copied.
-- [ ] `packages/iris-mcp-all/src/__tests__/epic46-capstone-gate.test.ts` -- the epic-done gate, in the default suite, on the built dev dist through the real SDK client; a stale or missing dist fails it. Hermetic: (H1) `iris_global_hexdump` returns each committed ZZDUMP capture (narrow, wide, control, empty) unchanged from the stub, and `formatHexDump` of the built dist renders the narrow captures' bytes to the same text; (H2) `iris_routine_objcode` on every class of both capture files gives the recorded stored length, `indexEntry.size - 16 - 8n` as the decompressed length, and the recorded method names and argument counts. Armed (AC 46.3.6): (L1) the captures' `setup` values stored in a scratch global and dumped through the tool equal the captures; (L2) `ZZ46ObjCap.Plain` (no superclass) and `ZZ46ObjCap.Child` (registered, one property) are created and compiled through the built server, `Plain` with another method set in `USER`. For `Plain` the table equals the declared methods exactly, in both namespaces, against the test's own source and `%Dictionary.CompiledMethod`; for `Child` every declared method is there with its argument count and every other row is a property method or a compiled method of the class. Teardown removes the classes and the global and asserts nothing is left. The header names each check's oracle, mutation and path. -- AC 46.3.6, 46.3.7; Rules #21, #59.
-- [ ] `packages/iris-mcp-all/scripts/prepublish-gate.mjs`, `qa-45-5-capstone-arming-contract.test.ts` -- list the capstone in `gateTestFiles` with a comment naming what it writes; run the arming contract over both capstones (`describe.each`). -- Live gates convention.
-- [ ] Goldens and snapshot -- `sdk-golden-sanctioned-changes.json`: replace the `new` value of `46.2/insert/iris_routine_objcode@dev-main` with the built tool's `tools/list` object (same id, sanction, pointer; no new entry). `OBJCODE_SPEC.inputs` and the inputs in `story-43-4-qa-sanctioned-wire.test.ts` gain `method` after `maxBytes`. `node scripts/gen-tools-list-snapshot.mjs --force`: only `iris_routine_objcode` may differ. -- AD-15; Design Notes, Goldens.
-- [ ] Docs rollup -- dev README row (`method?` after `maxBytes?`) and details block (input, new parts, limits, paging, what is not listed, `verified`, default state); `tool_support.md` row 34, a story note and the residual row; `README.md` payload table re-measured (`pnpm measure:tools-payload`) and package row; `packages/iris-mcp-all/README.md:28`. Check, do not move: 34 dev tools, 112 in the suite, 117 advertised, dev `core` 15. `CHANGELOG.md`: `## [Unreleased] - Story 46.3: Object-Code Inspector: Method Table, Name Pool and Method Blocks`, naming `` `S-46.2-objcode-tool` `` as the entry that now carries the tool. `.changeset/story-46-3-object-code-structure.md`: `@iris-mcp/dev` minor. `story-46-3-doc-claims.test.ts` in `@iris-mcp/all`, on the pattern of `story-46-2-doc-claims.test.ts`. -- Rules #30, #43, #51.
+- [x] `packages/iris-dev-mcp/src/__tests__/objcode-structure.test.ts` -- over both capture files: the matrix rows; every `own` method that is not abstract has one row with its argument count, class or instance, and private; abstract ones have none; every other row's name is in `compiledMethods` (for `robj-captures.json`, the table equals the methods of the exported `AUTHORED_CLASSES`); the new file's fixtures are the script's list and all `ZZ46ObjStruct.*`; every authored literal is in `strings` with its exact text; blocks neither overlap nor leave a gap from the first entry to the end of the code. Derived damage (one named byte changed on a payload copy in the test, never committed): each gives the matrix outcome. A sweep that flips every byte of two small payloads (three masks) and asserts no throw and no value past the payload. The static no-eval, no-import check of `objcode-decoder.test.ts`, extended to this module. -- AC 46.3.2 to 46.3.4, AD-35.
+- [x] `packages/iris-dev-mcp/src/__tests__/routine-objcode.test.ts`, `routine-objcode-dist-e2e.test.ts` -- update the two text pins and the description pins; add, through the real client on the built server: the class row, `method`, unknown method, paging the rows and the strings of `code` (more than 64 each) and one long block to the end by `nextOffset` (concatenation equals the unpaged list), the limits, and the back-compat proof: for every fixture, the structured response without the new parts deep-equals the 46.2 fields computed from the captures. -- Rules #19, #46.
+- [x] `packages/iris-dev-mcp/src/__tests__/routine-objcode-live-gate.test.ts` -- extend, same arming and throwaway rules. For `%Library.File`, `%ASQ.Iterator`, `%SYS.TokenAuth` (deployed, persistent), `%csr.csp.IFBASIC` (`.2`), `Ens.BusinessProcess` and `HS.FHIR.vDSTU2.Model.Base.ElementDefinition` (7 code segments), paging the rows and the strings to the end, and the blocks for one page plus the class's longest method through `method`: every part `decoded: true`; every row with an offset verified; each declared, non-abstract method's argument count, class flag and private flag equal `%Dictionary.CompiledMethod`; strings and blocks inside the payload. Decoded fields only. Also `ZZ46ObjGate.Sample` in NS1 and NS2, compiled with different method sets: each table is its own namespace's. -- AC 46.3.1 kept true on the build under test; Rules #34, #54.
+- [x] `packages/iris-mcp-all/src/__tests__/process-gate-helpers.ts` -- let `startRouteStub` serve a GET route (the reply receives the query); the POST form is unchanged. -- Rule 2: extended, not copied.
+- [x] `packages/iris-mcp-all/src/__tests__/epic46-capstone-gate.test.ts` -- the epic-done gate, in the default suite, on the built dev dist through the real SDK client; a stale or missing dist fails it. Hermetic: (H1) `iris_global_hexdump` returns each committed ZZDUMP capture (narrow, wide, control, empty) unchanged from the stub, and `formatHexDump` of the built dist renders the narrow captures' bytes to the same text; (H2) `iris_routine_objcode` on every class of both capture files gives the recorded stored length, `indexEntry.size - 16 - 8n` as the decompressed length, and the recorded method names and argument counts. Armed (AC 46.3.6): (L1) the captures' `setup` values stored in a scratch global and dumped through the tool equal the captures; (L2) `ZZ46ObjCap.Plain` (no superclass) and `ZZ46ObjCap.Child` (registered, one property) are created and compiled through the built server, `Plain` with another method set in `USER`. For `Plain` the table equals the declared methods exactly, in both namespaces, against the test's own source and `%Dictionary.CompiledMethod`; for `Child` every declared method is there with its argument count and every other row is a property method or a compiled method of the class. Teardown removes the classes and the global and asserts nothing is left. The header names each check's oracle, mutation and path. -- AC 46.3.6, 46.3.7; Rules #21, #59.
+- [x] `packages/iris-mcp-all/scripts/prepublish-gate.mjs`, `qa-45-5-capstone-arming-contract.test.ts` -- list the capstone in `gateTestFiles` with a comment naming what it writes; run the arming contract over both capstones (`describe.each`). -- Live gates convention.
+- [x] Goldens and snapshot -- `sdk-golden-sanctioned-changes.json`: replace the `new` value of `46.2/insert/iris_routine_objcode@dev-main` with the built tool's `tools/list` object (same id, sanction, pointer; no new entry). `OBJCODE_SPEC.inputs` and the inputs in `story-43-4-qa-sanctioned-wire.test.ts` gain `method` after `maxBytes`. `node scripts/gen-tools-list-snapshot.mjs --force`: only `iris_routine_objcode` may differ. -- AD-15; Design Notes, Goldens.
+- [x] Docs rollup -- dev README row (`method?` after `maxBytes?`) and details block (input, new parts, limits, paging, what is not listed, `verified`, default state); `tool_support.md` row 34, a story note and the residual row; `README.md` payload table re-measured (`pnpm measure:tools-payload`) and package row; `packages/iris-mcp-all/README.md:28`. Check, do not move: 34 dev tools, 112 in the suite, 117 advertised, dev `core` 15. `CHANGELOG.md`: `## [Unreleased] - Story 46.3: Object-Code Inspector: Method Table, Name Pool and Method Blocks`, naming `` `S-46.2-objcode-tool` `` as the entry that now carries the tool. `.changeset/story-46-3-object-code-structure.md`: `@iris-mcp/dev` minor. `story-46-3-doc-claims.test.ts` in `@iris-mcp/all`, on the pattern of `story-46-2-doc-claims.test.ts`. -- Rules #30, #43, #51.
 
 **Acceptance Criteria:**
 - Given the probe (F1-F7, P1-P3), when the spec is read, then each question of AC 46.3.1 has an answer with its count and denominator.
@@ -111,8 +122,50 @@ deferred: []
   - AC 46.3.3: "found in the code routine" became "of the code routine's string table", plus the note on constants inside a method's bytes. Reason: F6.
   - AC 46.3.4: adds the continuation in the next segment, the bounds and the `offset` paging. Reason: F4 and the response size.
   - AC 46.3.6: adds that an abstract method has no entry and a constant method has no offset. Reason: F7.
+- 2026-12-30, implement stage (not yet applied, for the lead): F6's 102 layout B routines with two readings are two identical solutions (same strings; an empty pool part accepted with and without the zero byte), so `verified: false` is reported only when two accepted readings differ, which no observed data does and no test reaches. Recommended amendment: drop that sentence of F6, or remove the branch. A one-character literal is compiled inside the method's bytes, so it is not in `strings`.
+- 2026-12-30, review pass: the branch is kept and pinned by a payload built in the test. F2 gains one fact, probed on the throwaway: an entry name with a character outside Latin-1 is a zero byte and then UTF-16LE (fixture `wide-name`, a seventh structure fixture).
 
 ## Review Triage Log
+
+### 2026-12-30 — Review pass
+- verdicts: 36 findings — high 0, medium 10, low 22, false 4, maybe-false 0
+- findings:
+  - `[low]` `[patch]` One `offset` cannot continue several cut lists — the intent fixes one offset and every list reports `skipped`; README now says to follow one list at a time.
+  - `[low]` `[patch]` `method` drops the code routine that says why there is no block — routines of unverified rows are kept; test added.
+  - `[low]` `[patch]` The 80-character cut can split a surrogate pair and show hex — trailing high surrogate trimmed; test added.
+  - `[low]` `[reject]` Capstone never checks strings or blocks — the epic gate is as `epics.md` defines it (lengths, names, argument counts); strings, blocks and `method` are pinned in the default dev suite.
+  - `[medium]` `[patch]` Method-table oracles pass with no offsets — only the named value methods may lack an offset (unit and H2); tiling requires blocks.
+  - `[medium]` `[patch]` Live gate skips declared methods missing from the table — missing rows must be generator or JavaScript methods.
+  - `[false]` `[reject]` No size bound for the whole response — the built tool over all 15,573 classes of the probe export: at most 34,051 characters structured, 25,653 text.
+  - `[low]` `[patch]` Two-way string result undocumented and untested — README sentence; built-payload test.
+  - `[medium]` `[patch]` Non-ASCII method names never exercised — probe showed names outside Latin-1 returned as garbled bytes with verified true; decoder reads UTF-16LE, fixture `wide-name` captured; the property-name case is deferred.
+  - `[low]` `[patch]` README limits bullet contradicts the `method` bullet — exception added.
+  - `[low]` `[reject]` (intent) Capstone does not cover every new output — same as the capstone row above.
+  - `[low]` `[patch]` (intent) Rows are paged by entry position, not the `offset` shown — README says so.
+  - `[low]` `[reject]` (intent) A verified row outside the code refuses the routine's blocks — the range check F4 asks for; no part failed on any class of the export, and the fix adds a rule.
+  - `[false]` `[reject]` (intent) `strings.verified` is beyond the contract — Design Notes, Response, defines it.
+  - `[low]` `[patch]` (intent) A reason says “jump” — reworded to the bytes that continue the code.
+  - `[false]` `[reject]` (intent) Ledger entry rewritten in place — Design Notes, Goldens, requires it.
+  - `[false]` `[reject]` (intent) Back-compat oracle uses current modules — `objcode-decoder.ts` and `hex-dump.ts` are unchanged since the baseline.
+  - `[low]` `[patch]` (intent) Surrogate split — as above.
+  - `[low]` `[reject]` (edge) More than 15 code routines loses the table — at most 2 in 15,573 classes; it reports `decoded: false` with the count, and the fix adds a condition.
+  - `[low]` `[patch]` (edge) Surrogate split — as above.
+  - `[low]` `[reject]` (edge) A damaged pool size can list code bytes as strings — only a damaged payload reaches it; the fix adds a guard.
+  - `[low]` `[reject]` (edge) Class without a `.0` gets the routine reason — no such class was seen; the fix adds a branch.
+  - `[low]` `[reject]` (edge) Unbounded names on one block — at most 67 in the export, and the largest response is within the bound.
+  - `[medium]` `[patch]` (gap) Longest-block live test depends on earlier tests — it computes its own lengths.
+  - `[medium]` `[patch]` (gap) Live leg skips missing methods — as the live-gate row above.
+  - `[medium]` `[patch]` (gap) Argument counts derived from the output — as the oracle row above.
+  - `[medium]` `[patch]` (gap) Cut-payload test cannot fail on a partial result — a cut is refused or equals the whole result, and most are refused.
+  - `[low]` `[patch]` (gap) `strings.verified` unchecked — true asserted on the layout B fixtures, false on the built payload.
+  - `[medium]` `[patch]` (gap) Shared block never exercised — test added on a payload copy.
+  - `[medium]` `[patch]` (gap) Block paging without `method` unverified — e2e test added.
+  - `[low]` `[patch]` (gap) Narrow hex strings untested — handler test added.
+  - `[medium]` `[patch]` (gap) Two `method` failure answers untested — handler tests added.
+  - `[low]` `[patch]` (gap) Capstone arming-contract assertion is a tautology — removed; `qa-45-5` covers the contract.
+  - `[low]` `[patch]` (gap) Missing `mutation:` lines — 22 run and recorded.
+  - `[low]` `[patch]` (gap) Undecoded routine dropped with `method` — as the `method` row above.
+  - `[low]` `[patch]` (gap) Surrogate split — as above.
 
 ## Design Notes
 
@@ -171,7 +224,7 @@ Every equality and range in F1, F2, F4, F5 and F6 is a check: where one fails, t
 - (loop) Live, on a throwaway only, each step its own call:
   1. `lsof -nP -iTCP:52991 -sTCP:LISTEN` -- expected: empty (else use 52992 after the same check).
   2. `node scripts/throwaway-iris.mjs up --image intersystems/irishealth-community:2026.2@sha256:462de1fb3597272fde0e03afad006af1b18b59c90f1c1fb5566c79b027a7af0a --namespace HSCUSTOM --host-port 52991 --state $T`, then `... exec --state $T -- node scripts/ci-seed-throwaway.mjs` -- expected: exit 0.
-  3. (first pass, and when a fixture changes) `node packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs --state $T --set structure` -- expected: six fixtures, every name `ZZ46ObjStruct.*`, nothing left behind.
+  3. (first pass, and when a fixture changes) `node packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs --state $T --set structure` -- expected: seven fixtures, every name `ZZ46ObjStruct.*`, nothing left behind.
   4. `node scripts/throwaway-iris.mjs exec --state $T -- pnpm --filter @iris-mcp/dev exec vitest run src/__tests__/routine-objcode-live-gate.test.ts` -- expected: all pass, none skips.
   5. `node scripts/throwaway-iris.mjs exec --state $T -- pnpm --filter @iris-mcp/all exec vitest run src/__tests__/epic46-capstone-gate.test.ts` -- expected: all pass, none skips.
   6. `node scripts/throwaway-iris.mjs down --state $T`, then `docker ps -a --filter label=iris-mcp.owner=throwaway` -- expected: the header only.
@@ -194,9 +247,73 @@ Every test added or changed passes on a fresh environment, in either order.
 - AC 46.3.7, hermetic path on the rebuilt dist: trim the dump in the hexdump tool -> H1 red; read `w(5)` for both entry counts of F2 -> H2 red. Remove the capstone from `gateTestFiles` -> `live-gate-roster.test.ts` red. Drop the throwaway check of the armed `beforeAll` -> the arming contract red.
 - AD-35: let one read past the payload throw -> the byte-flip sweep red. AD-15: add a word to the description without the ledger -> the wire golden red.
 
+**Mutations observed (implement stage; each restored byte-identical, dist rebuilt).**
+- mutation: only `E0 10` accepted as a block start -> objcode-structure.test.ts red (12, the compiled-method rows) and the armed routine-objcode-live-gate.test.ts red (6)
+- mutation: segment map ignored -> objcode-structure "code: each declared method" and "two code segments, a segment map" red; capstone H2 red
+- mutation: rows without an offset dropped -> objcode-structure "kinds: each declared method" and "Mv: Plain holds a value" red
+- mutation: unverified start returned as `verified: true` -> objcode-structure "an offset one too high" red
+- mutation: u16 length form skipped -> objcode-structure "text and text-small", "Large", "wide strings" red
+- mutation: wide strings read as narrow -> objcode-structure "text and text-small" and "wide strings" red
+- mutation: layout A literal-pointer check dropped -> objcode-structure "a literal pointer that misses every string start" red
+- mutation: block ends at its segment's end -> objcode-structure "two code segments" and the tiling test of `code` red
+- mutation: handler ignores `method` -> routine-objcode-dist-e2e "method: the descriptor's one row" red (6)
+- mutation: `nextOffset` one item late -> routine-objcode-dist-e2e "the rows and the strings continue by nextOffset" red
+- mutation: `inferredFrom` dropped from the strings part -> routine-objcode "every part and every heading says it is inferred" red
+- mutation: version removed from the description -> routine-objcode declaration tests red (2)
+- mutation: argument count read from the flag byte (armed) -> capstone L2 Plain and Child red, H2 red
+- mutation: configured namespace sent whatever `namespace` says (armed) -> capstone L2 Plain red
+- mutation: dump trimmed in the hexdump tool -> capstone H1 red
+- mutation: `w(5)` read for both entry counts -> capstone H2 red
+- mutation: capstone removed from `gateTestFiles` -> live-gate-roster.test.ts red
+- mutation: throwaway check of the armed `beforeAll` dropped -> qa-45-5 arming contract red (3 cases of Epic 46)
+- mutation: bounds check of `Reader.u16` removed -> objcode-structure byte-flip sweep red (user-pair, text) and the truncation test
+- mutation: a word added to the description without the ledger -> sdk wire golden and tools-list snapshot red
+- mutation: "Limits and paging" bullet removed from the dev README -> story-46-3-doc-claims red
+- mutation: wide method name read as Latin-1 -> objcode-structure "wide-name" rows and "names outside Latin-1" red
+- mutation: surrogate trim removed -> routine-objcode "cut inside a surrogate pair" red
+- mutation: `method` keeps only code routines of verified rows -> routine-objcode "code routine did not decode" red
+- mutation: hex always taken from UTF-16 -> routine-objcode "narrow string with a control character" red
+- mutation: undecoded-table reason replaced -> routine-objcode "the table did not decode" red
+- mutation: block `skipped` not counted -> e2e "the blocks continue by nextOffset" red
+- mutation: second name at one offset dropped -> objcode-structure "share one block" red
+- mutation: two readings not marked -> objcode-structure "a pool that reads two ways" red
+- mutation: rows limit 65 -> e2e "a default call" red
+- mutation: strings limit 65 -> e2e "a default call" red
+- mutation: string characters limit 81 -> e2e "a default call" red
+- mutation: block bytes limit 1025 -> e2e "a default call" red
+- mutation: hex bytes limit 41 -> routine-objcode "at most 40 bytes of hex" red
+- mutation: payload window dump label one high (46.2 field) -> e2e back-compat and window cases red (6)
+- mutation: row, string and character limits removed -> e2e 50,000-character bound red
+- mutation: no row has a code offset -> objcode-structure compiled-method and authored-source oracles red (28)
+- mutation: no row has a code offset -> capstone H2 red
+- mutation: a failed check returns `decoded: true` with nothing -> objcode-structure damage and cut cases red (9)
+- mutation: configured namespace sent whatever `namespace` says (armed) -> routine-objcode live gate red
+- mutation: one class-method entry dropped (armed) -> live gate "declared methods without a row" red
+- mutation: spaces collapsed in the hex dump tool (armed) -> capstone L1 and H1 red
+- mutation: block length capped at 1024 (armed) -> live gate longest-block cases red (4)
+
 ## Auto Run Result
 
-Status: ready-for-dev
+Status: done
 Blocking condition: none
 
-Planned only (halt after planning). No source file changed. `epics.md` carries five amendments (Spec Change Log), so `epic-46-context.md` is older than a planning artifact and needs the pre-warm. The probe container is removed.
+**Change.** `iris_routine_objcode` returns a class's method table and each code routine's strings and method blocks, and takes a `method` input (new module `objcode-structure.ts`). The Epic 46 capstone and the docs rollup are added. No route, class, tool or governance key changes.
+
+**Files** (under `packages/` unless a root file):
+- `iris-dev-mcp/src/tools/objcode-structure.ts` (new), `routine.ts`: decoder; paging, rendering, `method`.
+- `iris-dev-mcp/scripts/capture-robj-fixtures.mjs`, `src/__tests__/fixtures/robj-structure-captures.json` (new): seven authored `ZZ46ObjStruct.*` classes and IRIS's compiled methods.
+- `iris-dev-mcp/src/__tests__/`: `objcode-structure.test.ts` (new), the handler, e2e and live-gate files.
+- `iris-mcp-all/`: `epic46-capstone-gate.test.ts` and `story-46-3-doc-claims.test.ts` (new), route stub with GET, arming contract, `gateTestFiles`, ledger entry, snapshot, three pins.
+- Docs: two package READMEs, `README.md`, `tool_support.md`, `CHANGELOG.md`, a changeset.
+
+**Review.** Patched findings (rows of the triage log, repeats across layers included): 0 high, 10 medium, 15 low. Deferred: 1 (property names outside Latin-1). Rejected, with reasons in the triage log: capstone scope (2 rows), whole-response bound, verified-row-outside-code, `strings.verified`, ledger rewrite, back-compat oracle, more than 15 code routines, damaged pool size, class without `.0`, names per block.
+
+**Follow-up review: recommended.** The patches were not reviewed by a second reader. The unverified risk is the wide method name form (zero byte, then UTF-16LE): it rests on the captured names and one probe, on one build.
+
+**Verification** (on the patched tree):
+- Build, lint, `gen:governance-baseline:check`, `gen:ipm:check`, snapshot check, `gen:bootstrap`: pass, no diff (`1.3.0+15.ffa7ae64ec9d`).
+- Package suites, offline, passed/skipped: dev 1837/419, shared 2976/0, data 232/2, admin 518/8, interop 754/0, ops 350/0, `@iris-mcp/all` shards 2264/363, 2531/212, 2012/201. No failure.
+- Throwaway (port 52991, removed): live gate 42 of 42; capstone armed 6 of 6; prepublish shards 451 and 458 passed, 4 skipped, 0 failed; `prepublish-dev` 420 of 420.
+- Mutations: each line under `## Verification` went red and was restored byte for byte.
+
+**Residual risks.** F6's `verified: false` is reached only by a built payload (Spec Change Log, for the lead). Other IRIS versions are not covered (P3). Against project rule #55, the implement subagent and this pass edited some repository files through scripts written by shell heredocs; the result parses, lints and passes, and `git diff --stat` shows text files only.

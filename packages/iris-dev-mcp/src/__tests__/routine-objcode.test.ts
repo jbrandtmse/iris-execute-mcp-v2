@@ -1,6 +1,6 @@
 /**
- * Story 46.2 (AC 46.2.3, AC 46.2.4, AC 46.2.8; Rules #10, #36, #46, #54) - the handler contract of
- * `iris_routine_objcode`, offline.
+ * Story 46.2 (AC 46.2.3, AC 46.2.4, AC 46.2.8; Rules #10, #36, #46, #54) and Story 46.3 (AC 46.3.5) - the handler contract
+ * of `iris_routine_objcode`, offline.
  *
  * The route is mocked with a `result` assembled from real captures of code this repository authors (`ZZ46ObjFixture*`, never
  * InterSystems code; DW-799): `fixtures/robj-captures.json`, taken from a throwaway IRIS for Health 2026.2 by
@@ -177,7 +177,17 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
     expect(response.content).toHaveLength(1);
     expect(response.content[0]?.text).toBe(
       `ZZ46ObjFixture.Sample.1: stored 259 bytes, 1 segment, decompressed ${payload.length} bytes, compiled ${routine.header?.compiledAt}; ` +
-        `showing ${payload.length} bytes from offset 0\n\n${routine.dump}`,
+        `showing ${payload.length} bytes from offset 0\n\n${routine.dump}\n\n` +
+        [
+          "Strings of ZZ46ObjFixture.Sample.1 (inferred from IRIS 2026.2 Build 221U): 7 strings",
+          '  0057: "c"',
+          '  0059: "zThree"',
+          '  0060: "ZZ46-OBJ-FIXTURE-MARKER"',
+          '  0078: "zGreet"',
+          '  007F: "b"',
+          '  0081: "a"',
+          '  0083: "zAdd"',
+        ].join("\n"),
     );
   });
 
@@ -212,7 +222,8 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
     const routine = (response.structuredContent as unknown as Structured).routines[0] as Structured["routines"][number];
     expect(routine).toMatchObject({ returned: 0, dump: "", truncated: false, decoded: true });
     expect(response.content[0]?.text).toBe(
-      `ZZ46ObjFixture.Sample.1: stored 259 bytes, 1 segment, decompressed ${length} bytes, compiled ${routine.header?.compiledAt}; showing 0 bytes from offset ${length + 100}`,
+      `ZZ46ObjFixture.Sample.1: stored 259 bytes, 1 segment, decompressed ${length} bytes, compiled ${routine.header?.compiledAt}; showing 0 bytes from offset ${length + 100}\n\n` +
+        "Strings of ZZ46ObjFixture.Sample.1 (inferred from IRIS 2026.2 Build 221U): 0 of 7 strings",
     );
   });
 
@@ -235,7 +246,20 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
     expect(out).toMatchObject({ resolvedAs: "class", found: true, classDefined: true });
     expect(out.routines.map((entry) => entry.routine)).toEqual(["ZZ46ObjFixture.Mv.0", "ZZ46ObjFixture.Mv.1", "ZZ46ObjFixture.Mv.2"]);
     expect(out.routines.every((entry) => entry.decoded)).toBe(true);
-    expect(response.content[0]?.text.split("\n\n")).toHaveLength(6);
+    // Per routine: the summary, the dump, then its parts.
+    expect(response.content[0]?.text.split("\n\n").map((section) => section.split(/[:(\n]/)[0])).toEqual([
+      "ZZ46ObjFixture.Mv.0",
+      "0000",
+      "Method table of ZZ46ObjFixture.Mv ",
+      "ZZ46ObjFixture.Mv.1",
+      "0000",
+      "Strings of ZZ46ObjFixture.Mv.1 ",
+      "Method blocks of ZZ46ObjFixture.Mv.1 ",
+      "ZZ46ObjFixture.Mv.2",
+      "0000",
+      "Strings of ZZ46ObjFixture.Mv.2 ",
+      "Method blocks of ZZ46ObjFixture.Mv.2 ",
+    ]);
     expect(response.content[0]?.text).toContain("ZZ46ObjFixture.Mv.2: stored 154 bytes");
   });
 
@@ -346,6 +370,199 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
   });
 });
 
+describe("the structure parts of the response (Story 46.3, AC 46.3.5)", () => {
+  interface Part {
+    decoded: boolean;
+    inferredFrom: string;
+    reason?: string;
+    items?: Array<{ offset: number; length: number; wide?: boolean; text?: string; hex?: string; truncated?: boolean }>;
+  }
+  type Entry = Structured["routines"][number] & { methodTable?: Part; strings?: Part; methodBlocks?: Part };
+
+  async function inspect(id: string, args: Record<string, unknown> = {}, routines?: CapturedRoutine[]): Promise<{ text: string; entries: Entry[] }> {
+    const http = createMockHttp();
+    http.get.mockResolvedValue(envelope(routeResult(id, routines ? { routines } : {})));
+    const response = await routineObjcodeTool.handler({ name: fixture(id).name, ...args }, createMockCtx(http));
+    return {
+      text: response.content[0]?.text ?? "",
+      entries: (response.structuredContent as unknown as Structured).routines as Entry[],
+    };
+  }
+
+  it("every part and every heading says it is inferred, and on which version", async () => {
+    const { text, entries } = await inspect("user-pair");
+
+    const parts = [entries[0]?.methodTable, entries[1]?.strings, entries[1]?.methodBlocks];
+    expect(parts.map((part) => [part?.decoded, part?.inferredFrom])).toEqual([
+      [true, "IRIS 2026.2 Build 221U"],
+      [true, "IRIS 2026.2 Build 221U"],
+      [true, "IRIS 2026.2 Build 221U"],
+    ]);
+    for (const heading of ["Method table of ZZ46ObjFixture.Sample", "Strings of ZZ46ObjFixture.Sample.1", "Method blocks of ZZ46ObjFixture.Sample.1"]) {
+      expect(text).toContain(`${heading} (inferred from IRIS 2026.2 Build 221U):`);
+    }
+  });
+
+  it("a part that is not decoded says so with inferredFrom and the reason, and the other parts and the dump stay", async () => {
+    // The descriptor's stored bytes are cut, so its header does not decode: its table is gone and the blocks say why.
+    const [zero, one] = fixture("user-pair").routines as [CapturedRoutine, CapturedRoutine];
+    const cut = { ...zero, storedBase64: Buffer.from(zero.storedBase64, "base64").subarray(0, 40).toString("base64") };
+
+    const { text, entries } = await inspect("user-pair", {}, [cut, one]);
+
+    expect(entries[0]).toMatchObject({ decoded: false, dumpOf: "stored", returned: 40 });
+    expect(entries[0]?.methodTable).toBeUndefined();
+    expect(entries[1]?.methodBlocks).toEqual({
+      decoded: false,
+      inferredFrom: "IRIS 2026.2 Build 221U",
+      reason: "the method table of ZZ46ObjFixture.Sample.0 was not decoded",
+    });
+    expect(entries[1]?.strings?.items).toHaveLength(7);
+    expect(entries[1]?.dump.length).toBeGreaterThan(0);
+    expect(text).toContain(
+      "Method blocks of ZZ46ObjFixture.Sample.1 (inferred from IRIS 2026.2 Build 221U): not decoded: the method table of ZZ46ObjFixture.Sample.0 was not decoded",
+    );
+
+    const asked = await inspect("user-pair", { method: "Add" }, [cut, one]);
+    expect(asked.text).toContain("ZZ46ObjFixture.Sample.0 was not decoded: ");
+    // With one method the undecoded routine keeps its stored bytes, its only content.
+    expect(asked.entries.map((entry) => [entry.routine, entry.dumpOf])).toEqual([["ZZ46ObjFixture.Sample.0", "stored"]]);
+  });
+
+  it("a string with a control character or an unpaired surrogate is shown as at most 40 bytes of hex, and says it is cut", async () => {
+    // The last segment of this class is stored raw, so a byte changed in the stored value is that byte of the payload.
+    const [zero, one] = fixture("raw-segment").routines as [CapturedRoutine, CapturedRoutine];
+    const whole = await inspect("raw-segment");
+    const wide = whole.entries[1]?.strings?.items?.find((item) => item.wide && item.length === 4000);
+    if (!wide) throw new Error("no 4000-character wide string");
+    expect(wide).toMatchObject({ truncated: true });
+    expect(wide.text).toHaveLength(80);
+
+    const stored = Buffer.from(one.storedBase64, "base64");
+    const decoded = decodeObjectCode(stored);
+    if (!decoded.decoded) throw new Error(decoded.reason);
+    const last = decoded.segments[decoded.segments.length - 1]!;
+    const at = last.dataOffset + (wide.offset + 2 - (decoded.payload.length - last.uncompressedLength));
+    for (const unit of [0x0001, 0xd800]) {
+      const changed = Buffer.from(stored);
+      changed.writeUInt16LE(unit, at);
+      const { text, entries } = await inspect("raw-segment", {}, [zero, { ...one, storedBase64: changed.toString("base64") }]);
+
+      const shown = entries[1]?.strings?.items?.find((item) => item.offset === wide.offset);
+      expect(shown).toMatchObject({ length: 4000, wide: true, truncated: true });
+      expect(shown?.text).toBeUndefined();
+      expect(shown?.hex).toHaveLength(80);
+      expect(shown?.hex).toBe(changed.subarray(at, at + 40).toString("hex").toUpperCase());
+      expect(text).toContain(`: hex ${shown?.hex} (wide, 4000 characters, cut)`);
+    }
+  });
+});
+
+describe("the structure parts: cut, hex and the answers for a method that cannot be shown (Story 46.3)", () => {
+  interface Out {
+    found: boolean;
+    methodFound?: boolean;
+    methodReason?: string;
+    routines: Array<{
+      routine: string;
+      decoded: boolean;
+      methodTable?: { entries: Array<{ reason?: string; verified: boolean }> };
+      strings?: { items: Array<{ offset: number; length: number; wide?: boolean; text?: string; hex?: string; truncated?: boolean }> };
+    }>;
+  }
+
+  async function inspect(id: string, args: Record<string, unknown>, extra: Record<string, unknown>): Promise<Out> {
+    const http = createMockHttp();
+    http.get.mockResolvedValue(envelope(routeResult(id, extra)));
+    const response = await routineObjcodeTool.handler({ name: fixture(id).name, ...args }, createMockCtx(http));
+    return response.structuredContent as unknown as Out;
+  }
+
+  const payloadOf = (entry: CapturedRoutine): Buffer => {
+    const decoded = decodeObjectCode(Buffer.from(entry.storedBase64, "base64"));
+    if (!decoded.decoded) throw new Error(decoded.reason);
+    return Buffer.from(decoded.payload);
+  };
+
+  /** `entry` with `payload` stored as one raw segment, under the captured header. */
+  function storedRaw(entry: CapturedRoutine, payload: Buffer): CapturedRoutine {
+    const header = Buffer.from(entry.storedBase64, "base64").subarray(0, 20);
+    const lengths = Buffer.alloc(8);
+    header.writeUInt32LE(1, 14);
+    lengths.writeUInt32LE(payload.length, 0);
+    lengths.writeUInt16LE(payload.length, 6);
+    return { ...entry, storedBase64: Buffer.concat([header, lengths, payload]).toString("base64") };
+  }
+
+  it("a narrow string with a control character is shown as its own bytes in hex", async () => {
+    const [zero, one] = fixture("user-pair").routines as [CapturedRoutine, CapturedRoutine];
+    const payload = payloadOf(one);
+    const at = payload.indexOf("ZZ46-OBJ-FIXTURE-MARKER");
+    payload[at] = 0x01;
+
+    const out = await inspect("user-pair", {}, { routines: [zero, storedRaw(one, payload)] });
+
+    const item = out.routines[1]?.strings?.items.find((candidate) => candidate.offset === at - 1);
+    expect(item).toEqual({ offset: at - 1, length: 23, hex: payload.subarray(at, at + 23).toString("hex").toUpperCase() });
+  });
+
+  it("an 80-character cut inside a surrogate pair drops the half and keeps the text", async () => {
+    const [zero, one] = fixture("raw-segment").routines as [CapturedRoutine, CapturedRoutine];
+    const stored = Buffer.from(one.storedBase64, "base64");
+    const decoded = decodeObjectCode(stored);
+    if (!decoded.decoded) throw new Error(decoded.reason);
+    const whole = await inspect("raw-segment", {}, {});
+    const wide = whole.routines[1]?.strings?.items.find((item) => item.wide && item.length === 4000);
+    if (!wide) throw new Error("no 4000-character wide string");
+    const last = decoded.segments[decoded.segments.length - 1]!;
+    const at = last.dataOffset + (wide.offset + 2 - (decoded.payload.length - last.uncompressedLength));
+    stored.writeUInt16LE(0xd83d, at + 2 * 79);
+    stored.writeUInt16LE(0xde00, at + 2 * 80);
+
+    const out = await inspect("raw-segment", {}, { routines: [zero, { ...one, storedBase64: stored.toString("base64") }] });
+
+    const item = out.routines[1]?.strings?.items.find((candidate) => candidate.offset === wide.offset);
+    expect(item).toMatchObject({ length: 4000, wide: true, truncated: true });
+    expect(item?.hex).toBeUndefined();
+    expect(item?.text).toBe(wide.text?.slice(0, 79));
+  });
+
+  it("method, when its code routine did not decode: the row says so and the routine is there with its own reason", async () => {
+    const [zero, one] = fixture("user-pair").routines as [CapturedRoutine, CapturedRoutine];
+    const cut = { ...one, storedBase64: Buffer.from(one.storedBase64, "base64").subarray(0, 40).toString("base64") };
+
+    const out = await inspect("user-pair", { method: "Add" }, { routines: [zero, cut] });
+
+    expect(out.methodFound).toBe(true);
+    expect(out.routines.map((entry) => [entry.routine, entry.decoded])).toEqual([
+      [zero.routine, true],
+      [one.routine, false],
+    ]);
+    expect(out.routines[0]?.methodTable?.entries).toMatchObject([{ verified: false, reason: "code routine .1 was not decoded" }]);
+  });
+
+  it("method, when the table did not decode: methodReason says why", async () => {
+    const [zero, one] = fixture("user-pair").routines as [CapturedRoutine, CapturedRoutine];
+    const payload = payloadOf(zero);
+    payload[16] = 0;
+
+    const out = await inspect("user-pair", { method: "Add" }, { routines: [storedRaw(zero, payload), one] });
+
+    expect(out).toMatchObject({
+      methodFound: false,
+      methodReason: "the method table was not decoded: bytes 16-18 are not the descriptor marker C39706",
+    });
+    expect(out.routines.map((entry) => entry.routine)).toEqual([zero.routine]);
+  });
+
+  it("method on a name with no object code: methodFound false with that reason", async () => {
+    const out = await inspect("user-pair", { method: "Add" }, { resolvedAs: "none", classDefined: false, routines: [] });
+
+    expect(out).toMatchObject({ found: false, methodFound: false, routines: [] });
+    expect(out.methodReason).toMatch(/has object code in /);
+  });
+});
+
 describe("iris_routine_objcode declarations (Story 46.2)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -377,6 +594,26 @@ describe("iris_routine_objcode declarations (Story 46.2)", () => {
     expect(text).not.toMatch(/\/api\/|\/routine\/objcode/);
   });
 
+  it("its description states the structure parts, the method input, the limits, the paging and what is not listed (Story 46.3)", () => {
+    const text = routineObjcodeTool.description;
+
+    for (const clause of [
+      "method table (each method's name, code routine, payload offset and the argument count read there)",
+      "the strings of its string table and a hex dump of each method's block",
+      "'method' (exact, case-sensitive) limits the output to one method",
+      "64 method-table rows, 64 strings per code routine of at most 80 characters each (40 bytes when shown as hex)",
+      "min(maxBytes, 1024) bytes of block dumps per code routine (all of maxBytes with 'method')",
+      "gives nextOffset",
+      "does not land on a known block start, or that holds a value instead of an offset, is returned as unverified",
+      "A constant the compiler placed inside a method's own bytes is not in the string list",
+      "it does not name or explain instructions",
+      "inferred from IRIS 2026.2 Build 221U",
+    ]) {
+      expect(text, clause).toContain(clause);
+    }
+    expect(text).not.toContain("decode methods");
+  });
+
   it("shares the namespace field with iris_global_get", () => {
     expect(routineObjcodeTool.inputSchema.shape.namespace).toBe(globalNamespaceField);
   });
@@ -387,6 +624,9 @@ describe("iris_routine_objcode declarations (Story 46.2)", () => {
     for (const bad of [{ maxBytes: 5000 }, { maxBytes: 0 }, { maxBytes: 1.5 }, { offset: -1 }, { offset: 1.5 }, { name: "" }, { name: "A".repeat(261) }]) {
       expect(schema.safeParse({ name: "ZZ46ObjFixtureRtn", ...bad }).success, JSON.stringify(bad)).toBe(false);
     }
+    expect(schema.safeParse({ name: "ZZ46ObjFixtureRtn", method: "" }).success).toBe(false);
+    expect(schema.safeParse({ name: "ZZ46ObjFixtureRtn", method: "M".repeat(221) }).success).toBe(false);
+    expect(schema.safeParse({ name: "ZZ46ObjFixtureRtn", method: "M".repeat(220) }).success).toBe(true);
     for (const good of [{}, { maxBytes: 1 }, { maxBytes: 4096 }, { offset: 0 }, { offset: 65536, maxBytes: 32 }, { name: "A".repeat(260) }]) {
       expect(schema.safeParse({ name: "ZZ46ObjFixtureRtn", ...good }).success, JSON.stringify(good)).toBe(true);
     }

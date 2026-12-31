@@ -2,6 +2,14 @@
 
 All notable changes to the IRIS MCP Server Suite are documented in this file.
 
+## [Unreleased] - Story 46.3: Object-Code Inspector: Method Table, Name Pool and Method Blocks
+
+Epic 46 Value and Object-Code Inspection. `iris_routine_objcode` now shows the structure inside the decompressed payload. No tool, action, governance key, IRIS route or bootstrapped class is added.
+
+- **Method table, strings and method blocks (`S-46.2-objcode-tool`).** For a class the tool returns the method table (name, code routine, payload offset, argument count read at that offset, class or instance, private, property methods), and per code routine the strings of its string table and a hex dump of each method's block. The new input `method` limits the output to one method. Each list is limited (64 rows, 64 strings, 1024 block bytes per routine) and paged by the payload `offset`. A row whose offset does not land on an observed block start, or that holds a value instead of an offset, is `verified: false` with a reason; a part that does not match the observed structure is `decoded: false` with a reason. A constant the compiler placed inside a method's bytes is not in the strings. It does not name or explain instructions, and the structure is inferred from IRIS 2026.2 Build 221U.
+- **Sanctioned changes to the frozen goldens (AD-15).** `S-46.2-objcode-tool` is the entry that now carries the tool: its `new` value holds the description and the `method` input of this story. No entry is added and nothing else of any golden moves.
+- **Default state.** Unchanged: a read, enabled by default, parent key `iris_global_get`, not in `core`.
+
 ## [Unreleased] - Story 46.2: Object-Code Inspector: Header, Segments and Payload
 
 Epic 46 Value and Object-Code Inspection. One new `@iris-mcp/dev` tool, `iris_routine_objcode` (dev 33 to 34 package tools; the suite 111 to 112 package tools, 116 to 117 advertised), one new IRIS route behind it and one new bootstrapped class (35 to 36). An agent can now read what the compiled object code of a routine or class holds, without running anything: its header, its segments and a window of the decompressed payload. It is not a disassembler or a decompiler; the method table, the name pool and the method blocks come in Story 46.3.

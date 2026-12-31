@@ -133,6 +133,11 @@ const gateTestFiles = [
   // and ...QaEpic45CapDenied (with the classes IRIS generates for them), runs only against a throwaway that scripts/throwaway-iris.mjs started,
   // and removes all of them, asserting that nothing named QaEpic45Cap is left.
   "src/__tests__/epic45-capstone-gate.test.ts",
+  // Story 46.3: the Epic 46 capstone (`iris_global_hexdump` and `iris_routine_objcode`) on the BUILT iris-dev-mcp dist. Its hermetic legs
+  // use a local route stub (no IRIS) and refuse to skip when a built dist is stale or missing. Its armed legs run only against a throwaway
+  // that scripts/throwaway-iris.mjs started: they write the global ^ZZ46ObjCapDump, compile ZZ46ObjCap.Plain (the harness namespace and
+  // USER) and ZZ46ObjCap.Child, and remove all of them, asserting that nothing is left.
+  "src/__tests__/epic46-capstone-gate.test.ts",
   // `iris_doc_edit` and the governance parent keys over real stdio JSON-RPC against the BUILT iris-dev-mcp dist:
   // writes only the disposable ExecuteMCPv2.Temp.QaStory384WireEdit.cls and ...WireStore.cls (persistent, compiled) documents.
   "src/__tests__/story-38-4-qa-doc-edit-wire-gate.test.ts",

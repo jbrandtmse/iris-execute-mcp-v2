@@ -1,0 +1,3942 @@
+{
+  "capturedWith": "node packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs --state <throwaway state file> --set structure",
+  "zv": "IRIS for UNIX (Ubuntu Server LTS for ARM64 Containers) 2026.2 (Build 221U) Fri Jun 26 2026 09:59:12 EDT",
+  "capturedAt": "2026-12-31T01:47:31.755Z",
+  "namespace": "HSCUSTOM",
+  "fixtures": [
+    {
+      "id": "kinds",
+      "name": "ZZ46ObjStruct.Kinds",
+      "resolvedAs": "class",
+      "classDefined": true,
+      "routines": [
+        {
+          "routine": "ZZ46ObjStruct.Kinds.0",
+          "storedBase64": "xnlCSzO0NWsDAAoJAAEBAAAAAQCAAgAAAQDVASi1L/1ggAFdDgCW3GVGAK8ojQGGqCTlAqqqgLLpASABghVA29QaZk85/m1RCayDtGP2bWwSBeIhx+duERhFkBKK/3XUnk9H7DOhT0XxZ/+z9jUvU1YAVgBYAIsKYWBI59F2K06SKZOsz6J17eQ8KYZeiTaAV0TZ0ZhEOWW8bytyc+XVmi40JmXgxzqVas0/i0omtWBLsPp9s5dkK7DCemJW7AkEg0JvWFQyKQoiMxYBKNoD1sSmQHtguylKcHqTBLRpRewGIrQR1ptdRyV4/rwv4gdBmzPNbgI2xDLQNrShGOMgVeaIdudxVQRWxXpsbIdFebOl1dlzjJ2cN8GpMl0zEdGbWwQK5uj8pDnve4MdfIgGFw6WgroAYpjw4bGBBKMWZF/nSdcpNGWSxeFeXWv0nZS6CU4xpLDp6piBEnxRk5OBmOQo7DP5TmYy1hLSkVJY8gG9vMDOLEc7SUEZD64p3t+Ndw9fX9S8X8cznoSpztTxAA9jqjF1XONhRvWljpceRqPS1HHS2whRLVHHPyzunWGQQZZjGLsYxeIpd/wfr95GHRIAzEkiLjdMOUMvbdPU4qqMRTNrxA5523XkrWBNmGvqWYBpEuD3qGGrGq9wGdEgMc8=",
+          "storedLength": 497,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS42NzU5NzcyNjI="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 664
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        },
+        {
+          "routine": "ZZ46ObjStruct.Kinds.1",
+          "storedBase64": "NiEyKDO0NWsCAAoJAAEBAAAAAQB8BAAAAQCIAyi1L/1gfAP1GwD2t8hLoNZtOgEagclx4Sy3gC/m+QseunX74HRWeNUQgWzjrsvCnM2FDI1CgW3P6Lq1rpkC2a+mPZTJYfElnxgCNX5K614MbEbKj2V/N5kCvgC8ALAAl/mRx14obolj1yhSwfmMcHxGNx8O5zaKsgdboK1n4zIafaJvFKm0QFtvxrb1B9s/e2UcWUfmkYe0wLAXan3Hiuz2CBjIESDWC3tfNmAxFzEttW+vvxaA3RZXi1fDhb0bzujYjYWX/cj9h7gsrAXbFtgp1OZ91boE8X6vrkHw5QLvP9I1wA7BLmzItRubr9eCrWqi5xGEteSlq1KUU+7Hp6kJKMiHh8JPT9APEJCtQY8QjO0z2kOpCUF6dHjEnzshABGsmodsp56gokg5sDJlm40blyhO8RMWgdWBDaCuOh75hIPYmYlXMsUoHmJpWI1i0zyJ2BlcouSqokXs7KpXPIR3ZBILIIIEnh4fFFPlWJnyNMkzJZfY2ariNIb20w1V1U4nFXWu+FtgTvzt/K6z06UjhrEgjg/nNoqxB2+jWEW0dYlTcno5NHKiqOEPtsCcBl4t55fDdTT6RB/SFX3ilBaYI/DAwc8BjdztdxvFKi0wN/7Enyx2r/oGLaSBNI+20TV6q2H0i2bRKpptq1a7qncd1Si6bBI9opFaqDt0hq7QP62gb1pAz1zMw9zLt/zKo9zJm1zJk9zIixx4HGePXvemL93nOx8vWmgDf76RpeQsv7iaEpKHa+Lz6TSnPqx4iAazp47cpVNJeEcm1awljnLK4ZXEDTCxykN5MjryTLEqVWKokqZUQ6szxDsyKVamoXnqyCW1CO/IJJodXlUspbKcwtHSVMjETgG/9wkbQ8P9/kGu0Wy/18kHaOLvx7xjK/F7CTmkjb+HkGe02+8TZKIoYL9XkDE8nfj9LCOxwOT3DXKPB93vcZlBjCe/pxD2pQrE7wtkzAXp9zaZisvR72W5S2/H7wVkLC5Fvz+QRWAoS468vY97cf3Fs571q0Md6ifOdKYT5az//SwjO3mYb7x/HW8608eH2fcOwxKmJedkoGwik7nMuozmFKc1kiYSIwAgBbiGnDmZ8xLNaxI0IV6qEeKzCrHUjSxjJpdhwBAwDgxGKmM3lRtOsjUj2J6Qx2Sw1WjMZLBpXAPhgGEhK2jKLndhtvnTxctGxATLAMHEVebGcq4sAAU=",
+          "storedLength": 932,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS42NzU2NDgzNDU="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 1172
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        }
+      ],
+      "compiledMethods": [
+        {
+          "name": "%%OIDGet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDIsValid",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%AddToSaveSet",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BindExport",
+          "argumentCount": 5,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BuildObjectGraph",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassIsLatestVersion",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassName",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Close",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Construct",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructCloneInit",
+          "argumentCount": 4,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Destruct",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%DispatchClassMethod",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetProperty",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchMethod",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetModified",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetMultidimProperty",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetProperty",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%Extends",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%GetParameter",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IncrementCount",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsA",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%New",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%NormalizeObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ObjectModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%OnAddToSaveSet",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnClose",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnNew",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnValidateObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OriginalNamespace",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%PackageName",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%RemoveFromSaveSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SerializeObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ValidateObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Args0",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Args2",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Args5",
+          "argumentCount": 5,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "ByReference",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Constant",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Defaults",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Generated",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Hidden",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": true,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Instance",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "NameDisplayToLogical",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameGet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "NameIsValid",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameLogicalToDisplay",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameLogicalToOdbc",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameNormalize",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Nothing",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": true,
+          "own": true
+        },
+        {
+          "name": "Open0",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Open1",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Open2",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Open3",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Open4",
+          "argumentCount": 4,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Variadic",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        }
+      ]
+    },
+    {
+      "id": "child",
+      "name": "ZZ46ObjStruct.Child",
+      "resolvedAs": "class",
+      "classDefined": true,
+      "routines": [
+        {
+          "routine": "ZZ46ObjStruct.Child.0",
+          "storedBase64": "pOgNNTO0NWsFAAoJAAEBAAAAAQAgAQAAAQDJACi1L/1gIAD9BQDCiyszYE3TGMBBVAwDtw4cgIB6CBautJEsfpwISzu2GCvt+t3qmtws1Etml0jBxiHL131QSZQpEV9L3v96h19N3q+bH+LacPjDG2Z44YQR3p1//4INvmLRNjhmR6lQiD6qaDF1ZGxYxl0XSgAzO8sE/DA8vE/TuKCoqG0jeOdsJ/0oHu0oBg0wxEZMxbOe97iTzmk9dfPPSc1EApKRHpC4SIcNCBk5czAU/XBSM0npRCQFAASSEPgxlwUMRnQAYw==",
+          "storedLength": 229,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS42ODA2NjE1MTI="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 312
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        },
+        {
+          "routine": "ZZ46ObjStruct.Child.1",
+          "storedBase64": "DYJ9xDO0NWsEAAoJAAEBAAAAAQBAAQAAAQD5ACi1L/1gQAB9BwBkDQ2CfcQztDVrBAAKCQAgpACvHyA7OzRBNzEzNTM3O1paNDZPYmpTdHJ1Y3QuQ2hpbGS44SCKICUtubjiISKJIYkiSgtkSpgjgSO5uOMhIiSKIYoiT4okT5kliiUrE0+5uAB5aWp+a3EBeQFjCnpHZW5lcmF0ZWQBdgFiAWEGekFyZ3MyAXEGekFkZGVkAAAAACUADAAAAAAAIQAiACQALwAyADwAQABEAE4AZwAGAPf/7v/s/+r/3f/b/0BIUFhL7vD/BwADAGBm3/8KAAMAbcL5/wUAAwAJAGAI0A4cA5fkJnRKBTuCtG1KHvY1oQ==",
+          "storedLength": 277,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS42ODA0NDk5Mjk="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 344
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        }
+      ],
+      "compiledMethods": [
+        {
+          "name": "%%OIDGet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDIsValid",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%AddToSaveSet",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BindExport",
+          "argumentCount": 5,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BuildObjectGraph",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassIsLatestVersion",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassName",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Close",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Construct",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructCloneInit",
+          "argumentCount": 4,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Destruct",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%DispatchClassMethod",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetProperty",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchMethod",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetModified",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetMultidimProperty",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetProperty",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%Extends",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%GetParameter",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IncrementCount",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsA",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%New",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%NormalizeObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ObjectModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%OnAddToSaveSet",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnClose",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnNew",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnValidateObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OriginalNamespace",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%PackageName",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%RemoveFromSaveSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SerializeObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ValidateObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Added",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Args0",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Args2",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Args5",
+          "argumentCount": 5,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "ByReference",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Constant",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Defaults",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Generated",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Hidden",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Instance",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameDisplayToLogical",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameGet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameIsValid",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameLogicalToDisplay",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameLogicalToOdbc",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameNormalize",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "NameSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Nothing",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "Open0",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Open1",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Open2",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Open3",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Open4",
+          "argumentCount": 4,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Variadic",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "name": "ZZ46ObjStruct.Code",
+      "resolvedAs": "class",
+      "classDefined": true,
+      "routines": [
+        {
+          "routine": "ZZ46ObjStruct.Code.0",
+          "storedBase64": "Fgnp4TO0NWsIAAoJAAEBAAAAAQA4BQAAAQDwAyi1L/1gOAQ1HwD6SdwOOWBsSTqFSy65TperUWNlcJOYP5pTz5AXX3wxf0yO/d/HT1Edk3yTZCAhhGyyyVbFiC6UIXAXbnLLFOIA1wDaAFD2m83vkSnM0ilXZenXfAYAtjsel7LWE5u/i/t6X/N1Vod2vm2RkOPY/B2Wsuw0MUfCjrX5II402clVEew4mw8AS8V6RLQGSXFsfhkl3e7E5ovBYbNibf6HIqZ29zVfgQdmxdn8AFmLlpqBgrNhnVJmw6/5VgXG9gPy6cGCXxQDC37NF7AFaeuPTmm2is2nTrps/Zp/laBswd1s3X1sSrCf2HyPiYD9vuZjcVHacDdbJ7+7589l+n+3CohqalKl3CogiuNRJD3/L+E/gNaG4pMB0CDS8fD6FdYFuFVA1NKmK65g8yGouLLVaz4LP1r7gc1/gELu5zVfiMQg6dh8sDJWS2vzDXylWjqbr+Ulandztu4DutJWXJsDs97YfBFiqKxXm1+ggpL1ZvOzHGzaMYiqATvH5qORsrOj2PwQX+Z21uaHWNrs+DWfQIS3nbP5aqiw7G5s/tkoCyuKzR+7MNldbT5ohcGKX/OlrLS72fwhWaEMx+aXeLNgw9r8BLsBG87mu139keDYfBJsyCxYm4/AA5YFZ/PbrEDIOjY/TE2BrbX5Bzjw1tl8Nl0e+Y3NH3GGy361+VsZAjAIRVgRbP4JOnMWbPkKNpLsjjbfK8aBFb3m34AEYcOw+RvWtjakzd/v2dnyNh6pWTBsvoY0LwvS5tdwpGBr2PwMZ1dbafMpkDVY2vJkjcTsFzYfww8r+9HmLwjRrNfyK/psWQo234HYk6Ve81XsCbAe2PwGYajW85qfQ9LXjmHzU+CZshNsfochXTvS5neBxe30mo8jUpwVw+ajqLNqd2DzObCZWZE2n8Eoande89NMddix5V8IWrMh2HwJL75s6DVfx6Q7K7a8i0BcC4LNj9ACa0Gv+S0AjdkaJf45Rt9fx/X998+F+v5zmS73IroLuiwWxYl4DMtxEIbBHnuxluQkE0k9coyMIt8kCdlgPa2hpbNbFm5rrLgPjul8PuZxL3vYw/4PeduFPMgtnML3cP/3v4iD/WJmaSnkbJAdUftyoImNaa2xkRGBS3szo/GFhQRNre1MRpqaETUkR9jW1Gh8WGLEzMgZG4yvrv80FhFYGjZf3OK1teUv9NiltPkzFGlZL2y+hzc3+7X8V5mT9WjzxxIB2Bk2P8ahCxu2fBeSsyPYfAs4Tu2kzZ8wdmZHr/lw33Fcy8tAJGV3YfMDEQAEkhD4YeVGdAI3CUiPLMumUbDUn9KAU4ApwJRo1SAQDYQCpwHT+ttpBg==",
+          "storedLength": 1036,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS43MTk0NjU1NTQ="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 1360
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        },
+        {
+          "routine": "ZZ46ObjStruct.Code.1",
+          "storedBase64": "rNfSVzO0NWsGAAoJAAECAAAAAgAAAAEAAAACAcg/AAABAA0WKLUv/WAA/x2wAOrxSDNE4GrkPDCY9wR3CAHcIXENEMZ4TxADRPARcpME7u7u7nZq9g8LLiAwiAYdJOnNwiY1HtKRKtqS4gJJaOr81XHJFR3hYgFKAwEDCAMSiUQikUgkEolEIpFIJBKJRCKRSCQSiURCRyKRSCQSiUQikUgkEolEIpFIJBKJRCKRSCQSUfzejIjzC4FAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBCK/j8fj8Xg8Ho/H4/F4PB6Px+PxeDwej8fj8Xg8HvHrcDgcDofD4XA4HA6Hw+FwOBwOh8PhcDgcDofDAb+NRqPRaDQajUaj0Wg0Go1Go9FoNBqNRqPRaDQa7zuO4ziO4ziO4ziO4ziO4ziO4ziO4ziO4+i+DAaDwWAwGAwGg8FgMBgMBoPBYDAYDAaDwWAwGO27WCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisZtfAbXB79Hw9yf4e/P7ver9Pu1+j3K/PxW/NwOwIyIiIiIiIiIiagkSJEiQIEGCBAl0hAgRIkSIECFChBkCBAgQIECAAAGCDAEBAQEBAQEBET948ODBgwcPHjyAHThw4MCBAwcOHLwPDw8PDw8PDw9uhw4dOnTo0KFDB1cURVEURVG0OXDgwIEDBw4cONQbNmzYsGHDhg0baA0aNGjQoEGDBg1zhgwZMmTIkCFDBhkDBgwYMGDAgAFDfOHChQsXLly4cAG2YMGCBQsWLFiw8FaoUKFChQoVKlRwKVCgQIECBQoUKLTujn4F1Aji71UI8feo2OD3aPj7E/y9+f1e9X6fdr9HOQJEXUGA2Lr7+RVQG/weDX9/gr83v9+r3u/T7vco9/tT8Xsz1SAC3t3Nr4BqEX+fruLv0Yr4+1MVf2+m4u9VVPx9eoq/R03x9+cXf2+W4u9Vivj7lBR/j07E358S8fdmRPy9ChF/nz7E36MO8fdnQ/y9OYq/Vxni79OF+Hs0Qvz9KUH8vRlB/L0KQfx9CiH+Hn0g/v50IP7efBB/r4ri79MGv0fD35/g783v96r3+7T7Pcr9/lT83mRg9f3+M3DSA/j9X6DMAAIKBBQg0hwwAAIGHPDKIAA/xzbbHcNxDJrh+b5L0oEEAAkAEomRTSTGSwABJBKJBACJxLgmEqOaSIxoIjGaicRYJhIjmUiMkrwCPIC8AtzLK8C5xPiAgyPrkQCHcLMRE4zg6CU+CQnkFERIkEiUibBBwtMgPwDPLsCggV3XdV0Xu67ruq7ruq7ruq7ruq7ruq7ruq7ruq7ruq7ruq7rxm3btm3btm3btm3btm3btm3btm3btm3btm3btm3btvFms9lsNpvNZrPZbDabzWaz2Ww2m81ms9lsNpvNZrPZbDabTazRaDQajUaj0Wg0Go1Go9FoNBqNRqPRaDQajUaj0Wg0Go1GE2cymUwmk8lkMplMJpPJZDKZTCaTyWQymUwmk8lkMplMJpPJxCzLsizLsizLsizLsizLsizLsizLsizLsizLsizLsjEGg8FgMBgMBoPBYDAYDAaDwWAwGAwGg8FgMBgMBoPBYDAYTHy5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlElssFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxxOu6ruu6ruu6ruu6ruu6ruu6ruu6ruu6ruu6ruu6rjHHcRzHcRzHcRzHcRzHcRzHcRzHcRzHcRzHcRzHcXClUqlUKpVKpVKpVCqVSqVSqVQqlUqlUqlUKpVKpVKpVCqVCqyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgqnaZqmaZqmaZqmaZqmaZqmaZqmaZqmaZqmaZqmaZrCKIqiKIqiKIqiKIqiKIqiKIqiKIqiKIqiKIqiKIqi8Hme53me53me53me53me53me53me53me53me53meJ2yapmmapmmapmmapmmapmmapmmapmmapmmapmmapgn/////////////////////////////////w2VZlmVZlmVZlmVZlmVZlmVZlmVZlmVZlmVZlmVZljCFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQqFQKBQKhUKhUCgUCkySJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJAkrFAqFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQtHg92j4+xP8vfn9XvV+n3a/R7nfn4rfmwp7MplMJpPJZDKZTCaTyWQymUwmk8lkMplMJpPJpJZIJJKlUqlUKpVKpVKpVCqVSqVSqVQqlUqlUqlUKpVKpRL9fd/3fd/3fd/3fd/3fd/3fd/3fd/3fd/3fd/3fd9MIpFIJBKJRCKRSCQSiUQikUgkEolEIpFIJBKJRCKRSCQSiTSPRqPRaDQajUaj0Wg0Go1Go9FoNBqNRqPRaDQajUaj0Wg0Gs0ikUgkEolEIpFIJBKJRCKRSCQSiUQikUgkEolEIpFIJBKJRHMoFAqFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQqFQKBQKhUKh0AwCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAINH8+n8/n8/l8Pp/P5/P5fD6fz+fz+Xw+n8/n8/l8Pp/P5/P5zHme53me53me53me53me53me53me53me53me53me5zOO4ziO4ziO4ziO4ziO4ziO4ziO4ziO4ziO4ziO4/js8Xg8Ho/H4/F4PB6Px+PxeDwej8fj8Xg8Ho/H4/F4PB6PxzN3Op1Op9PpdDqdTqfT6XQ6nU6n0+l0Op1Op9PpdDqdTqfT6cye53me53me53me53me53me53me53me53me53me58n3fd/3fd/3fd/3fd/3fd/3fd/3fd/3fd/3fd/3fd8yh8PhcDgcDofD4XA4HA6Hw+FwOBwOh8PhcDgcDofD4XA4HI5s27Zt27Zt27Zt27Zt27Zt27Zt27Zt27Zt27Zt27Yt13Vd13Vd13Vd13Vd13Vd13Vd13Vd13Vd13Vd13VdyzRN0zRN0zRN0zRN0zRN0zRN0zRN0zRN0zRN0zRN0/I8z/M8z/M8z/M8z/M8z/M8z/M8z/M8z/M8z/M8z7Msy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isx3Ecx3Ecx3Ecx3Ecx3Ecx3Ecx3Ecx3Ecx3Ecx3EcyzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMw/L7vu/7vu/7vu/7vu/7vu/7vu/7vu/7vu/7vu/7vq/cdV3XdV3XdV3XdV3XdV3XdV3XdV3XdV3XBYlEIpFIJBKJxGjBhAkTJkyYYN9ut9vtdrvdbrfb7Xa73W632+12u91ut9vtdrvdbrfb7Xa72TabzWaz2Ww2m81ms9lsNpvNZrPZbDabzWaz2Ww2m81ms9lsdhiGYRiGYRiGYRiGYRiGYRiGYRiGYRiGYRiGYRiGda1Wq9VqtVqtVqvVarVarVar1Wq1Wq1Wq9VqtVqtVqvVarVaTaPRaDQajUaj0Wg0Go1Go9FoNBqNRqPRaDQajUaj0Wg0Go1Wz2az2Ww2m81ms9lsNpvNZrPZbDabzWaz2Ww2m81ms9lsNpvVMplMJpPJZDKZTCaTyWQymUwmk8lkMplMJpPJZDKZTCaTyWR1LBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgNg8FgMBgMBoPBYDAYDAaDwWAwGAwGg8FgMBgMBoPBYDAYDFa/Xq/X6/V6vV6v1+v1er1er9fr9Xq9Xq/X6/V6vV6v1+v1etUul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XHWr1Wq1Wq1Wq9VqtVqtVqvVarVarVar1Wq1Wq1Wq9VqtVqtVs1isVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLVYMgCIIgCIIgCIIgCIIgCIIgCIIgCIIgCIIgCIIgSPM8z/M8z/M8z/M8z/M8z/M8z/M8z/M8z/M8z/M8z9Or1Wq1Wq1Wq9VqtVqtVqvVarVarVar1Wq1Wq1Wq9VqtVqtVvS+7/u+7/u+7/u+7/u+7/u+7/u+7/u+7/u+7/u+7zut67qu67qu67qu67qu67qu67qu67qu67qu67qu67pOq1QqlUqlUqlUKpVKpVKpVCqVSqVSqVQqlUqlUqlUKpVKpVLRqVQqlUqlUqlUKpVKpVKpVCqVSqVSqVQqlUqlUqlUKpVKpVI0CoVCoVAoFAqFQqFQKBQKhUKhUCgUCoVCoVAoFAqFQqFQKBR9Op1Op9PpdDqdTqfT6XQ6nU6n0+l0Op1Op9PpdDqdTqfT6USbTCaTyWQymUwmk8lkMplMJpPJZDKZTCaTyWQymUwmk8lkMtGlUqlUKgWTYKj0Kb6gGtB/BEMfICAgwAgIFAAAAZjQAyCKwUDBxNY/j3+jbaugsd+ogXQu3bvdPMmP5JvhMP+Nf1/3e5haVbpK01Rdt9E0XYWBGmeLcH4QxIl9N/i7dsDbWBGImEN0HRup67gGsq7PU2WRxrOyCp/m8bTVRYMGkQ0QeNwR5D3lCPaNGpBuK86hG3bXDmw7PuIV8cvPEXWeFN3CHzifWgIhYoV2wgXeD99B77t5hAljPL4+6fFsmm7UIIBSmQQGjluCXlvrsmBTc3qtr8hzPA8ACgor4X4IwhmrJmg77tDb2hEkIUo8D3fq+/Aucq9PJ0gwx2nxAp+nyWirBIFCyo0U1NQS5H1MGfvPMppvaoZBF+XXBuobfkAXsMtLEalfFr+VK7gbN0QhZo3t6hW8FZdR77upGA1iaTo2YOM5nm7cUMGAmUEirl2ivPb2cnGzc/Crq6DxPA8AFQwrcT8Ixpr2puorXkD73CIIEWM0Pi6iq/AOet/NR1oYSnO1Q5/N02mrDgUUyCgqcNwQ5T3YEbqVMMpf1YzDF3Wjjfge98QX8NuTMeJVAv/FDnEetwQRYgjHahf8XddC03eziinSej5+4ON4jmoMaUEQOUEGjS0CvXbmcjFXd/Srr6F5OI4RKgwLcT4MxhT3Nsx/3sT1qSUIMSFoPy7Ct/gOWq2fRUgYVff0ER5P03TjREoV2lgwcK0Q6HnsEWmfcEr6SoxBF3XNm/inXMEHtNWXMevdRO/FB2heuwQRwiinawa1DZdF3vfpihVGbB5e4fN5jtacKUIEMpEGmjqCvXZ2dmFW9diqp0DzdI4YKoQLcX0QxFC1Ing/fsTzqiEKEcN4Xj/k/fgM9K6bRewgUttwBxvP0VRDSUmSsIsQcdgh6nnpmfLXsZCvSorJG67FK2g/VsEJ4NVPMeOeDW+HHWofO4Yixoyvxg50Hb9BrvfpCFlCPCxc4fPkPG28MKBAOoVUnjqGvHvn9GB2c9glb8nTNI2IKggX4XwQxFE9bXk/7pDzWiEIIeY4HV7gb/ANtK6bVdSw0nPhAx/P0anmTUlC0YkQ0Ngx6nmkMdKfYJGuSo6RN+bHD3IvXsEL8ddPMcOfBp+GnWobdQQpRKxMxwa0N59Fr/fZGBlieK5+4eZpPm2cUIBAOwGFmhqGebfm9GBWc7Dba8nxPFGPDFcfdI/xU6WaK3BshO6gTTQYnT5Ch38nzj+HMgsNmBkSJScVAMACBJmIAMYGvEattTZBm9sOqKk64otAeCMlKhVfP+Br2CktE1eN8EVErBBoYg7RVevF/8XK51+KaRvOvtUCV8XzjPJLwd6Q/T6DpF2w5tuMuo4NUHToL4U5qzd7T+lUpst+P9R92IFOhx9Z1zXCOwH4igBQdqnvjPFPOEhtyV3v/lryN0YPAaJGF6z5NqauYwMUHfpLYc7qzbynNJXpst8P6R92QNfhR9Z1jfBOAHwlAJRd6jvD/BMOZFty17u/lvwao0eAaKp19QerHRhe9DCdqIoBixlTCokMR1yZQpBmmMWf6UJAgyOephIENWBxa1ohs8GIbVMJwg2wmDddCHBwxOM0giSHWGxOKwQ6GPF1OkHYIRZ7pwoRD414nkoQ9QCL7ymFzCea4uP60FW6n6iSAVMKPUJ30CYajB6huTro8M1w4J+xXniOMlCT4dzZVKITGPOG5UTZU58ZR4gM9nExanKLiou+rx61LIsrK1sb8YBL1Ukzrn8yS5AttOFB7mQNi+m6rzw2jjEZbGNC6mScNajJc6j6spGZMKG87HPaM3MO0IYWJmUL7rkO2fPUY24U0gAebKaWzEFBGx4Na98WkcWbxWo1rj0uS4EMNOlJauEM6pc2rz5WliDZ6NJiqGw9JGzBcaj2thBZYLieqnPbUzUM8EU2NkSP3qA61faX42oEsEWmfM4S3ULBGjoO198G8AGD6qm2T30qQxAv4O1TqGkNqtM1bx1ihiJbyMpE7uEsJEhJ0zCoHNreiAcYUJy29f2QWwJkYReecwfrWEy1feolMQzoIleWQsneKGENjsPDVYaub2ATJtWVZU/3TI0C2tDHpGyJeygva5z2TJzjPKCnidSyWSzQhqcRCvTqNZuUK5lC+ABz71C6LPPaJ7UEyAKrLqVKxrieqnObp2oYzbbtVmpJ7uJ1mB1DPsCnhaClM6xfy/x6yBwOdIIJD7GTc6iO9H3tkjqGtIiDm31DiDGorrb95bgaAWyRqZezRLdQTvW59QhxAnkhFxeiZ3OwrOoSmMfRJLpXXCNPsZIpRCwy5oyK6T6vHmVOIVng62LUYB7WE21fey7G0fi2b61pff0VBknNTDN+QNkaVE7XvHWIDUW2kCkTuYezKE/rPO1wO0r3e76V4vvVLTSUK7dC2CHmxricKOvbYe4Z0IUmLuWK1kBxUfe1R2ZIjW37rJLtE9/ZkdjUFGEPlJqBamSv146JcUwLmnQZa3DD9WTNUz51I2S+Z1sJtp68As+jUauELSRsPKuVOq5fToYhW+jDcqxgHFajfX+5rIbU2T7PKtkcfQocTo19Ab5AiHMqXPc99akYQ3ygFROyRHdUTZX53TE1qu77vrVE68pttDQ08U2oQULechnV6/Un5CmQgbxM5p7GYjnS1q9LZQidz/OtlM7Tr8Hi1Jg1QI+JWcPKZR1fPpslSAZbbSF1cs7FdJ1TPDbDarZvF6wGRGUJgyFMNik0tHQJwcb0oGFELwiGTQYaLj1AcGPqzxDR8wPDJn2Glz4f2JjaM5To9MCyqTzDpYsHdkzcGSY6duDZtM6w0qUDG5NzhhCdHHg2GWd46eDAjKk3Qxt2ytQG4/vGJ2uGlb4a+JhOQzdksPP/YUe/oF/QL+gXdNgL8fJmeFkpzb+U+rJEpgtlGy5YtFtqrGshAs9SWCIWFtyVNpKsgMBVKSxBhQt+So0kKUhgUSpLgsKCfVJHghMSmCadJZlQwS6pkagECCxJZ4lIuGBHykgyQgJXpLEkES6YITWShSCBBekq4hOA0BHd4z+qTTMGRo/QHbSJBqPTR+jwL/pg/qVs2L8+dHrvqWdve+jRay89e+6tV6899ei5h5569r63Hr331qv33hR74R5WiYE+WmjRYUU/gD98/+sXJv2P+S+mBv8BACguKLUv/WDIPvVwAYzQAgCJIQhMC1xKmCGJIQdOmCOJIQkkiSEKJYkhCwsmiSELDCKJIQsNI4khCw4kiSELDyWJIQsQJokhCxEiiSELEiOJIQsTJIkhCxQliSELFSaJIQsWIokhCxcjiSELGCSJIQsZJYkhCxomiSELGyKJIQscI4khCx0kiSELHiWJIQsfJokhCyAiiSELISOJIQsiJIkhCyMliSELJCaJIQslIokhCyYjiSELJySJIQsoJYkhCykmiiEjTTkyT7m44SCVIYkhAkwLXSKJIQMjiSEEJIkhBSWJIQYmiSEHIl1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV0zXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl40X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX181YGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGA2YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE3YmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmI4Y2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2M5T7m4aXB7enl4fwAEek05OQR6TTk4BHpNOTcEek05NgR6TTk1BHpNOTQEek05MwR6TTkyBHpNOTEEek05MAN6TTkEek04OAR6TTg3NgR6TTg1NAR6TTgzMgR6TTgxMAN6TTgEek03OTcEek03NjUEek03NDMEek03MjEEek03MAN6TTcEek02OQR6TTY4NgR6TTY1NAR6TTYzMgR6TTYxMAN6TTYEek01OQR6TTU4BHpNNTc1BHpNNTQzBHpNNTIxBHpNNTADek01BHpNNDkEek00OAR6TTQ3BHpNNDY0BHpNNDMyBHpNNDEwA3pNNAR6TTM5BHpNMzgEek0zNwR6TTM2BHpNMzUzBHpNMzIxBHpNMzADek0zBHpNMjkEek0yOAR6TTI3BHpNMjYEek0yNQR6TTI0MgR6TTIxMAN6TTIEek0xOQR6TTE4BHpNMTcEek0xNgR6TTE1BHpNMTQEek0xMzIFek0xMTAEek0xMQV6TTEwOTg3NjU0MzIxMAQCeTQCeTMCeTICeTECeTABeAFhA3pNMQAAAAAHAPr/+P/1//L/7//s/+n/AH4SfhKMAIwArACtAK8AsQC+AMsA2ADlAPIA/wAMARkBJgE0AUIBUAFeAWwBegGIAZYBpAGyAcABzgHcAeoB+AEGAhQCIgIwAj4CTAJaAmgCdgKEApICoAKuArwCygLYAuAC4gLkAvICAAMOAxwDKgM4A0YDVANiA3EDgAOPA54DrQO8A8sD2gPpA/gDBwQWBCUENARDBFIEYQRwBH8EjgSdBKwEuwTKBNkE6AT3BAYFFQUkBTMFPAU+BUAFTwVeBW0FfAWLBZoFqQW4BccF1wXnBfcFBwYXBicGNwZHBlcGZwZ3BocGlwanBrcGxwbXBucG9wYHBxcHJwc3B0cHVwdnB3cHhweXB6cHtwfBB8MHxQfUB+MH8gcBCBAIHwguCD0ITAhcCGwIfAiMCJwIrAi8CMwI3AjsCPwIDAkcCSwJPAlMCVwJbAl8CYwJnAmsCbwJzAncCewJ/AkMChwKLAo8CkYKSApKClkKaAp3CoYKlQqkCrMKwgrRCuEK8QoBCxELIQsxC0ELUQthC3ELgQuRC6ELsQvBC9EL4QvxCwEMEQwhDDEMQQxRDGEMcQyBDJEMoQyxDMEMywzNDM8M3gztDPwMCw0aDSkNOA1HDVYNZg12DYYNlg2mDbYNxg3WDeYN9g0GDhYOJg42DkYOVg5mDnYOhg6WDqYOtg7GDtYO5g72DgYPFg8mDzYPRg9QD1IPVA9jD3IPgQ+QD58Prg+9D8wP2w/rD/sPCxAbECsQOxBLEFsQaxB7EIsQmxCrELsQyxDbEOsQ+xALERsRKxE7EUsRWxFrEXsRixGbEasRuxHLEdUR1xHZEegR9xEGEhUSJBIzEkISURJgEnASgBKQEqASsBLAEtAS4BLwEgATEBMgEzATQBNQE2ATcBOAE5AToBOwE8AT0BPgE/ATABQQFCAUMBRAFFAUWhRcFF4UbRR8FIsUmhSpFLgUxxTWFOUU9RQFFRUVJRU1FUUVVRVlFXUVhRWVFaUVtRXFFdUV5RX1FQUWFRYlFjUWRRZVFmUWdRaFFpUWpRa1FsUW1RbfFuEW4xbyFgEXEBcfFy4XPRdMF1sXahd6F4oXmheqF7oXyhfaF+oX+hcKGBoYKhg6GEoYWhhqGHoYihiaGKoYuhjKGNoY6hj6GAoZGhkqGToZShlaGWQZZhloGXcZhhmVGaQZsxnCGdEZ4BnvGf8ZDxofGi8aPxpPGl8abxp/Go8anxqvGr8azxrfGu8a/xoPGx8bLxs/G08bXxtvG38bjxufG68bvxvPG98b6RvrG+0b/BsLHBocKRw4HEccVhxlHHQchByUHKQctBzEHNQc5Bz0HAQdFB0kHTQdRB1UHWQddB2EHZQdpB20HcQd1B3kHfQdBB4UHiQeNB5EHlQeZB5uHnAech6BHpAenx6uHr0ezB7bHuoe+R4JHxkfKR85H0kfWR9pH3kfiR+ZH6kfuR/JH9kf6R/5HwkgGSApIDkgSSBZIGkgeSCJIJkgqSC5IMkg2SDpIPIg9CD2IAUhFCEjITIhQSFQIV8hbiF9IY0hnSGtIb0hzSHdIe0h/SENIh0iLSI9Ik0iXSJtIn0ijSKdIq0ivSLNIt0i7SL9Ig0jHSMtIz0jTSNdI20jdyN5I3sjiiOZI6gjtyPGI9Uj5CPzIwIkEiQiJDIkQiRSJGIkciSCJJIkoiSyJMIk0iTiJPIkAiUSJSIlMiVCJVIlYiVyJYIlkiWiJbIlwiXSJeIl8iX7Jf0l/yUOJh0mLCY7JkomWSZoJncmhiaWJqYmtibGJtYm5ib2JgYnFicmJzYnRidWJ2YndieGJ5Ynpie2J8Yn1ifmJ/YnBigWKCYoNihGKFYoZih2KH8ogSiDKJIooSiwKL8ozijdKOwo+ygKKRopKik6KUopWilqKXopiimaKaopuinKKdop6in6KQoqGioqKjoqSipaKmoqeiqKKpoqqiq6Ksoq2irqKvoqAysFKwcrFislKzQrQytSK2ErcCt/K44rniuuK74rziveK+4r/isOLB4sLiw+LE4sXixuLH4sjiyeLK4svizOLN4s7iz+LA4tHi0uLT4tTi1eLW4tfi2HLYktiy2aLaktuC3HLdYt5S30LQMuEi4iLjIuQi5SLmIuci6CLpIuoi6yLsIu0i7iLvIuAi8SLyIvMi9CL1IvYi9yL4Ivki+iL7Ivwi/SL+Iv8i8CMAswDTAPMB4wLTA8MEswWjBpMHgwhzCWMKYwtjDGMNYw5jD2MAYxFjEmMTYxRjFWMWYxdjGGMZYxpjG2McYx1jHmMfYxBjIWMiYyNjJGMlYyZjJ2MoYyjzKRMpMyojKxMsAyzzLeMu0y/DILMxozKjM6M0ozWjNqM3ozijOaM6ozujPKM9oz6jP6Mwo0GjQqNDo0SjRaNGo0ejSKNJo0qjS6NMo02jTqNPo0CjUTNRU1FzUmNTU1RDVTNWI1cTWANY81njWuNb41zjXeNe41/jUONh42LjY+Nk42XjZuNn42jjaeNq42vjbONt427jb+Ng43HjcuNz43TjdeN243fjeON5c3mTebN6k3tzfFN9M34TfvN/03CzgZOCg4NzhGOFU4ZDhzOII4kTigOK84vjjNONw46zj6OAk5GDknOTY5RTlUOWM5cjmBOZA5nzmuOb05zDnbOeo58jn0OfY5BToUOiM6MjpBOlA6XzpuOn06jTqdOq06vTrNOt067Tr9Og07HTstOz07TTtdO207fTuNO507rTu9O8073TvtO/07DTwdPC08PTxNPF08bTx2PHg8ejyJPJg8pzy2PMU81DzjPPI8AT0RPSE9MT1BPVE9YT1xPYE9kT2hPbE9wT3RPeE98T0BPhE+IT4xPkE+UT5hPnE+gT6RPqE+sT7BPtE+4T7xPvo+/D7+Pg0/HD8rPzo/ST9YP2c/dj+FP5U/pT+1P8U/1T/lP/U/BUAVQCVANUBFQFVAZUB1QIVAlUClQLVAxUDVQOVA9UAFQRVBJUE1QUVBVUFlQXVBfkGAQYJBkUGgQa9BvkHNQdxB60H6QQlCGUIpQjlCSUJZQmlCeUKJQplCqUK5QslC2ULpQvlCCUMZQylDOUNJQ1lDaUN5Q4lDmUOpQ7lDyUPZQ+lD+UMCRAREBkQVRCREM0RCRFFEYERvRH5EjUSdRK1EvUTNRN1E7UT9RA1FHUUtRT1FTUVdRW1FfUWNRZ1FrUW9Rc1F3UXtRf1FDUYdRi1GPUZNRl1GbUZ9RoZGiEaKRplGqEa3RsZG1UbkRvNGAkcRRyFHMUdBR1FHYUdxR4FHkUehR7FHwUfRR+FH8UcBSBFIIUgxSEFIUUhhSHFIgUiRSKFIsUjBSNFI4UjxSAFJCkkMSQ5JHUksSTtJSklZSWhJd0mGSZVJpUm1ScVJ1UnlSfVJBUoVSiVKNUpFSlVKZUp1SoVKlUqlSrVKxUrVSuVK9UoFSxVLJUs1S0VLVUtlS3VLhUuOS5BLkkuhS7BLv0vOS91L7Ev7SwpMGUwpTDlMSUxZTGlMeUyJTJlMqUy5TMlM2UzpTPlMCU0ZTSlNOU1JTVlNaU15TYlNmU2pTblNyU3ZTelN+U0JThJOFE4WTiVONE5DTlJOYU5wTn9Ojk6dTq1OvU7NTt1O7U79Tg1PHU8tTz1PTU9dT21PfU+NT51PrU+9T81P3U/tT/1PDVAdUC1QPVBNUF1QbVB9UI1QllCYUJpQqVC4UMdQ1lDlUPRQA1ESUSFRMVFBUVFRYVFxUYFRkVGhUbFRwVHRUeFR8VEBUhFSIVIxUkFSUVJhUnFSgVKRUqFSsVLBUtFS4VLxUgFTEVMaUxxTHlMsUzpTSFNWU2RTclOAU45TnFOrU7pTyVPYU+dT9lMFVBRUI1QyVEFUUFRfVG5UfVSMVJtUqlS5VMhU11TmVPVUBFUTVSJVMVVAVU9VXlVtVXVVd1V5VYhVl1WmVbVVxFXTVeJV8VUAVhBWIFYwVkBWUFZgVnBWgFaQVqBWsFbAVtBW4FbwVgBXEFcgVzBXQFdQV2BXcFeAV5BXoFewV8BX0FfgV/BX+Vf7V/1XDFgbWCpYOVhIWFdYZlh1WIRYlFikWLRYxFjUWORY9FgEWRRZJFk0WURZVFlkWXRZhFmUWaRZtFnEWdRZ5Fn0WQRaFFokWjRaRFpUWmRadFp9Wn9agVqQWp9arlq9Wsxa21rqWvlaCFsYWyhbOFtIW1hbaFt4W4hbmFuoW7hbyFvYW+hb+FsIXBhcKFw4XEhcWFxoXHhciFyYXKhcuFzIXNhc6Fz4XAFdA10FXRRdI10yXUFdUF1fXW5dfV2MXZxdrF28Xcxd3F3sXfxdDF4cXixePF5MXlxebF58XoxenF6sXrxezF7cXuxe/F4MXxxfLF88X0xfXF9sX3xfhV+HX4lfmF+nX7ZfxV/UX+Nf8l8BYBBgIGAwYEBgUGBgYHBggGCQYKBgsGDAYNBg4GDwYABhEGEgYTBhQGFQYWBhcGGAYZBhoGGwYcBh0GHgYfBhAGIJYgtiDWIcYitiOmJJYlhiZ2J2YoVilGKkYrRixGLUYuRi9GIEYxRjJGM0Y0RjVGNkY3RjhGOUY6RjtGPEY9Rj5GP0YwRkFGQkZDRkRGRUZGRkdGSEZI1kj2SRZKBkr2S+ZM1k3GTrZPpkCWUYZShlOGVIZVhlaGV4ZYhlmGWoZbhlyGXYZehl+GUIZhhmKGY4ZkhmWGZoZnhmiGaYZqhmuGbIZthm6Gb4ZghnEWcTZxVnJGczZ0JnUWdgZ29nfmeNZ5xnrGe8Z8xn3GfsZ/xnDGgcaCxoPGhMaFxobGh8aIxonGisaLxozGjcaOxo/GgMaRxpLGk8aUxpXGlsaXxpjGmVaZdpmWmoabdpxmnVaeRp82kCahFqIGowakBqUGpganBqgGqQaqBqsGrAatBq4GrwagBrEGsgazBrQGtQa2BrcGuAa5BroGuwa8Br0Gvga/BrAGwQbBlsG2wdbCxsO2xKbFlsaGx3bIZslWykbLRsxGzUbORs9GwEbRRtJG00bURtVG1kbXRthG2UbaRttG3EbdRt5G30bQRuFG4kbjRuRG5UbmRudG6EbpRunW6fbqFur269bstu2W7nbvVuA28Rbx9vLm89b0xvW29qb3lviG+Xb6ZvtW/Eb9Nv4m/xbwBwD3AecC1wPHBLcFpwaXB4cIdwlnClcLRww3DScOFw8HD4cPpw/HALcRpxKXE4cUdxVnFlcXRxg3GTcaNxs3HDcdNx43HzcQNyE3IjcjNyQ3JTcmNyc3KDcpNyo3KzcsNy03LjcvNyA3MTcyNzM3NDc1NzY3Nzc3xzfnOAc49znnOtc7xzy3Pac+lz+HMHdBd0J3Q3dEd0V3RndHd0h3SXdKd0t3THdNd053T3dAd1F3UndTd1R3VXdWd1d3WHdZd1p3W3dcd113Xndfd1AHYCdgR2E3YidjF2QHZPdl52bXZ8dot2m3ardrt2y3bbdut2+3YLdxt3K3c7d0t3W3drd3t3i3ebd6t3u3fLd9t363f7dwt4G3greDt4S3hbeGt4e3iEeIZ4iHiXeKZ4tXjEeNN44njxeAB5D3kfeS95P3lPeV95b3l/eY95n3mveb95z3nfee95/3kPeh96L3o/ek96X3pven96j3qfeq96v3rPet9673r/egh7CnsMext7Kns5e0h7V3tme3V7hHuTe6N7s3vDe9N743vzewN8E3wjfDN8Q3xTfGN8c3yDfJN8o3yzfMN803zjfPN8A30TfSN9M31DfVN9Y31zfYN9jH2OfZB9n32ufb19zH3bfep9+X0Ifhd+J343fkd+V35nfnd+h36Xfqd+t37Hftd+5373fgd/F38nfzd/R39Xf2d/d3+Hf5d/p3+3f8d/13/nf/d/B4AQgBKAFIAjgDKAQYBQgF+AboB9gIyAm4CrgLuAy4DbgOuA+4ALgRuBK4E7gUuBW4FrgXuBi4GbgauBu4HLgduB64H7gQuCG4IrgjuCS4JbgmuCe4KLgpSCloKYgqeCtoLFgtSC44LyggGDEIMfgy+DP4NPg1+Db4N/g4+Dn4Ovg7+Dz4Pfg++D/4MPhB+EL4Q/hE+EX4RvhH+Ej4SfhK+Ev4TPhN+E74T/hA+FGIUahRyFK4U6hUmFWIVnhXaFhYWUhaOFs4XDhdOF44XzhQOGE4YjhjOGQ4ZThmOGc4aDhpOGo4azhsOG04bjhvOGA4cThyOHM4dDh1OHY4dzh4OHk4ech56HoIevh76HzYfch+uH+ocJiBiIJ4g3iEeIV4hniHeIh4iXiKeIt4jHiNeI54j3iAeJF4kniTeJR4lXiWeJd4mHiZeJp4m3iceJ14nnifeJB4oXiiCKIookijKKQIpOilyKaop4ioaKlIqiirGKwIrPit6K7Yr8iguLGospiziLR4tWi2WLdIuDi5KLoYuwi7+Lzovdi+yL+4sKjBmMKIw3jEaMVYxkjHOMe4x9jH+MjoydjKyMu4zKjNmM6Iz3jAaNFo0mjTaNRo1WjWaNdo2GjZaNpo22jcaN1o3mjfaNBo4WjiaONo5GjlaOZo52joaOlo6mjraOxo7WjuaO9o7/jgGPA48SjyGPMI8/j06PXY9sj3uPio+aj6qPuo/Kj9qP6o/6jwqQGpAqkDqQSpBakGqQepCKkJqQqpC6kMqQ2pDqkPqQCpEakSqROpFKkVqRapF6kYORhZGHkZaRpZG0kcOR0pHhkfCR/5EOkh6SLpI+kk6SXpJukn6SjpKekq6SvpLOkt6S7pL+kg6THpMukz6TTpNek26TfpOOk56TrpO+k86T3pPuk/6TB5QJlAuUGpQplDiUR5RWlGWUdJSDlJKUopSylMKU0pTilPKUApUSlSKVMpVClVKVYpVylYKVkpWilbKVwpXSleKV8pUClhKWIpYylkKWUpZilnKWgpaLlo2Wj5aelq2WvJbLltqW6Zb4lgeXFpcmlzaXRpdWl2aXdpeGl5aXppe2l8aX1pfml/aXBpgWmCaYNphGmFaYZph2mIaYlpimmLaYxpjWmOaY9pgGmQ+ZEZkTmSKZMZlAmU+ZXpltmXyZi5mamaqZupnKmdqZ6pn6mQqaGpoqmjqaSppammqaepqKmpqaqpq6msqa2prqmvqaCpsamyqbOptKm1qbapt6m4qbk5uVm5ebppu1m8Sb05vim/GbAJwPnB6cLpw+nE6cXpxunH6cjpyenK6cvpzOnN6c7pz+nA6dHp0unT6dTp1enW6dfp2OnZ6drp2+nc6d3p3unf6dDp4XnhmeG54qnjmeSJ5XnmaedZ6EnpOeop6ynsKe0p7invKeAp8SnyKfMp9Cn1KfYp9yn4Kfkp+in7Kfwp/Sn+Kf8p8CoBKgIqAyoEKgUqBioHKggqCSoJugnaCfoK6gvaDMoNug6qD5oAihF6EmoTahRqFWoWahdqGGoZahpqG2ocah1qHmofahBqIWoiaiNqJGolaiZqJ2ooailqKmoraixqLWouai9qIGoxajH6MhoyOjMqNBo1CjX6Nuo32jjKObo6qjuqPKo9qj6qP6owqkGqQqpDqkSqRapGqkeqSKpJqkqqS6pMqk2qTqpPqkCqUapSqlOqVKpVqlaqV6pYqlmqWjpaWlp6W1pcOl0aXfpe2l+6UJphemJaY0pkOmUqZhpnCmf6aOpp2mrKa7psqm2abopvemBqcVpySnM6dCp1GnYKdvp36njaecp6unuqfJp9in56f2p/6nAKgCqBGoIKgvqD6oTahcqGuoeqiJqJmoqai5qMmo2ajpqPmoCakZqSmpOalJqVmpaal5qYmpmampqbmpyanZqemp+akJqhmqKao5qkmqWappqnmqgqqEqoaqlaqkqrOqwqrRquCq76r+qg2rHastqz2rTatdq22rfauNq52rrau9q82r3avtq/2rDawdrC2sPaxNrF2sbax9rI2snaytrL2szazdrO2s/awGrQitCq0ZrSitN61GrVWtZK1zrYKtka2hrbGtwa3RreGt8a0BrhGuIa4xrkGuUa5hrnGuga6RrqGusa7BrtGu4a7xrgGvEa8hrzGvQa9Rr2Gvca+Br4qvjK+Or52vrK+7r8qv2a/or/evBrAVsCWwNbBFsFWwZbB1sIWwlbClsLWwxbDVsOWw9bAFsRWxJbE1sUWxVbFlsXWxhbGVsaWxtbHFsdWx5bH1sQWyDrIQshKyIbIwsj+yTrJdsmyye7KKspmyqbK5ssmy2bLpsvmyCbMZsymzObNJs1mzabN5s4mzmbOps7mzybPZs+mz+bMJtBm0KbQ5tEm0WbRptHm0ibSStJS0lrSltLS0w7TStOG08LT/tA61HbUttT21TbVdtW21fbWNtZ21rbW9tc213bXttf21DbYdti22PbZNtl22bbZ9to22nbattr22zbbdtu22/bYNtxa3GLcatym3OLdHt1a3Zbd0t4O3kreht7G3wbfRt+G38bcBuBG4IbgxuEG4UbhhuHG4gbiRuKG4sbjBuNG44bjxuAG5EbkhuTG5QblRuWG5cbmBuZG5mrmcuZ65rbm8ucu52rnpufi5B7oWuiW6NbpFulW6Zbp1uoW6lbqlurW6xbrVuuW69boFuxW7Jbs1u0W7Vbtlu3W7hbuVu6W7tbvFu9W75bv1uwW8FbwevCC8IrwxvEC8T7xevG28fLyLvJq8qby5vMm82bzpvPm8Cb0ZvSm9Ob1JvVm9ab15vYm9mb2pvbm9yb3Zvem9+b0Jvhm+Kb45vkm+Wb5pvnm+ib6ZvqK+pL6mvrW+xL7TvuK+8b4Avw+/Hr8tvz2/Tb9dv22/fb+Nv52/rb+9v82/3b/tv/2/DcAdwC3APcBNwF3AbcB9wI3AncCtwL3AzcDdwO3A/cANwR3BJsEowSrBOMFGwVTBYsFwwX7BjMGawajBt8HGwdXB5MHzwQLCEcIgwi/CPsJNwlzCa8J6wonCmMKnwrbCxcLUwuPC8sIBwxDDH8Muwz3DTMNbw2rDecOBw4PDhcOUw6PDssPBw9DD38Puw/3DDMQcxCzEPMRMxFzEbMR8xIzEnMSsxLzEzMTcxOzE/MQMxRzFLMU8xUzFXMVsxXzFjMWcxazFvMXMxdzF7MX8xQXGB8YJxhjGJ8Y2xkXGVMZjxnLGgcaQxqDGsMbAxtDG4MbwxgDHEMcgxzDHQMdQx2DHcMeAx5DHoMewx8DH0Mfgx/DHAMgQyCDIMMhAyFDIYMhwyIDIiciLyI3InMiryLrIycjYyOfI9sgFyRTJJMk0yUTJVMlkyXTJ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",
+          "storedLength": 17501,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS43MTMxODE5Mjk="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 81896
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        },
+        {
+          "routine": "ZZ46ObjStruct.Code.2",
+          "storedBase64": "9vVN6DO0NWsHAAoJAAEBAAAAAQDQAAAAAQCNACi1L/0g0CUEAFQH9vVN6DO0NWsHAAoJC/9SAK8eIDs7NjM2QTQ0MzQ7Wlo0Nk9ialN0cnVjdC5Db2Rl4BACAgASAAEAiQGJAEr9fyC5uPr/+P8AALgBYQFiA3pNdgAAAAAIAAkAAAAAACAAKQAwADkBACAAMgBASJ4a/P8EAAAABQBAKbn6Ai9goSxzZg==",
+          "storedLength": 169,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS43MTg2MDMwMTI="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 232
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        }
+      ],
+      "compiledMethods": [
+        {
+          "name": "%%OIDGet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDIsValid",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%AddToSaveSet",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BindExport",
+          "argumentCount": 5,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BuildObjectGraph",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassIsLatestVersion",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassName",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Close",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Construct",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructCloneInit",
+          "argumentCount": 4,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Destruct",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%DispatchClassMethod",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetProperty",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchMethod",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetModified",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetMultidimProperty",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetProperty",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%Extends",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%GetParameter",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IncrementCount",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsA",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%New",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%NormalizeObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ObjectModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%OnAddToSaveSet",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnClose",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnNew",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnValidateObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OriginalNamespace",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%PackageName",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%RemoveFromSaveSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SerializeObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ValidateObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "M1",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M10",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M100",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M101",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M102",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M103",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M104",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M105",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M106",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M107",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M108",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M109",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M11",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M110",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M12",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M13",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M14",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M15",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M16",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M17",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M18",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M19",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M2",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M20",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M21",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M22",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M23",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M24",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M25",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M26",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M27",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M28",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M29",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M3",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M30",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M31",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M32",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M33",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M34",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M35",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M36",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M37",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M38",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M39",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M4",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M40",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M41",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M42",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M43",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M44",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M45",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M46",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M47",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M48",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M49",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M5",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M50",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M51",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M52",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M53",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M54",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M55",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M56",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M57",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M58",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M59",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M6",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M60",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M61",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M62",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M63",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M64",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M65",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M66",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M67",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M68",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M69",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M7",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M70",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M71",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M72",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M73",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M74",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M75",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M76",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M77",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M78",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M79",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M8",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M80",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M81",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M82",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M83",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M84",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M85",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M86",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M87",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M88",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M89",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M9",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M90",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M91",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M92",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M93",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M94",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M95",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M96",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M97",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M98",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "M99",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Mv",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "name": "ZZ46ObjStruct.Empty",
+      "resolvedAs": "class",
+      "classDefined": true,
+      "routines": [
+        {
+          "routine": "ZZ46ObjStruct.Empty.0",
+          "storedBase64": "hJq2yjO0NWsJAAoJAAEBAAAAAQD8AAAAAQCgACi1L/0g/L0EALIIISpwb9b8/vW/PBRb/y1V3DFMpBHU7tNiaTRrVIOiIaBHQFPWtYyEqEHrkSmSv67pP5je/X1N/55HHop/uzHjxYkR0+lf2PDiqAmNQtHnadmkViiV+8jOkgFJR8D02A+ICW1pTdIoWm8zlV8JjheN8H/PBZxa2gxAse4cxrIxEETFtVapUwYABJIQ+AFSzLUlADTCAA8=",
+          "storedLength": 188,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS43MjIyODE4MDQ="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 276
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        }
+      ],
+      "compiledMethods": [
+        {
+          "name": "%%OIDGet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDIsValid",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%AddToSaveSet",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BindExport",
+          "argumentCount": 5,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BuildObjectGraph",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassIsLatestVersion",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassName",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Close",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Construct",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructCloneInit",
+          "argumentCount": 4,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Destruct",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%DispatchClassMethod",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetProperty",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchMethod",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetModified",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetMultidimProperty",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetProperty",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%Extends",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%GetParameter",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IncrementCount",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsA",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%New",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%NormalizeObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ObjectModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%OnAddToSaveSet",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnClose",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnNew",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnValidateObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OriginalNamespace",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%PackageName",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%RemoveFromSaveSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SerializeObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ValidateObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "name": "ZZ46ObjStruct.Text",
+      "resolvedAs": "class",
+      "classDefined": true,
+      "routines": [
+        {
+          "routine": "ZZ46ObjStruct.Text.0",
+          "storedBase64": "oGkXzDO0NWsNAAoJAAEBAAAAAQBAAQAAAQDjACi1L/1gQADNBgBizTA2UG/SGBDrjKRdYDCyKLI+Pa6rqqoyIAeFQItuigU3oR63YNCz9WPsPYRN3XkBLAAg/PzDSpkCnzuXjXP4HXd+t5oCfjq0tfVD7PlhhxtmON+csMKbsAyPrPQxEnU4G8d1Il2ULu3aRDDTJfKUaCONhG0HAaMDtD3QSEUE0chCsoI/b4bJidUDZsm4emaVfKvnKBmxuuaXlFgdYC7h6npKWqt53q3+UVH1BFpOYv7zDSwgSSg1JiunFh7gTICKqscdYKkHAASSAA4gxyG0Vc4NHDcTZDBo",
+          "storedLength": 255,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS43MjkxMDgxMzc="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 344
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        },
+        {
+          "routine": "ZZ46ObjStruct.Text.1",
+          "storedBase64": "8qLYCDO0NWsMAAoJAAEBAAAAAgA8BgAAAQDTASi1L/1gPAVNDgB2W2JI4LIojQHbossBSI+BgL6/VyvHE9S37dgoEedQCCCYFGPC5DDgTNw9Ovzbv+cISn0ARiFkZ0qeHa5kGKiuMt7IBNVUDr8tqUkKTwBcAE0AIQUXaoLXgWApQueROhGpK5VqSonwZWzbXl7CXr5eul62vGS9VE3TPDBNk07TRLC0MBPIUM5mlSL+IT3Z4G3QLM3z9QACJuAyshGNzAjhI5+43ojlR5+44gaaGZmYUEMM5iUDDMPLxdVqucBaqVKoExcKiTYHe5+4Y42tUD0VB+uUqiuwVnh6cV4HgiikT9w5bBAMnJiUkDxNlqJ2qCBgFDxNFtKsKjwIUzGx5+xinFu8YhXfLNtmE5N4xDXXDBo0BnlbeZDAXffEstibRbEfrq9W3Xpmbu9ucPCSTQ6p7dR4+Cz4URm55conrszG8okbCuGIPnFHYxc/yn/yk/wF/gH/yC9/OoDncpH3kLelMmo5L53VdLw0hk/KS2H8MHjpzqjyUp0RyEtfjD3z3OMd5/jGNqZdYxrP1gkXAEAQzOO/NrSXOyO8ydfpAW0Ha3h0oAJhZboOdNisoWjgU7kGJZ7LQFAYKALKgcKgpeynsgU2dKr4poEy",
+          "storedLength": 495,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS43Mjg5MjU4ODc="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 1620
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        }
+      ],
+      "compiledMethods": [
+        {
+          "name": "%%OIDGet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDIsValid",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%AddToSaveSet",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BindExport",
+          "argumentCount": 5,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BuildObjectGraph",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassIsLatestVersion",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassName",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Close",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Construct",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructCloneInit",
+          "argumentCount": 4,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Destruct",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%DispatchClassMethod",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetProperty",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchMethod",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetModified",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetMultidimProperty",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetProperty",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%Extends",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%GetParameter",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IncrementCount",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsA",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%New",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%NormalizeObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ObjectModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%OnAddToSaveSet",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnClose",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnNew",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnValidateObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OriginalNamespace",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%PackageName",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%RemoveFromSaveSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SerializeObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ValidateObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "L1",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "L2",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "L3",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "L4",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "L5",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "L6",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "L7",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        }
+      ]
+    },
+    {
+      "id": "text-small",
+      "name": "ZZ46ObjStruct.TextSmall",
+      "resolvedAs": "class",
+      "classDefined": true,
+      "routines": [
+        {
+          "routine": "ZZ46ObjStruct.TextSmall.0",
+          "storedBase64": "xdbQojO0NWsPAAoJAAEBAAAAAQA0AQAAAQDcACi1L/1gNACVBgCiDC81UE/TGGBoVdWkdAuTnVVjmyRNBnTMPSRMW9bOUIvNFX+MITCMA1M3WvoXdnPuJwu/afHbLVPaFebiXX5teb+OjpB7zB2P/8NxhxtmeOFdGuGE93gbISMckY2GmkIg9NNhcOhHQySeh2qiybf5Om9SB5tEh05knMbWdWRFNbB2wB97TXhmi7UmfMcWYsKlP4tNOMAcKyccvm01YR39gy6RZXASk/3vF3SUUGSslLIyisIC0wSgS2SpuLywBAcABJIADiDHIbRVzg0cNw1hMGg=",
+          "storedLength": 248,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS43MzI1NzQ2Nzk="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 332
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        },
+        {
+          "routine": "ZZ46ObjStruct.TextSmall.1",
+          "storedBase64": "N/yJFzO0NWsOAAoJAAEBAAAAAQCEAwAAAQB2ASi1L/1ghAJlCwBmVVFDAFE1jQGELFCtD6334QNIUP+wzwIAQFEAoaBwydFa1RF5hibaXYfVCAi2zltgh4v4EZFA5ZgP+y6ACgEZzw/qWIktBUUARwA3AF14rheeC+KXYAwIXCw/IqKihqglOgz8iEhZjiuRGUJeWGCSPFymKDUKeZwogpzu47rv60CwHjAhMesUAFdUHYpPZsTrCytABaCbdHvSCc/9wDzhuRxOi0947vkhBOTDw/Tg6mh1YK1KVQp14mAiS6TRuHWdJ+XCc9PqIkevSsM0kmqHhTLHcvM4UcwEEo7wg8G/uTtvb06w5n8MdiMLMwfZlzXIMNc9A0gRFLbrnlgWu2JTLInr5KVRg7ztzS0ufhnBku8F0Ik2492CUjQZ7xVUo8V4D5BuNBjvHGkN7cX7JH1pLlqf3nCGKwwaQmpj7NLjGhbHsIVDTxh0DQAA5+dmCFQJ5pNKdg9oO1jDM+uTcn42DbBw2QgKA0WKFsUM",
+          "storedLength": 402,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS43MzIzOTAwNTQ="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 924
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        }
+      ],
+      "compiledMethods": [
+        {
+          "name": "%%OIDGet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDIsValid",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%AddToSaveSet",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BindExport",
+          "argumentCount": 5,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BuildObjectGraph",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassIsLatestVersion",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassName",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Close",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Construct",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructCloneInit",
+          "argumentCount": 4,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Destruct",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%DispatchClassMethod",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetProperty",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchMethod",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetModified",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetMultidimProperty",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetProperty",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%Extends",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%GetParameter",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IncrementCount",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsA",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%New",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%NormalizeObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ObjectModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%OnAddToSaveSet",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnClose",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnNew",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnValidateObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OriginalNamespace",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%PackageName",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%RemoveFromSaveSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SerializeObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ValidateObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "L1",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "L2",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "L3",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "L4",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "L5",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "L6",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        }
+      ]
+    },
+    {
+      "id": "wide-name",
+      "name": "ZZ46ObjStruct.WideName",
+      "resolvedAs": "class",
+      "classDefined": true,
+      "routines": [
+        {
+          "routine": "ZZ46ObjStruct.WideName.0",
+          "storedBase64": "W0DTojO0NWsLAAoJAAEBAAAAAQA0AQAAAQDgACi1L/1gNAC1BgCiDDA2UG/SGBC7RtQhwpuVQitSqdLf2KmoGhJ7242Na3RCXBRuQvMI5PFWnP5/YDXn3hz+HIwIO8oUnCvM5x1+dXm/rn6Ac2zx+/0OvxleWOGEd2uDD37SEEjIyBRBGuzUIT9En5Hc5EmETgl6JVvcRLRCUzAp4AVERIfEM0cgBhx4642VJp6Gr93aOhXX4ljcikOdGWCJNdFY0q73bGM8Yseqq39SltqUNFQo//sEWohObMCJahTCAtgZUpbapLxwMgIHAASSAA4gxyG0Vc4NHDcNYTBo",
+          "storedLength": 252,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 20,
+              "base64": "Njc5MzUsNjQ1MS43MjU3MDIwMTI="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 332
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        },
+        {
+          "routine": "ZZ46ObjStruct.WideName.1",
+          "storedBase64": "ocNdbDO0NWsKAAoJAAEBAAAAAQBAAQAAAQD8ACi1L/1gQACVBwDUDaHDXWwztDVrCgAKCQAgggCvIiA7OzUwNTM2OTRBO1paNDZPYmpTdHJ1Y3QuV2lkZU5hbWW44yAhIokgiSFKiSJKmCOBI7m44SCbIyCBI7m44iAhAABpamt+BnpQbGFpbgF2AWMBYgFhBXpDYWbpAAALAAYAegCUA7UDuwPEA7EDAwB6AC1Oh2UVABAAAAAAACQAJQApADMANwA5ADwAQABDAEoATgBQAFMAVgAEAPj/9v/0//L/QFBYYABgAG0MEAAOAAMARsPr/wgAAwBK2QIACwADAJy9+v8FAAMABwDgEJAcWDg3bXRKOJ1tU7fzDA==",
+          "storedLength": 280,
+          "subnodes": [
+            {
+              "name": "INT",
+              "length": 19,
+              "base64": "Njc5MzUsNjQ1MS43MjU1MzU0Nw=="
+            }
+          ],
+          "indexEntry": {
+            "timestamp": "2026-12-31 01:47:31",
+            "size": 344
+          },
+          "database": {
+            "system": "",
+            "directory": "/usr/irissys/mgr/HSCUSTOM/"
+          }
+        }
+      ],
+      "compiledMethods": [
+        {
+          "name": "%%OIDGet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDIsValid",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%%OIDSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%AddToSaveSet",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BindExport",
+          "argumentCount": 5,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%BuildObjectGraph",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassIsLatestVersion",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ClassName",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Close",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Construct",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ConstructCloneInit",
+          "argumentCount": 4,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%Destruct",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%DispatchClassMethod",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchGetProperty",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchMethod",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetModified",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetMultidimProperty",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%DispatchSetProperty",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%Extends",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%GetParameter",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IncrementCount",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsA",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%IsModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%New",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%NormalizeObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ObjectModified",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%OnAddToSaveSet",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnClose",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnConstructClone",
+          "argumentCount": 3,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnNew",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OnValidateObject",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": true,
+          "abstract": true,
+          "own": false
+        },
+        {
+          "name": "%OriginalNamespace",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%PackageName",
+          "argumentCount": 0,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%RemoveFromSaveSet",
+          "argumentCount": 0,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SerializeObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%SetModified",
+          "argumentCount": 1,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "%ValidateObject",
+          "argumentCount": 2,
+          "classMethod": false,
+          "private": false,
+          "abstract": false,
+          "own": false
+        },
+        {
+          "name": "Caf\u00e9",
+          "argumentCount": 3,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "Plain",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "\u0394\u03b5\u03bb\u03c4\u03b1",
+          "argumentCount": 2,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        },
+        {
+          "name": "\u4e2d\u6587",
+          "argumentCount": 1,
+          "classMethod": true,
+          "private": false,
+          "abstract": false,
+          "own": true
+        }
+      ]
+    }
+  ]
+}

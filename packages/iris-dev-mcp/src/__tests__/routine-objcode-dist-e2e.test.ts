@@ -1,7 +1,9 @@
 /**
  * Story 46.2 (AC 46.2.3, AC 46.2.4, AC 46.2.8; Rules #36, #54, #59) - `iris_routine_objcode` end to end, offline: a real
  * MCP client over stdio, the BUILT dev server, and a local HTTP stand-in for IRIS whose route answers are assembled from
- * the committed captures (`fixtures/robj-captures.json`, code this repository authored).
+ * the committed captures (`fixtures/robj-captures.json` and `fixtures/robj-structure-captures.json`, code this repository
+ * authored). The Story 46.3 cases (AC 46.3.2 - 46.3.5; Rules #19, #46) read the method table, strings and method blocks the
+ * same way: what a list must hold comes from IRIS's compiled methods, or from the unpaged read of the same capture.
  *
  * The expected payload bytes do not come from the decoder under test. They come from the stored bytes themselves: each
  * Zstandard frame is located by its magic and decompressed here, a raw segment is the tail of the stored value, and the
@@ -17,6 +19,8 @@ import { zstdDecompressSync } from "node:zlib";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import type { Client } from "@modelcontextprotocol/client";
 import { formatHexDump } from "../tools/hex-dump.js";
+import { decodeObjectCode } from "../tools/objcode-decoder.js";
+import { inspectStructure } from "../tools/objcode-structure.js";
 import { connectDistServer } from "./dist-client-helpers.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -25,16 +29,22 @@ const ROUTE = "/api/executemcp/v2/routine/objcode";
 interface CapturedRoutine {
   routine: string;
   storedBase64: string;
+  storedLength: number;
+  subnodes: { name: string; length: number; base64: string }[];
+  indexEntry: unknown;
+  database: unknown;
 }
 interface CapturedFixture {
   name: string;
   resolvedAs: string;
   classDefined: boolean;
   routines: CapturedRoutine[];
+  compiledMethods?: { name: string; own: boolean; abstract: boolean }[];
 }
 
-const FIXTURES = (JSON.parse(readFileSync(path.join(HERE, "fixtures", "robj-captures.json"), "utf8")) as { fixtures: CapturedFixture[] })
-  .fixtures;
+const FIXTURES = ["robj-captures.json", "robj-structure-captures.json"].flatMap(
+  (file) => (JSON.parse(readFileSync(path.join(HERE, "fixtures", file), "utf8")) as { fixtures: CapturedFixture[] }).fixtures,
+);
 
 /** The route's `result` for `name`: a captured class, one captured routine, or nothing. */
 function routeResult(name: string, namespace: string): unknown {
@@ -217,4 +227,372 @@ describe("iris_routine_objcode through the built server and an MCP client (Story
     expect(text).toBe("no routine or class named 'ZZ46NoSuch' has object code in USER");
     expect(out).toMatchObject({ found: false, resolvedAs: "none", routines: [] });
   }, 60000);
+});
+
+// -- Story 46.3: the method table, strings and method blocks ----------
+
+interface Paged {
+  decoded: boolean;
+  inferredFrom: string;
+  total: number;
+  skipped: number;
+  returned: number;
+  truncated: boolean;
+  nextOffset?: number;
+}
+interface Row {
+  name: string;
+  classMethod?: boolean;
+  codeRoutine: number | null;
+  offset: number | null;
+  argumentCount: number | null;
+  verified: boolean;
+  reason?: string;
+}
+interface Item {
+  offset: number;
+  length: number;
+  text?: string;
+  truncated?: boolean;
+}
+interface Block {
+  methods: string[];
+  offset: number;
+  length: number;
+  returned: number;
+  truncated: boolean;
+  dump: string;
+}
+interface Entry extends Record<string, unknown> {
+  routine: string;
+  methodTable?: Paged & { entries: Row[] };
+  strings?: Paged & { verified: boolean; items: Item[] };
+  methodBlocks?: Paged & { items: Block[] };
+}
+interface Answer {
+  offset: number;
+  maxBytes: number;
+  method?: string;
+  methodFound?: boolean;
+  methodReason?: string;
+  routines: Entry[];
+}
+
+const ask = async (args: Record<string, unknown>): Promise<{ isError: boolean | undefined; text: string; out: Answer }> => {
+  const answer = await call(args);
+  return { ...answer, out: answer.out as unknown as Answer };
+};
+
+const payloadOfRoutine = (routine: string): Buffer => Buffer.concat(framesOf(storedOf(routine)));
+
+/** The bytes a hex dump shows, by payload offset. */
+function dumpBytes(dump: string, into: Map<number, number>): void {
+  for (const line of dump.split("\n")) {
+    const colon = line.indexOf(": ");
+    const start = Number.parseInt(line.slice(0, colon), 16);
+    line
+      .slice(colon + 2, 62)
+      .trim()
+      .split(" ")
+      .forEach((pair, i) => {
+        expect(into.has(start + i), `byte ${start + i} is dumped twice`).toBe(false);
+        into.set(start + i, Number.parseInt(pair, 16));
+      });
+  }
+}
+
+/** The unpaged structure of a captured class, from the source module. */
+function unpaged(name: string): ReturnType<typeof inspectStructure> {
+  const captured = FIXTURES.find((entry) => entry.name === name) as CapturedFixture;
+  return inspectStructure(
+    captured.routines.map((entry) => {
+      const decoded = decodeObjectCode(Buffer.from(entry.storedBase64, "base64"));
+      if (!decoded.decoded) throw new Error(decoded.reason);
+      return { routine: entry.routine, payload: decoded.payload, segmentLengths: decoded.segments.map((x) => x.uncompressedLength) };
+    }),
+  );
+}
+
+const CODE = "ZZ46ObjStruct.Code";
+const SAMPLE = "ZZ46ObjFixture.Sample";
+
+describe("the structure through the built server and an MCP client (Story 46.3)", () => {
+  it("a class: the method table with each offset and argument count, the strings, and a dump of each method's block", async () => {
+    const { out, text } = await ask({ name: SAMPLE });
+
+    const [zero, one] = out.routines as [Entry, Entry];
+    expect(zero.methodTable).toMatchObject({ decoded: true, total: 3, skipped: 0, returned: 3, truncated: false });
+    expect(zero.methodTable?.entries).toEqual([
+      { name: "Add", classMethod: true, codeRoutine: 1, offset: 52, argumentCount: 2, verified: true },
+      { name: "Greet", classMethod: true, codeRoutine: 1, offset: 62, argumentCount: 0, verified: true },
+      { name: "Three", classMethod: true, codeRoutine: 1, offset: 68, argumentCount: 3, verified: true },
+    ]);
+    expect(zero.strings).toBeUndefined();
+    expect(one.strings?.items.map((item) => item.text)).toContain("ZZ46-OBJ-FIXTURE-MARKER");
+    expect(one.strings).toMatchObject({ total: 7, returned: 7, verified: true, truncated: false });
+    const payload = payloadOfRoutine(`${SAMPLE}.1`);
+    expect(one.methodBlocks?.items).toEqual(
+      [
+        ["Add", 52, 10],
+        ["Greet", 62, 6],
+        ["Three", 68, 14],
+      ].map(([name, offset, length]) => ({
+        methods: [name],
+        offset,
+        length,
+        returned: length,
+        truncated: false,
+        dump: formatHexDump(payload.subarray(offset as number, (offset as number) + (length as number)), offset as number),
+      })),
+    );
+    expect(text).toContain("  Add: .1 at 0034, 2 arguments, class method\n");
+    expect(text).toContain(`Add: 10 bytes at 0034\n${one.methodBlocks?.items[0]?.dump}`);
+  }, 60000);
+
+  it("method: the descriptor's one row and the block that holds it, with no strings and no payload window", async () => {
+    const { isError, out, text } = await ask({ name: SAMPLE, method: "Greet" });
+
+    expect(isError).toBeFalsy();
+    expect(routeRequests.map((url) => [...url.searchParams.keys()])).toEqual([["name", "namespace"]]);
+    expect(out).toMatchObject({ method: "Greet", methodFound: true });
+    expect(out.methodReason).toBeUndefined();
+    expect(out.routines.map((entry) => entry.routine)).toEqual([`${SAMPLE}.0`, `${SAMPLE}.1`]);
+    expect(out.routines[0]?.methodTable).toMatchObject({ total: 3, returned: 1, truncated: false, entries: [{ name: "Greet" }] });
+    expect(out.routines[1]?.methodBlocks).toMatchObject({ total: 3, returned: 1, truncated: false, items: [{ methods: ["Greet"], offset: 62 }] });
+    for (const entry of out.routines) {
+      for (const key of ["strings", "dumpOf", "offset", "returned", "truncated", "dump"]) expect(entry, key).not.toHaveProperty(key);
+      expect(entry).toHaveProperty("header");
+    }
+    expect(text).not.toContain("showing");
+    expect(text).not.toContain("Strings of");
+  }, 60000);
+
+  it("method: only the code routine that holds the block, a .2 here; offset applies to that block only", async () => {
+    const whole = await ask({ name: "ZZ46ObjFixture.Mv", method: "Mv" });
+    const part = await ask({ name: "ZZ46ObjFixture.Mv", method: "Mv", offset: 51 });
+
+    expect(whole.out.routines.map((entry) => entry.routine)).toEqual(["ZZ46ObjFixture.Mv.0", "ZZ46ObjFixture.Mv.2"]);
+    expect(part.out.routines[0]?.methodTable?.returned, "the row is not paged away by offset").toBe(1);
+    const block = part.out.routines[1]?.methodBlocks?.items[0] as Block;
+    expect(block).toMatchObject({ offset: 47, truncated: false });
+    expect(block.returned).toBe(block.length - 4);
+    expect(block.dump).toBe(formatHexDump(payloadOfRoutine("ZZ46ObjFixture.Mv.2").subarray(51, 47 + block.length), 51));
+  }, 60000);
+
+  it("a method with no code offset is found, and has no block", async () => {
+    const { out } = await ask({ name: "ZZ46ObjFixture.Mv", method: "Plain" });
+
+    expect(out.methodFound).toBe(true);
+    expect(out.routines.map((entry) => entry.routine)).toEqual(["ZZ46ObjFixture.Mv.0"]);
+    expect(out.routines[0]?.methodTable?.entries).toEqual([
+      {
+        name: "Plain",
+        classMethod: true,
+        codeRoutine: null,
+        offset: null,
+        argumentCount: null,
+        verified: false,
+        reason: "no code offset: entry kind 133, value 1",
+      },
+    ]);
+  }, 60000);
+
+  it("an unknown method is a normal result: methodFound false, the reason, no row", async () => {
+    const { isError, out, text } = await ask({ name: SAMPLE, method: "add" });
+
+    const reason = "no method named 'add' has an entry in the method table (names are case-sensitive; abstract and inherited methods have no entry)";
+    expect(isError).toBeFalsy();
+    expect(out).toMatchObject({ method: "add", methodFound: false, methodReason: reason });
+    expect(out.routines.map((entry) => entry.routine)).toEqual([`${SAMPLE}.0`]);
+    expect(out.routines[0]?.methodTable).toMatchObject({ returned: 0, entries: [] });
+    expect(text.startsWith(`${reason}\n\n`)).toBe(true);
+  }, 60000);
+
+  it("method on a routine: only a class has a method table", async () => {
+    const { isError, out } = await ask({ name: "ZZ46ObjFixtureRtn", method: "Add" });
+
+    expect(isError).toBeFalsy();
+    expect(out).toMatchObject({ methodFound: false, methodReason: "'ZZ46ObjFixtureRtn' is a routine: only a class has a method table" });
+    expect(out.routines.map((entry) => entry.routine)).toEqual(["ZZ46ObjFixtureRtn"]);
+    expect(out.routines[0]).not.toHaveProperty("strings");
+    expect(out.routines[0]).not.toHaveProperty("dump");
+  }, 60000);
+
+  it("X.1 alone has strings and no blocks; X.0 alone has unverified rows that ask for the class", async () => {
+    const one = await ask({ name: `${SAMPLE}.1` });
+    const zero = await ask({ name: `${SAMPLE}.0` });
+
+    expect(one.out.routines[0]?.strings?.total).toBe(7);
+    expect(one.out.routines[0]).not.toHaveProperty("methodBlocks");
+    expect(zero.out.routines[0]?.methodTable?.entries.map((row) => [row.verified, row.reason])).toEqual(
+      Array.from({ length: 3 }, () => [false, "code routine .1 is not in this response; ask for the class"]),
+    );
+  }, 60000);
+
+  it("refuses an empty method and a 221-character one with invalid-params, and sends the route nothing", async () => {
+    for (const method of ["", "M".repeat(221)]) {
+      const result = await call({ name: SAMPLE, method });
+      expect(result.isError, String(method.length)).toBe(true);
+      expect(result.text).toMatch(/^MCP error -32602: /);
+    }
+    expect(routeRequests).toHaveLength(0);
+  }, 60000);
+
+  it("a default call: 64 rows, 64 strings of at most 80 characters, and 1024 block bytes per code routine, each list saying it is cut", async () => {
+    for (const maxBytes of [undefined, 4096]) {
+      const { out, text } = await ask({ name: CODE, ...(maxBytes === undefined ? {} : { maxBytes }) });
+      const [zero, one] = out.routines as [Entry, Entry];
+
+      expect(zero.methodTable).toMatchObject({ total: 111, returned: 64, truncated: true });
+      expect(zero.methodTable?.entries).toHaveLength(64);
+      expect(one.strings).toMatchObject({ total: 117, returned: 64, truncated: true });
+      expect(one.strings?.items).toHaveLength(64);
+      expect(one.methodBlocks?.truncated).toBe(true);
+      expect(one.methodBlocks?.items.reduce((sum, block) => sum + block.returned, 0)).toBe(1024);
+      expect(text).toContain(
+        `64 of 111 entries; truncated, pass offset=${zero.methodTable?.nextOffset} to continue or method=<name> for one method`,
+      );
+      expect(text).toContain(`64 of 117 strings; truncated, pass offset=${one.strings?.nextOffset} to continue`);
+      expect(text).toContain(`of 110 blocks; truncated, pass offset=${one.methodBlocks?.nextOffset} to continue or method=<name>`);
+    }
+    const small = await ask({ name: CODE, maxBytes: 16 });
+    expect(small.out.routines[1]?.methodBlocks?.items.reduce((sum, block) => sum + block.returned, 0)).toBe(16);
+    const large = await ask({ name: "ZZ46ObjFixture.Large" });
+    const long = large.out.routines[1]?.strings?.items.filter((item) => item.length === 21000) ?? [];
+    expect(long).toHaveLength(9);
+    expect(long.every((item) => item.truncated === true && item.text?.length === 80)).toBe(true);
+  }, 60000);
+
+  it("the rows and the strings continue by nextOffset with no gap and no repeat", async () => {
+    const compiled = FIXTURES.find((entry) => entry.name === CODE)?.compiledMethods?.filter((method) => method.own) ?? [];
+    const rows: string[] = [];
+    for (let offset: number | undefined = 0; offset !== undefined; ) {
+      const table: (Paged & { entries: Row[] }) | undefined = (await ask({ name: CODE, offset })).out.routines[0]?.methodTable;
+      expect(table?.skipped).toBe(rows.length);
+      rows.push(...(table?.entries.map((row) => row.name) ?? []));
+      offset = table?.nextOffset;
+    }
+    expect(rows).toHaveLength(111);
+    expect([...rows].sort()).toEqual(compiled.map((method) => method.name).sort());
+
+    const strings: number[] = [];
+    for (let offset: number | undefined = 0; offset !== undefined; ) {
+      const list: (Paged & { items: Item[] }) | undefined = (await ask({ name: `${CODE}.1`, offset })).out.routines[0]?.strings;
+      strings.push(...(list?.items.map((item) => item.offset) ?? []));
+      offset = list?.nextOffset;
+    }
+    const whole = unpaged(CODE)[1]?.strings;
+    if (!whole?.decoded) throw new Error("no strings");
+    expect(whole.items.length).toBeGreaterThan(64);
+    expect(strings).toEqual(whole.items.map((item) => item.offset));
+  }, 60000);
+
+  it("without method, the blocks continue by nextOffset through every block with no gap and no repeat", async () => {
+    const table = unpaged(CODE)[1]?.methodBlocks;
+    if (!table?.decoded) throw new Error("no blocks");
+    const expected = table.items.flatMap((block) => block.ranges.flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i)));
+    const paged = new Map<number, number>();
+    for (let offset: number | undefined = 0; offset !== undefined; ) {
+      const list: (Paged & { items: Block[] }) | undefined = (await ask({ name: CODE, offset })).out.routines[1]?.methodBlocks;
+      const from: number = offset;
+      const before = table.items.filter((block) => block.ranges.every(([, end]) => end <= from)).length;
+      expect(list?.skipped, `skipped at ${from}`).toBe(before);
+      for (const block of list?.items ?? []) dumpBytes(block.dump, paged);
+      offset = list?.nextOffset;
+    }
+    expect([...paged.keys()]).toEqual(expected);
+  }, 120000);
+
+  it("method takes a name outside Latin-1", async () => {
+    const { out } = await ask({ name: "ZZ46ObjStruct.WideName", method: "\u4e2d\u6587" });
+
+    expect(out.methodFound).toBe(true);
+    expect(out.routines[0]?.methodTable?.entries).toMatchObject([{ name: "\u4e2d\u6587", argumentCount: 1, verified: true }]);
+    expect(out.routines[1]?.methodBlocks?.items).toMatchObject([{ methods: ["\u4e2d\u6587"] }]);
+  }, 60000);
+
+  it("a long block continues by nextOffset to its end, across the segment boundary, and equals the block dumped at once", async () => {
+    const table = unpaged(CODE)[1]?.methodBlocks;
+    if (!table?.decoded) throw new Error("no blocks");
+    const crossing = table.items.find((block) => block.ranges.length > 1);
+    if (!crossing) throw new Error("no crossing block");
+    const method = crossing.methods[0] as string;
+    const payload = payloadOfRoutine(`${CODE}.1`);
+    const expected = new Map(crossing.ranges.flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => [a + i, payload[a + i] as number])));
+
+    const paged = new Map<number, number>();
+    let calls = 0;
+    for (let offset: number | undefined = 0; offset !== undefined; calls += 1) {
+      const list: (Paged & { items: Block[] }) | undefined = (await ask({ name: CODE, method, offset, maxBytes: 100 })).out.routines[1]
+        ?.methodBlocks;
+      const block = list?.items[0] as Block;
+      expect(block.length).toBe(crossing.length);
+      expect(block.returned).toBeLessThanOrEqual(100);
+      expect(block.truncated).toBe(list?.truncated);
+      dumpBytes(block.dump, paged);
+      offset = list?.nextOffset;
+    }
+    expect(calls).toBe(Math.ceil(crossing.length / 100));
+    expect(paged).toEqual(expected);
+
+    const once = (await ask({ name: CODE, method, maxBytes: 4096 })).out.routines[1]?.methodBlocks?.items[0] as Block;
+    const all = new Map<number, number>();
+    dumpBytes(once.dump, all);
+    expect(all).toEqual(expected);
+    expect(once.dump).toContain(`\n${(crossing.ranges[1]?.[0] as number).toString(16).toUpperCase()}: `);
+  }, 60000);
+
+  it("a default call on every committed fixture stays within 50,000 characters, of text and of structuredContent", async () => {
+    for (const entry of FIXTURES) {
+      const { out, text } = await ask({ name: entry.name });
+      expect(text.length, entry.name).toBeLessThanOrEqual(50000);
+      expect(JSON.stringify(out).length, entry.name).toBeLessThanOrEqual(50000);
+    }
+  }, 120000);
+
+  it("without method, every field of the 46.2 response is what the captures give; only the three parts are added", async () => {
+    for (const entry of FIXTURES) {
+      const { out } = await ask({ name: entry.name });
+      const routines = out.routines.map(({ methodTable: _t, strings: _s, methodBlocks: _b, ...rest }) => rest);
+
+      const expected = entry.routines.map((captured) => {
+        const stored = Buffer.from(captured.storedBase64, "base64");
+        const decoded = decodeObjectCode(stored);
+        if (!decoded.decoded) throw new Error(decoded.reason);
+        const payload = payloadOfRoutine(captured.routine);
+        // A raw segment is not a frame: then the payload is the decoder's (the 46.2 module, pinned by its own tests).
+        const bytes = payload.length === decoded.payload.length ? payload : Buffer.from(decoded.payload);
+        const returned = Math.min(1024, bytes.length);
+        return {
+          routine: captured.routine,
+          database: captured.database,
+          indexEntry: captured.indexEntry,
+          subnodes: captured.subnodes.map((sub) => {
+            const value = Buffer.from(sub.base64, "base64");
+            const printable = value.length > 0 && value.every((byte) => byte >= 0x20 && byte <= 0x7e);
+            return {
+              name: sub.name,
+              length: sub.length,
+              hex: value.toString("hex").toUpperCase(),
+              ...(printable ? { text: value.toString("latin1") } : {}),
+            };
+          }),
+          storedLength: stored.length,
+          decoded: true,
+          header: decoded.header,
+          segments: decoded.segments,
+          decompressedLength: bytes.length,
+          dumpOf: "decompressed",
+          offset: 0,
+          returned,
+          truncated: returned < bytes.length,
+          dump: formatHexDump(bytes.subarray(0, returned), 0),
+        };
+      });
+      expect(routines, entry.name).toEqual(expected);
+      expect(Object.keys(out).sort(), entry.name).toEqual(
+        ["classDefined", "found", "inference", "irisVersion", "maxBytes", "name", "namespace", "offset", "resolvedAs", "routines"],
+      );
+    }
+  }, 120000);
 });

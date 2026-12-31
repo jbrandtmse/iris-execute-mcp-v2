@@ -21,7 +21,12 @@
  *  - the matrix rows: `.cls` suffix, a routine name, a name with no object code, a class saved but never compiled, and the
  *    names the route refuses before any read;
  *  - a least-privilege account (`%Development:U` plus read on NS1's database, no `%All`, no NS2 database resource) that reads
- *    NS1's class and the IRISLIB routine and is refused on NS2 with IRIS's `<PROTECT>` text.
+ *    NS1's class and the IRISLIB routine and is refused on NS2 with IRIS's `<PROTECT>` text;
+ *  - Story 46.3 (AC 46.3.1 kept true on the build under test; Rules #34, #54): the method table, strings and method blocks of
+ *    six system classes (deployed, persistent, with a `.2`, with seven code segments), paged to the end, decoded fields only:
+ *    every part decoded, every row with an offset verified, and each declared, non-abstract method's argument count, class flag
+ *    and private flag equal to `%Dictionary.CompiledMethod`; and `ZZ46ObjGate.Sample`, compiled with different method sets in
+ *    NS1 and NS2, whose table is each namespace's own.
  *
  * Arming: runs only with `IRIS_REQUIRE_LIVE=1` (or `true`), against the target named by `IRIS_HOST`/`IRIS_PORT`/`IRIS_USERNAME`/
  * `IRIS_PASSWORD`/`IRIS_NAMESPACE` (`@iris-mcp/shared/test-helpers/live-target`). NS1 is `IRIS_NAMESPACE` (HSCUSTOM in CI and in the
@@ -40,6 +45,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
   IrisApiError,
   IrisHttpClient,
+  atelierPath,
   buildToolContext,
   loadConfig,
   negotiateVersion,
@@ -53,6 +59,7 @@ import { docPutTool } from "../tools/doc.js";
 import { globalHexdumpTool } from "../tools/global.js";
 import { formatHexDump } from "../tools/hex-dump.js";
 import { decodeObjectCode } from "../tools/objcode-decoder.js";
+import { inspectStructure, type MethodBlock } from "../tools/objcode-structure.js";
 import { routineObjcodeTool } from "../tools/routine.js";
 import { readStoredLines, removeStored } from "./live-doc-helpers.js";
 import { isMissingUserError, namespaceDatabaseResource } from "./live-principal-helpers.js";
@@ -254,7 +261,15 @@ beforeAll(async () => {
   const resource = await namespaceDatabaseResource(client, NS1);
   await removeFixtures();
   await createClass(SAMPLE, NS1, MARKER1, true);
-  await createClass(SAMPLE, NS2, MARKER2, true);
+  // NS2's class has one method more than NS1's, so a table read from the wrong namespace shows (Story 46.3).
+  await createClass(SAMPLE, NS2, MARKER2, true, [
+    ...classLines(SAMPLE, MARKER2).slice(0, -1),
+    "ClassMethod Second(a, b) As %String",
+    "{",
+    "    Quit a_b",
+    "}",
+    "}",
+  ]);
   await createClass(NOCODE, NS1, MARKER1, false);
   await createClass(LARGE, NS1, MARKER1, true, literalClassLines(LARGE, Array.from({ length: LARGE_METHODS }, largeLiteral)));
   wideLiterals = Array.from({ length: WIDE_METHODS }, wideLiteral);
@@ -670,5 +685,201 @@ describe("a least-privilege account reads NS1 and IRISLIB and is refused on NS2 
     expect(error, "name 1x must be refused").toBeInstanceOf(IrisApiError);
     expect((error as IrisApiError).message).toContain("Invalid routine or class name");
     expect((error as IrisApiError).message).not.toContain("<PROTECT>");
+  }, 60000);
+});
+
+// -- Story 46.3: the method table, strings and method blocks ----------
+
+interface Paged {
+  decoded: boolean;
+  reason?: string;
+  total: number;
+  truncated: boolean;
+  nextOffset?: number;
+}
+interface Row {
+  name: string;
+  classMethod?: boolean;
+  private?: boolean;
+  propertyMethod?: boolean;
+  codeRoutine: number | null;
+  offset: number | null;
+  argumentCount: number | null;
+  verified: boolean;
+  reason?: string;
+}
+interface StructureEntry {
+  routine: string;
+  decoded: boolean;
+  segments?: unknown[];
+  decompressedLength?: number;
+  methodTable?: Paged & { entries: Row[] };
+  strings?: Paged & { items: { offset: number; length: number; wide?: boolean }[] };
+  methodBlocks?: Paged & { items: { methods: string[]; offset: number; length: number; returned: number }[] };
+}
+
+/** Inspect through the real handler and return the routine entries. */
+async function structureOf(args: Record<string, unknown>): Promise<StructureEntry[]> {
+  return (await inspect(ctx, args)).routines as unknown as StructureEntry[];
+}
+
+/** Every method IRIS compiled into `cls`, from the dictionary. */
+async function compiledMethods(cls: string, namespace: string) {
+  const response = await client.post(atelierPath(atelierVersion, namespace, "action/query"), {
+    query:
+      'SELECT Name, $LISTLENGTH(FormalSpecParsed) AS Arguments, ClassMethod, Private, Abstract, Origin, CodeMode, _Language AS Lang FROM %Dictionary.CompiledMethod WHERE "parent" = ?',
+    parameters: [cls],
+  });
+  const rows = (response.result as { content: Array<Record<string, unknown>> }).content;
+  return rows.map((row) => ({
+    name: String(row["Name"]),
+    argumentCount: Number(row["Arguments"] || 0),
+    classMethod: Number(row["ClassMethod"]) === 1,
+    private: Number(row["Private"]) === 1,
+    abstract: Number(row["Abstract"]) === 1,
+    own: row["Origin"] === cls,
+    codeMode: String(row["CodeMode"] ?? ""),
+    language: String(row["Lang"] ?? ""),
+  }));
+}
+
+/** Every row of the class's method table, paged to the end by `nextOffset`. */
+async function allRows(cls: string): Promise<Row[]> {
+  const rows: Row[] = [];
+  let total = -1;
+  for (let offset: number | undefined = 0; offset !== undefined; ) {
+    const table: StructureEntry["methodTable"] = (await structureOf({ name: cls, namespace: NS1, offset, maxBytes: 16 }))[0]?.methodTable;
+    expect(table?.decoded, `${cls}: ${table?.reason}`).toBe(true);
+    total = table?.total ?? -1;
+    rows.push(...(table?.entries ?? []));
+    offset = table?.nextOffset;
+  }
+  expect(rows, `${cls}: paged to the end`).toHaveLength(total);
+  return rows;
+}
+
+/** The longest method block of a class, read by the module from the route's own bytes. */
+async function longestBlock(cls: string): Promise<MethodBlock> {
+  const raw = await route(cls, NS1);
+  const whole = inspectStructure(
+    raw.routines.map((routineEntry) => {
+      const decoded = decodeObjectCode(Buffer.from(routineEntry.storedBase64, "base64"));
+      if (!decoded.decoded) throw new Error(decoded.reason);
+      return { routine: routineEntry.routine, payload: decoded.payload, segmentLengths: decoded.segments.map((x) => x.uncompressedLength) };
+    }),
+  );
+  const blocks = whole.flatMap((routine) => (routine.methodBlocks?.decoded ? routine.methodBlocks.items : []));
+  return blocks.reduce((best, block) => (block.length > best.length ? block : best));
+}
+
+const STRUCTURE_CLASSES = [
+  { cls: "%Library.File", code: 1 },
+  { cls: "%ASQ.Iterator", code: 1 },
+  { cls: "%SYS.TokenAuth", code: 1 },
+  { cls: "%csr.csp.IFBASIC", code: 2 },
+  { cls: "Ens.BusinessProcess", code: 1 },
+  { cls: "HS.FHIR.vDSTU2.Model.Base.ElementDefinition", code: 1 },
+];
+
+describe("the structure of system classes, asserted on decoded fields only (Story 46.3, Rules #36, #54, DW-799)", () => {
+  for (const entry of STRUCTURE_CLASSES) {
+    it(`${entry.cls}: every part decodes, every offset is verified, and the declared methods match the dictionary`, async (testCtx) => {
+      if (skipReason) return testCtx.skip();
+
+      const first = await structureOf({ name: entry.cls, namespace: NS1 });
+      expect(first.map((routine) => routine.routine)).toEqual(
+        Array.from({ length: entry.code + 1 }, (_, k) => `${entry.cls}.${k}`),
+      );
+      for (const routine of first.slice(1)) {
+        expect(routine.strings?.decoded, `${routine.routine}: ${routine.strings?.reason}`).toBe(true);
+        expect(routine.methodBlocks?.decoded, `${routine.routine}: ${routine.methodBlocks?.reason}`).toBe(true);
+        for (const block of routine.methodBlocks?.items ?? []) {
+          expect(block.offset + block.length, routine.routine).toBeLessThanOrEqual(routine.decompressedLength as number);
+        }
+      }
+      expect(JSON.stringify(first).length).toBeLessThanOrEqual(50000);
+
+      const rows = await allRows(entry.cls);
+      for (const row of rows) {
+        if (row.offset !== null) expect(row.verified, `${entry.cls} ${row.name}: ${row.reason}`).toBe(true);
+      }
+      const declared = (await compiledMethods(entry.cls, NS1)).filter((method) => method.own && !method.abstract);
+      // Only a generator that wrote no code, or a JavaScript method, has no entry.
+      const absent = declared.filter((method) => !rows.some((row) => row.name === method.name));
+      expect(
+        absent.filter((method) => !/generator/i.test(method.codeMode) && method.language !== "javascript"),
+        `${entry.cls}: declared methods without a row`,
+      ).toEqual([]);
+      let compared = 0;
+      for (const method of declared) {
+        const row = rows.find((candidate) => candidate.name === method.name);
+        if (!row) continue;
+        if (row.argumentCount !== null) {
+          compared += 1;
+          expect(row.argumentCount, `${entry.cls} ${method.name} arguments`).toBe(method.argumentCount);
+        }
+        if (!row.propertyMethod) {
+          expect([row.classMethod, row.private === true], `${entry.cls} ${method.name} class, private`).toEqual([
+            method.classMethod,
+            method.private,
+          ]);
+        }
+      }
+      expect(compared, `${entry.cls}: declared methods compared`).toBeGreaterThan(0);
+
+      for (let k = 1; k <= entry.code; k += 1) {
+        const routine = `${entry.cls}.${k}`;
+        let count = 0;
+        let total = -1;
+        for (let offset: number | undefined = 0; offset !== undefined; ) {
+          const read: StructureEntry | undefined = (await structureOf({ name: routine, namespace: NS1, offset, maxBytes: 16 }))[0];
+          expect(read?.strings?.decoded, `${routine}: ${read?.strings?.reason}`).toBe(true);
+          for (const item of read?.strings?.items ?? []) {
+            expect(item.offset + item.length * (item.wide ? 2 : 1), routine).toBeLessThan(read?.decompressedLength as number);
+          }
+          total = read?.strings?.total ?? -1;
+          count += read?.strings?.items.length ?? 0;
+          offset = read?.strings?.nextOffset;
+        }
+        expect(count, `${routine}: strings paged to the end`).toBe(total);
+      }
+
+      // The longest block of the class, asked for by name: the dump may use all of maxBytes.
+      const longest = await longestBlock(entry.cls);
+      const one = await structureOf({ name: entry.cls, namespace: NS1, method: longest.methods[0], maxBytes: 4096 });
+      const shown = one.flatMap((routine) => routine.methodBlocks?.items ?? []).find((block) => block.offset === longest.offset);
+      expect(shown, `${entry.cls} ${longest.methods[0]}`).toMatchObject({ length: longest.length, returned: Math.min(longest.length, 4096) });
+    }, 300000);
+  }
+
+  it("at least one of those classes has a block longer than the 1024 bytes a call without method may dump", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+    const lengths: number[] = [];
+    for (const entry of STRUCTURE_CLASSES) lengths.push((await longestBlock(entry.cls)).length);
+    expect(Math.max(...lengths)).toBeGreaterThan(1024);
+  }, 300000);
+
+  it("HS.FHIR.vDSTU2.Model.Base.ElementDefinition.1 has seven or more segments", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+    const [, one] = await structureOf({ name: "HS.FHIR.vDSTU2.Model.Base.ElementDefinition", namespace: NS1 });
+    expect(one?.segments?.length).toBeGreaterThanOrEqual(7);
+  }, 60000);
+});
+
+describe("the method table is each namespace's own (Story 46.3, Rule #34)", () => {
+  it("ZZ46ObjGate.Sample: NS1's table holds Marker only, NS2's holds Marker and Second, each as compiled there", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    for (const [namespace, names] of [
+      [NS1, ["Marker"]],
+      [NS2, ["Marker", "Second"]],
+    ] as const) {
+      const [zero] = await structureOf({ name: SAMPLE, namespace });
+      expect(zero?.methodTable?.entries.map((row) => row.name), namespace).toEqual([...names]);
+      const declared = (await compiledMethods(SAMPLE, namespace)).filter((method) => method.own);
+      expect(zero?.methodTable?.entries.map((row) => [row.name, row.argumentCount]), namespace).toEqual(
+        declared.map((method) => [method.name, method.argumentCount]).sort(),
+      );
+    }
   }, 60000);
 });
