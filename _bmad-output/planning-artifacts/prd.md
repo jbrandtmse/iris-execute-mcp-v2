@@ -41,7 +41,7 @@ workflowType: 'prd'
 
 ## Executive Summary
 
-IRIS MCP v2 is an open-source suite of five Model Context Protocol (MCP) servers that deliver full AI controllability of InterSystems IRIS. It replaces the existing `iris-execute-mcp` (8 tools) and `mcp-server-iris` (10 tools) with 110 consolidated tools (plus one framework tool, `iris_server_profiles`, on each server) spanning development, administration, interoperability, operations, and data management — all communicating exclusively through the IRIS web port via HTTP/REST.
+IRIS MCP v2 is an open-source suite of five Model Context Protocol (MCP) servers that deliver full AI controllability of InterSystems IRIS. It replaces the existing `iris-execute-mcp` (8 tools) and `mcp-server-iris` (10 tools) with 112 consolidated tools (plus one framework tool, `iris_server_profiles`, on each server) spanning development, administration, interoperability, operations, and data management — all communicating exclusively through the IRIS web port via HTTP/REST.
 
 The v1 servers proved that AI agents want to work with IRIS. What held them back was coverage (only 18 tools covering basic development) and friction (SuperServer native driver dependency that blocks containerized and remote environments). v2 removes both barriers: comprehensive coverage across every major IRIS management surface, and zero-friction connectivity using the Atelier REST API and a self-bootstrapping custom REST service that requires only `npm install` and web port access.
 
@@ -55,7 +55,7 @@ Target users are IRIS developers using AI coding assistants (primary), system ad
 - **Atelier API first** — 70% of the development server's tools use the battle-tested REST API that powers the VS Code ObjectScript extension. Custom ObjectScript REST services only where Atelier doesn't reach.
 - **Self-bootstrapping installation** — servers detect missing IRIS-side components and auto-deploy via the Atelier API. If privileges are insufficient, explicit manual instructions are provided. IPM (`zpm "install iris-execute-mcp-v2"`) serves as a single-command fallback.
 - **Suite architecture** keeps each server in the 9-22 tool sweet spot, avoiding the LLM performance cliff that occurs past ~20 tools. GitHub's evidence: reducing from 40 to 13 tools improved benchmarks 2-5% with 400ms latency reduction.
-- **Full management surface coverage** — 110 tools across 5 servers (115 advertised entries: each server also advertises `iris_server_profiles`) covering everything from ObjectScript compilation to OAuth2 client registration, production lifecycle management, and Prometheus metrics export.
+- **Full management surface coverage** — 112 tools across 5 servers (117 advertised entries: each server also advertises `iris_server_profiles`) covering everything from ObjectScript compilation to OAuth2 client registration, production lifecycle management, and Prometheus metrics export.
 
 ## Project Classification
 
@@ -83,7 +83,7 @@ Target users are IRIS developers using AI coding assistants (primary), system ad
 
 ### Technical Success
 
-- All 110 consolidated tools implemented and functional across all 5 servers
+- All 112 consolidated tools implemented and functional across all 5 servers
 - Zero SuperServer/native driver dependencies — web port HTTP only
 - MCP specification compliance: revisions 2025-11-25 (pagination, tool annotations, listChanged, structured output) and 2026-07-28, both served over stdio by one process on the MCP TypeScript SDK v2 (FR161), with form elicitation for the confirmation gates on clients that declare it (FR162; Epic 43)
 - Self-bootstrap succeeds fully with %Admin_Manage privileges; degrades gracefully with %Development only
@@ -92,7 +92,7 @@ Target users are IRIS developers using AI coding assistants (primary), system ad
 
 ### Measurable Outcomes
 
-- **Completeness:** 110/110 tools passing integration tests against IRIS Community Edition
+- **Completeness:** 112/112 tools passing integration tests against IRIS Community Edition
 - **Reliability:** All Atelier API-based tools match VS Code extension behavior (same endpoints, same error handling)
 - **Documentation:** Every tool has a description sufficient for LLM tool selection (tested by having Claude correctly choose the right tool for 20 natural-language prompts)
 
@@ -199,8 +199,8 @@ Mei is a data analyst who uses IRIS as the backend for a document management sys
 
 ### Installation & Distribution
 
-- **Primary distribution:** npm registry. Every `@iris-mcp/*` package shares one version (`1.0.0` was published 2026-11-21 with provenance, with no beta tag), and every package requires Node.js `>=22.17.0`. Tool counts are the package tools; each server also advertises the framework tool `iris_server_profiles`, so a server lists one more (`fixtures/tools-list-snapshot.json`: 115 entries, 110 package tools plus 5):
-  - `@iris-mcp/dev` — Development tools (32 tools, 33 advertised)
+- **Primary distribution:** npm registry. Every `@iris-mcp/*` package shares one version (`1.0.0` was published 2026-11-21 with provenance, with no beta tag), and every package requires Node.js `>=22.17.0`. Tool counts are the package tools; each server also advertises the framework tool `iris_server_profiles`, so a server lists one more (`fixtures/tools-list-snapshot.json`: 117 entries, 112 package tools plus 5):
+  - `@iris-mcp/dev` — Development tools (34 tools, 35 advertised)
   - `@iris-mcp/admin` — Administration tools (26 tools, 27 advertised)
   - `@iris-mcp/interop` — Interoperability tools (24 tools, 25 advertised)
   - `@iris-mcp/ops` — Operations tools (21 tools, 22 advertised)
@@ -726,7 +726,7 @@ Sourced from GitHub issue #1, an external user's security report on commit `9a2f
 - FR164: Operator can turn the automatic install of the IRIS side off (`IRIS_AUTO_INSTALL`, and per profile `autoInstall`; default on). The `read-only` preset forces it off, and an explicit "on" with that preset fails startup naming the conflict. With it off, the server never installs, upgrades or repairs the IRIS side; on a missing or out-of-date IRIS side, the tools that need the custom REST service return a clear refusal naming how to install, and Atelier-only tools keep working. (Epic 45, Story 45.2)
 - FR165: IRIS administrator can remove the IRIS side completely: the web application, the `%ALL` package mapping and the classes, plus the `%ALL` namespace and `^UnitTestRoot` only when the recorded install created them and nobody else uses or changed them. (Epic 45, Story 45.3)
 - FR166: Under the `block` data policy, the raw-read and code-execution tools (at least `iris_sql_query`, `iris_sql_execute`, `iris_global_get`, `iris_global_list`, `iris_global_hexdump` (Epic 46), `iris_execute_command` and `iris_execute_classmethod`) are turned off for that profile unless an operator re-enables one explicitly; under `redact` or `block`, each server says at startup which of them are enabled. (Epic 45, Story 45.4)
-- FR167: Developer can get the value of a global node as a hex dump in ZZDUMP's layout (2 hex digits per character, or 4 when the value has wide characters), with truncation reported, through a read-only tool that runs no code. (Epic 46, Story 46.1)
+- FR167: Developer can get the value of a global node as a hex dump in ZZDUMP's layout (2 hex digits per character, or 4 when the value has wide characters), with truncation reported, through a read-only tool that runs no code. The dump is formatted server-side on IRIS (only IRIS knows whether a value is wide), never by passing `ZZDUMP` through `iris_execute_command`, which does not honor ZZDUMP's text column and rejects some call forms (`ZZDUMP("x")`) with `<SYNTAX>`; see the proposal's probe record, C1 (owner direction 2026-11-29; spine AD-12 recorded exception). (Epic 46, Story 46.1)
 - FR168: Developer can inspect a routine's or class's compiled object code: the decoded header, the decompressed payload as a hex dump, and, for a class, the method table, the name pool and each method block. Structure is labelled as inferred; the tool is read-only and is not a disassembler. (Epic 46, Stories 46.2 and 46.3)
 
 Release requirement (non-functional): releases run only from a tagged commit with green CI, through an approved protected environment, with npm provenance. (Epic 42, Stories 42.3 and 42.5)

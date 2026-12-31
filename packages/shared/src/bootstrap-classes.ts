@@ -1,7 +1,7 @@
 /**
  * Embedded ObjectScript class content for the ExecuteMCPv2 REST service.
  *
- * Contains all 35 production classes as string literals, keyed by their
+ * Contains all 36 production classes as string literals, keyed by their
  * document name (e.g. "ExecuteMCPv2.Utils.cls"). These are deployed to
  * IRIS via the Atelier PUT /doc endpoint during bootstrap.
  *
@@ -31,7 +31,7 @@
  * packages/shared/package.json. Compared against
  * `ExecuteMCPv2.Setup_GetBootstrapVersion()` at MCP server startup.
  */
-export const BOOTSTRAP_VERSION = "1.3.0+13.864f12b75f7b";
+export const BOOTSTRAP_VERSION = "1.3.0+15.ffa7ae64ec9d";
 
 export interface BootstrapClass {
   name: string;
@@ -1300,7 +1300,7 @@ Parameter GUARDTEXT = "changed nothing: it was called inside a transaction durin
 /// deployment, an equal semver and sequence with a different hash, the
 /// <code>"dev"</code> placeholder and any unparseable value are left in place
 /// with a warning.</p>
-Parameter BOOTSTRAPVERSION = "1.3.0+13.864f12b75f7b";
+Parameter BOOTSTRAPVERSION = "1.3.0+15.ffa7ae64ec9d";
 
 /// Register the <code>/api/executemcp/v2</code> web application.
 /// <p>Creates or updates the web application to route requests to
@@ -6096,6 +6096,144 @@ ClassMethod ListGlobals() As %Status
         Do tResult.%Set("globals", tList)
         Do tResult.%Set("count", tList.%Size(), "number")
         If tFilter '= "" Do tResult.%Set("filter", tFilter)
+        Do ..RenderResponseBody($$$OK, , tResult)
+    } Catch ex {
+        Set $NAMESPACE = tOrigNS
+        Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(ex.AsStatus()))
+        Set tSC = $$$OK
+    }
+    Quit tSC
+}
+
+/// Render a window of a value as a hex dump in the layout of the terminal
+/// <code>ZZDUMP</code> command.
+/// <p>Pure: no I/O, no globals. The window is <var>pCount</var> characters of
+/// <var>pValue</var> starting after the first <var>pOffset</var> characters.
+/// A narrow value (<var>pWide</var> false) gets 16 characters per line with 2 hex
+/// digits each; a wide value gets 8 per line with 4 digits. Every line is its
+/// label (the absolute character offset in uppercase hex, zero-padded to at least
+/// 4 digits and never truncated, then <code>": "</code>), one hex group per
+/// character each followed by a space, padding to 62 characters, and the text
+/// column, where codes 0-31 and 127-159 show as <code>.</code> and every other
+/// character shows as itself. Lines are joined with a line feed, with no leading
+/// or trailing one; an empty window gives <code>""</code>.</p>
+/// <p>The result is built as a string and never written to a device, because the
+/// tab to the text column is not honored under I/O redirection.</p>
+ClassMethod FormatDump(pValue As %String, pOffset As %Integer, pCount As %Integer, pWide As %Boolean) As %String
+{
+    Set tPerLine = $Select(pWide: 8, 1: 16)
+    Set tDigits = $Select(pWide: 4, 1: 2)
+    Set tWindow = $Extract(pValue, pOffset + 1, pOffset + pCount)
+    Set tLen = $Length(tWindow)
+    Set tDump = ""
+    For tIdx = 0:tPerLine:tLen - 1 {
+        Set tChunk = $Extract(tWindow, tIdx + 1, tIdx + tPerLine)
+        Set tLine = $Translate($Justify($ZHEX(pOffset + tIdx), 4), " ", "0") _ ": "
+        Set tText = ""
+        For tJ = 1:1:$Length(tChunk) {
+            Set tChar = $Extract(tChunk, tJ)
+            Set tLine = tLine _ $Translate($Justify($ZHEX($Ascii(tChar)), tDigits), " ", "0") _ " "
+            Set tText = tText _ $Select((tChar?1C): ".", 1: tChar)
+        }
+        If $Length(tLine) < 62 Set tLine = tLine _ $Justify("", 62 - $Length(tLine))
+        Set tDump = tDump _ $Select(tIdx = 0: "", 1: $Char(10)) _ tLine _ tText
+    }
+    Quit tDump
+}
+
+/// Hex dump of a window of a global node's value.
+/// <p>Reads query parameters <code>global</code>, <code>subscripts</code>,
+/// <code>namespace</code>, <code>offset</code> (integer &gt;= 0, default 0) and
+/// <code>maxLength</code> (integer 1 to 4096, default 1024) from
+/// <code>%request</code>. Reads the node once and returns <code>dump</code> (the
+/// window formatted by <method>FormatDump</method>), <code>defined</code>,
+/// <code>dollarData</code>, <code>length</code>, <code>wide</code>,
+/// <code>vector</code>, <code>offset</code>, <code>returned</code> and
+/// <code>truncated</code>. A non-empty <code>$vector</code> value is dumped as
+/// <code>$ZU(220,value,3)</code>, as <code>ZZDUMP</code> does.</p>
+ClassMethod DumpGlobal() As %Status
+{
+    Set tSC = $$$OK
+    Set tOrigNS = $NAMESPACE
+    Try {
+        ; Read query parameters
+        Set tGlobal = $Get(%request.Data("global", 1))
+        Set tSubscripts = $Get(%request.Data("subscripts", 1))
+        Set tNamespace = $Get(%request.Data("namespace", 1))
+        Set tOffsetText = $Get(%request.Data("offset", 1))
+        Set tMaxText = $Get(%request.Data("maxLength", 1))
+
+        ; Validate required inputs
+        Set tSC = ##class(ExecuteMCPv2.Utils).ValidateRequired(tGlobal, "global")
+        If $$$ISERR(tSC) { Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC)) Set tSC = $$$OK Quit }
+
+        ; Validate global name format
+        Set tSC = ..ValidateGlobalName(tGlobal)
+        If $$$ISERR(tSC) { Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC)) Set tSC = $$$OK Quit }
+
+        ; Validate the window bounds before any namespace switch or read
+        If tOffsetText = "" {
+            Set tOffset = 0
+        } ElseIf tOffsetText '? 1.N {
+            Set tSC = $$$ERROR($$$GeneralError, "Invalid offset '" _ tOffsetText _ "': must be an integer >= 0")
+            Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC))
+            Set tSC = $$$OK
+            Quit
+        } ElseIf $Length(tOffsetText) > 18 {
+            ; Far beyond the longest possible node: an empty window, without number overflow
+            Set tOffset = 999999999999999999
+        } Else {
+            Set tOffset = +tOffsetText
+        }
+        If tMaxText = "" {
+            Set tMaxLength = 1024
+        } ElseIf (tMaxText '? 1.N) || ($Length(tMaxText) > 15) || (+tMaxText < 1) || (+tMaxText > 4096) {
+            Set tSC = $$$ERROR($$$GeneralError, "Invalid maxLength '" _ tMaxText _ "': must be an integer from 1 to 4096")
+            Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC))
+            Set tSC = $$$OK
+            Quit
+        } Else {
+            Set tMaxLength = +tMaxText
+        }
+
+        ; Switch namespace if specified
+        If tNamespace '= "" {
+            Set tSC = ##class(ExecuteMCPv2.Utils).SwitchNamespace(tNamespace, .tOrigNS)
+            If $$$ISERR(tSC) { Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC)) Set tSC = $$$OK Quit }
+        }
+
+        ; Read the node once
+        Set tRef = ..BuildGlobalRef(tGlobal, tSubscripts)
+        Set tData = $Data(@tRef)
+        Set tValue = $Get(@tRef)
+
+        ; Restore namespace before rendering response
+        Set $NAMESPACE = tOrigNS
+
+        ; A non-empty $vector is dumped as its serialized form, as ZZDUMP does
+        ; ($IsVector("") is 1, hence the emptiness guard)
+        Set tVector = 0
+        If $IsVector(tValue) && (tValue '= "") {
+            Set tValue = $ZU(220, tValue, 3)
+            Set tVector = 1
+        }
+        Set tWide = $ZISWIDE(tValue)
+        Set tLength = $Length(tValue)
+        Set tReturned = tLength - tOffset
+        If tReturned > tMaxLength Set tReturned = tMaxLength
+        If tReturned < 0 Set tReturned = 0
+
+        ; Return result
+        Set tResult = {}
+        Do tResult.%Set("dump", ..FormatDump(tValue, tOffset, tReturned, tWide), "string")
+        Do tResult.%Set("defined", (tData > 0), "boolean")
+        Do tResult.%Set("dollarData", tData, "number")
+        Do tResult.%Set("length", tLength, "number")
+        Do tResult.%Set("wide", (tWide > 0), "boolean")
+        Do tResult.%Set("vector", tVector, "boolean")
+        Do tResult.%Set("offset", tOffset, "number")
+        Do tResult.%Set("returned", tReturned, "number")
+        Do tResult.%Set("truncated", ((tOffset + tReturned) < tLength), "boolean")
         Do ..RenderResponseBody($$$OK, , tResult)
     } Catch ex {
         Set $NAMESPACE = tOrigNS
@@ -21781,6 +21919,170 @@ ClassMethod BuildRoutines(pId As %Integer) As %DynamicArray [ Private ]
 }`,
   ],
   [
+    "ExecuteMCPv2.REST.Routine.cls",
+    `Include %occName
+
+/// REST handler for the stored object code of routines and classes.
+/// <p>Serves <code>GET /routine/objcode</code>. The handler only reads: it returns the
+/// stored bytes of one routine (or of every object-code routine of one class) from
+/// <code>^rOBJ</code> as base64, with the entry's subnodes, its <code>^rINDEX</code>
+/// entry and the database it is mapped to. It never writes a global, and nothing it
+/// reads is executed, evaluated, compiled or loaded: the caller's name is validated
+/// against a fixed grammar and used only as a global subscript. Decoding the bytes is
+/// the caller's job.</p>
+Class ExecuteMCPv2.REST.Routine Extends ExecuteMCPv2.REST.Base
+{
+
+/// Longest routine or class name accepted.
+Parameter MAXNAMELENGTH As %Integer = 255;
+
+/// Highest code-routine number a class is resolved to (<code>.0</code> to <code>.15</code>).
+Parameter MAXCODEROUTINE As %Integer = 15;
+
+/// Most subnodes reported per routine.
+Parameter MAXSUBNODES As %Integer = 16;
+
+/// Longest prefix of a subnode value returned, in characters.
+Parameter MAXSUBNODEVALUE As %Integer = 256;
+
+/// Read the stored object code of a routine or class.
+/// <p>Reads query parameters <code>name</code> (a routine such as <code>MyApp.Utils.1</code>
+/// or a class such as <code>MyApp.Utils</code>, with an optional <code>.cls</code> suffix) and
+/// <code>namespace</code> from <code>%request</code>. A name that is a routine with object code
+/// resolves to that one routine; otherwise the name is read as a class and each of its
+/// <code>.0</code> to <code>.15</code> code routines that has object code is returned.
+/// A <code>.cls</code> suffix always means a class. Returns <code>name</code>,
+/// <code>namespace</code>, <code>irisVersion</code>, <code>resolvedAs</code>
+/// (<code>routine</code>, <code>class</code> or <code>none</code>), <code>classDefined</code>
+/// and <code>routines</code>, each routine carrying <code>routine</code>,
+/// <code>storedBase64</code>, <code>storedLength</code>, <code>subnodes</code>,
+/// <code>indexEntry</code> and <code>database</code>.</p>
+ClassMethod ObjCode() As %Status
+{
+    Set tSC = $$$OK
+    Set tOrigNS = $NAMESPACE
+    Try {
+        ; Read query parameters
+        Set tName = $Get(%request.Data("name", 1))
+        Set tNamespace = $Get(%request.Data("namespace", 1))
+
+        ; Validate required inputs
+        Set tSC = ##class(ExecuteMCPv2.Utils).ValidateRequired(tName, "name")
+        If $$$ISERR(tSC) { Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC)) Set tSC = $$$OK Quit }
+
+        ; A .cls suffix (any case) means a class
+        Set tIsClass = 0
+        Set tLen = $Length(tName)
+        If (tLen > 4) && ($ZConvert($Extract(tName, tLen - 3, tLen), "L") = ".cls") {
+            Set tIsClass = 1
+            Set tName = $Extract(tName, 1, tLen - 4)
+        }
+
+        ; Validate the name before any namespace switch or read
+        If ($Length(tName) > ..#MAXNAMELENGTH) || (tName '? .1"%"1A.AN.(1"."1.AN)) {
+            Set tSC = $$$ERROR($$$GeneralError, "Invalid routine or class name '" _ tName _ "'. Use a routine or class name such as MyApp.Utils.1 or MyApp.Utils.")
+            Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC))
+            Set tSC = $$$OK
+            Quit
+        }
+
+        ; Switch namespace if specified
+        If tNamespace '= "" {
+            Set tSC = ##class(ExecuteMCPv2.Utils).SwitchNamespace(tNamespace, .tOrigNS)
+            If $$$ISERR(tSC) { Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(tSC)) Set tSC = $$$OK Quit }
+        }
+        Set tEffectiveNS = $NAMESPACE
+
+        ; Resolve the name to routines by direct lookup
+        Set tResolved = "none"
+        Set tNames = ""
+        If 'tIsClass && ($Data(^rOBJ(tName)) # 2) {
+            Set tResolved = "routine"
+            Set tNames = $ListBuild(tName)
+        } Else {
+            Set tBase = $Piece($$$nameClassRoutineNameGet(tName, 0), ".", 1, *-1)
+            For tK = 0:1:..#MAXCODEROUTINE {
+                Set tRoutine = tBase _ "." _ tK
+                If $Data(^rOBJ(tRoutine)) # 2 Set tNames = tNames _ $ListBuild(tRoutine)
+            }
+            If tNames '= "" Set tResolved = "class"
+        }
+        Set tClassDefined = ##class(%Dictionary.ClassDefinition).%ExistsId(tName)
+
+        ; Read each routine
+        Set tRoutines = []
+        For tI = 1:1:$ListLength(tNames) {
+            Set tRoutine = $List(tNames, tI)
+            Set tValue = $Get(^rOBJ(tRoutine))
+            Set tRec = {}
+            Do tRec.%Set("routine", tRoutine)
+            Do tRec.%Set("storedBase64", $System.Encryption.Base64Encode(tValue, 1))
+            Do tRec.%Set("storedLength", $Length(tValue), "number")
+
+            ; First-level subnodes that hold a value
+            Set tSubs = []
+            Set tSub = ""
+            Set tSeen = 0
+            For {
+                Set tSub = $Order(^rOBJ(tRoutine, tSub))
+                If tSub = "" Quit
+                Set tSeen = tSeen + 1
+                If (tSeen > (..#MAXSUBNODES * 4)) || (tSubs.%Size() >= ..#MAXSUBNODES) Quit
+                If $Data(^rOBJ(tRoutine, tSub)) # 2 {
+                    Set tSubValue = $Get(^rOBJ(tRoutine, tSub))
+                    Set tSubRec = {}
+                    Do tSubRec.%Set("name", tSub)
+                    Do tSubRec.%Set("length", $Length(tSubValue), "number")
+                    Do tSubRec.%Set("base64", $System.Encryption.Base64Encode($Extract(tSubValue, 1, ..#MAXSUBNODEVALUE), 1))
+                    Do tSubs.%Push(tSubRec)
+                }
+            }
+            Do tRec.%Set("subnodes", tSubs)
+
+            ; The routine index entry for the object code, a $ListBuild(timestamp, size)
+            If ($Data(^rINDEX(tRoutine, "OBJ")) # 2) && $ListValid(^rINDEX(tRoutine, "OBJ")) {
+                Set tIndex = ^rINDEX(tRoutine, "OBJ")
+                Set tIndexRec = {}
+                Do tIndexRec.%Set("timestamp", $ListGet(tIndex, 1))
+                Do tIndexRec.%Set("size", $ListGet(tIndex, 2))
+                Do tRec.%Set("indexEntry", tIndexRec)
+            } Else {
+                Do tRec.%Set("indexEntry", "", "null")
+            }
+
+            ; The database the object code is mapped to: <system>^<directory>
+            Set tDest = ##class(%SYS.Namespace).GetRoutineDest(tEffectiveNS, tRoutine, "OBJ")
+            Set tDatabase = {}
+            Do tDatabase.%Set("system", $Piece(tDest, "^", 1))
+            Do tDatabase.%Set("directory", $Piece(tDest, "^", 2, *))
+            Do tRec.%Set("database", tDatabase)
+
+            Do tRoutines.%Push(tRec)
+        }
+
+        ; Restore namespace before rendering response
+        Set $NAMESPACE = tOrigNS
+
+        ; Return result
+        Set tResult = {}
+        Do tResult.%Set("name", tName)
+        Do tResult.%Set("namespace", tEffectiveNS)
+        Do tResult.%Set("irisVersion", $ZVersion)
+        Do tResult.%Set("resolvedAs", tResolved)
+        Do tResult.%Set("classDefined", tClassDefined, "boolean")
+        Do tResult.%Set("routines", tRoutines)
+        Do ..RenderResponseBody($$$OK, , tResult)
+    } Catch ex {
+        Set $NAMESPACE = tOrigNS
+        Do ..RenderResponseBody(##class(ExecuteMCPv2.Utils).SanitizeError(ex.AsStatus()))
+        Set tSC = $$$OK
+    }
+    Quit tSC
+}
+
+}`,
+  ],
+  [
     "ExecuteMCPv2.REST.Dispatch.cls",
     `/// Main REST dispatch class for the ExecuteMCPv2 custom REST service.
 /// <p>Extends <class>%Atelier.REST</class> to inherit the three-part response envelope
@@ -21819,6 +22121,10 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
   <Route Url="/global" Method="PUT" Call="ExecuteMCPv2.REST.Global:SetGlobal" />
   <Route Url="/global" Method="DELETE" Call="ExecuteMCPv2.REST.Global:KillGlobal" />
   <Route Url="/global/list" Method="GET" Call="ExecuteMCPv2.REST.Global:ListGlobals" />
+  <Route Url="/global/dump" Method="GET" Call="ExecuteMCPv2.REST.Global:DumpGlobal" />
+
+  <!-- Epic 46: Object Code -->
+  <Route Url="/routine/objcode" Method="GET" Call="ExecuteMCPv2.REST.Routine:ObjCode" />
 
   <!-- Epic 4: Configuration Management -->
   <Route Url="/config/namespace" Method="GET" Call="ExecuteMCPv2.REST.Config:NamespaceList" />
@@ -22035,7 +22341,7 @@ Class ExecuteMCPv2.InstallGuard Extends %RegisteredObject
 /// This package's bootstrap version marker, <code>&lt;semver&gt;+&lt;sequence&gt;.&lt;hash&gt;</code>.
 /// <p>The value on disk is <code>"dev"</code>, a placeholder. <code>scripts/gen-bootstrap.mjs</code>
 /// stamps the real marker into the copy it embeds and packages, and this file is not edited for it.</p>
-Parameter BOOTSTRAPVERSION = "1.3.0+13.864f12b75f7b";
+Parameter BOOTSTRAPVERSION = "1.3.0+15.ffa7ae64ec9d";
 
 /// The class whose compiled BOOTSTRAPVERSION parameter is the deployed marker.
 Parameter SETUPCLASS = "ExecuteMCPv2.Setup";

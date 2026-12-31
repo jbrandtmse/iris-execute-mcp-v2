@@ -173,12 +173,12 @@ describe("stageModule (AD-14: the archive is built from the embed, never from sr
     }
   });
 
-  it("stages the real embed: 35 classes, the guard, the manifest, and nothing from src/ or any test class", () => {
+  it("stages the real embed: 36 classes, the guard, the manifest, and nothing from src/ or any test class", () => {
     const directory = scratchDir();
 
     const { files } = stageModule(directory, realEmbed());
 
-    expect(files.filter((file) => file.startsWith("ipm/src/cls/") && file.endsWith(".cls"))).toHaveLength(35);
+    expect(files.filter((file) => file.startsWith("ipm/src/cls/") && file.endsWith(".cls"))).toHaveLength(36);
     expect(files).toContain("preload/ipm/src/cls/ExecuteMCPv2/InstallGuard.cls");
     expect(files.some((file) => /Tests|QAFixtures/.test(file))).toBe(false);
     for (const [name, content] of BOOTSTRAP_CLASSES) {
@@ -241,7 +241,7 @@ describe("manifestDeclarations and manifestProblems (IPM re-serializes a manifes
     expect(declared.name).toBe("iris-execute-mcp-v2");
     expect(declared.version).toBe(markerSemver(BOOTSTRAP_VERSION));
     expect(declared.sourcesRoot).toBe("ipm/src");
-    expect(declared.resources).toHaveLength(36);
+    expect(declared.resources).toHaveLength(37);
     expect(declared.resources[0]).toEqual({ name: "ExecuteMCPv2.InstallGuard.CLS", preload: true });
     expect(declared.invokes[0], "the guard's Check carries CheckStatus").toStrictEqual({ class: "ExecuteMCPv2.InstallGuard", method: "Check", phase: "Initialize", when: "After", checkStatus: true });
     expect(declared.invokes[1]).toEqual({ class: "ExecuteMCPv2.Setup", method: "Configure", phase: "Configure", when: "After" });
@@ -303,7 +303,7 @@ describe("archiveProblems over a real tar czf of a staged module", () => {
     expect(archiveProblems(members, extracted, embed)).toEqual([]);
   });
 
-  it("finds nothing wrong with the real embed's archive: 35 classes, the guard and module.xml", () => {
+  it("finds nothing wrong with the real embed's archive: 36 classes, the guard and module.xml", () => {
     const embed = realEmbed();
     const { members, extracted } = archiveOf(embed);
 
@@ -898,7 +898,7 @@ module.exports = function handler(namespace, stdin, { dir, container }) {
     out += marker("SETUP", fail === "health-not-fresh" && namespace === "HSCUSTOM" && !state.installed ? "compiled:1.0.0+1.cccccccccccc" : setup) + marker("GUARD", state.guardDefined ? "1" : "0");
   } else if (stdin.includes("%Dictionary.CompiledClass WHERE Name %STARTSWITH")) {
     const app = fail === "app-matchroles" ? namespace + "|ExecuteMCPv2.REST.Dispatch|1|%All" : namespace + "|ExecuteMCPv2.REST.Dispatch|1|";
-    out += marker("COMPILED", fail === "compiled-count" || (fail === "registry-compiled-count" && path.basename(mountHost) === "registry") ? "35" : "36") + marker("TESTCLASSES", fail === "test-classes" ? "2" : "0");
+    out += marker("COMPILED", fail === "compiled-count" || (fail === "registry-compiled-count" && path.basename(mountHost) === "registry") ? "35" : String(path.basename(mountHost) === "registry" ? config.registryClasses : config.embedClasses)) + marker("TESTCLASSES", fail === "test-classes" ? "2" : "0");
     const version = fail === "version-call-wrong" ? "not-the-marker" : state.setup === null ? "" : state.setup;
     out += marker("VERSION", version) + marker("APP", app) + marker("MAPPED", fail === "not-mapped" ? "0" : "1") + marker("HTTP", fail === "http-500" ? "500" : "200");
     out += marker("GUARDDOC", fail === "guard-document-missing" ? "404" : fail === "guard-document-unauthorized" ? "401" : "200") + marker("ABSENTDOC", fail === "absent-document-found" ? "200" : "404");
@@ -1024,7 +1024,7 @@ describe.skipIf(process.platform === "win32")("scripts/ci-ipm-archive.mjs as a p
     const tree = treeExpectations(REPO_ROOT);
     writeFileSync(
       file,
-      JSON.stringify({ marker: embed.marker, semver: markerSemver(embed.marker), registryMarker: tree.marker, registrySemver: tree.semver, ...current, ...extra }),
+      JSON.stringify({ marker: embed.marker, semver: markerSemver(embed.marker), registryMarker: tree.marker, registrySemver: tree.semver, embedClasses: BOOTSTRAP_CLASSES.size + 1, registryClasses: tree.classCount, ...current, ...extra }),
       "utf8",
     );
   }
@@ -1093,7 +1093,7 @@ describe.skipIf(process.platform === "win32")("scripts/ci-ipm-archive.mjs as a p
     expect(run.status, run.stderr).toBe(0);
     expect(run.stderr).toContain("[preflight]");
     expect(run.stderr).toContain("[build] built iris-execute-mcp-v2.tgz");
-    expect(run.stderr).toMatch(/\[archive\] \d+ members: module\.xml, 35 classes equal to the embed, the preloaded guard/);
+    expect(run.stderr).toMatch(/\[archive\] \d+ members: module\.xml, 36 classes equal to the embed, the preloaded guard/);
     for (const leg of ["guard-newer", "guard-dev", "guard-unknown"]) expect(run.stderr, leg).toContain(`[${leg}] the guard refused the load`);
     expect(run.stderr).toContain("[install-community] the archive installed over an older Setup");
     expect(run.stderr).toContain("[install-health] the archive installed on a fresh");
@@ -1136,7 +1136,7 @@ describe.skipIf(process.platform === "win32")("scripts/ci-ipm-archive.mjs as a p
     expect(findExecutable("tar", run.path), `no tar on the script's PATH (${run.path})`).toBeUndefined();
     expect(findExecutable("gzip", run.path), `no gzip on the script's PATH (${run.path})`).toBeUndefined();
     expect(run.status, run.stderr).toBe(0);
-    expect(run.stderr).toMatch(/\[archive\] \d+ members: module\.xml, 35 classes equal to the embed/);
+    expect(run.stderr).toMatch(/\[archive\] \d+ members: module\.xml, 36 classes equal to the embed/);
     expect(run.stderr).not.toMatch(/\b(?:tar|gzip)\b/);
     expectCleanEnd();
   }, 120_000);
@@ -1189,7 +1189,7 @@ describe.skipIf(process.platform === "win32")("scripts/ci-ipm-archive.mjs as a p
     ["guard-accepts-unknown", "community", "guard-unknown", "community", "succeeded or printed no outcome"],
     ["repositories-after-load", "community", "guard-newer", "community", "holds 1 row(s) after `load`"],
     ["version-wrong", "community", "install-community", "community", "after the upgrade, not compiled:"],
-    ["compiled-count", "community", "install-community", "community", "35 ExecuteMCPv2 classes are compiled and up to date, not 36"],
+    ["compiled-count", "community", "install-community", "community", "35 ExecuteMCPv2 classes are compiled and up to date, not 37"],
     ["test-classes", "community", "install-community", "community", "2 compiled class(es) are test or fixture classes"],
     ["app-matchroles", "community", "install-community", "community", "reads"],
     ["not-mapped", "community", "install-community", "community", "does not map the ExecuteMCPv2 package"],
@@ -1355,16 +1355,16 @@ describe.skipIf(process.platform === "win32")("scripts/ci-ipm-archive.mjs as a p
 
       it("installs it and judges the install as the tree: the version, the class count and the marker it stamps, which the embed does not", async () => {
         const { repoRoot, treeMarker } = divergedRepository();
-        writeConfig({ registryMarker: treeMarker, registrySemver: "9.9.9" });
+        writeConfig({ registryMarker: treeMarker, registrySemver: "9.9.9", registryClasses: BOOTSTRAP_CLASSES.size + 1 });
         const lines: string[] = [];
 
         const code = await runIpmArchive({ repoRoot, editions: ["community"], env: inProcessEnv(), log: (line: string) => lines.push(line), tmpRoot: tmp });
 
         const log = lines.join("\n");
         expect(code, log).toBe(0);
-        expect(log).toContain(`[preflight] the embed ${embed.marker} is stamped; the committed tree stamps ${treeMarker} (module.xml iris-execute-mcp-v2 9.9.9, 36 classes)`);
-        expect(log).toContain(`[registry-community] list: iris-execute-mcp-v2 9.9.9; 36 classes compiled (none a test or fixture); marker ${treeMarker};`);
-        expect(log, "the build and install legs still prove the embed").toContain(`[install-community] list: iris-execute-mcp-v2 ${markerSemver(embed.marker)}; 36 classes compiled (none a test or fixture); marker ${embed.marker};`);
+        expect(log).toContain(`[preflight] the embed ${embed.marker} is stamped; the committed tree stamps ${treeMarker} (module.xml iris-execute-mcp-v2 9.9.9, 37 classes)`);
+        expect(log).toContain(`[registry-community] list: iris-execute-mcp-v2 9.9.9; 37 classes compiled (none a test or fixture); marker ${treeMarker};`);
+        expect(log, "the build and install legs still prove the embed").toContain(`[install-community] list: iris-execute-mcp-v2 ${markerSemver(embed.marker)}; 37 classes compiled (none a test or fixture); marker ${embed.marker};`);
         expect(log).toContain(`installed iris-execute-mcp-v2 9.9.9 (${treeMarker}) on community too`);
       }, 120_000);
 

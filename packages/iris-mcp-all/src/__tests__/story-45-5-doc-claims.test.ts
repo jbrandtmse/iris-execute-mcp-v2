@@ -264,15 +264,15 @@ describe("Story 45.5: the read-only preset, SQL privileges and the five setup pr
 describe("Story 45.5: the data policy, the audit log and a least-privilege account (DW-784, DW-773)", () => {
   it("the `block` list equals DATA_POLICY_BLOCK_KEYS of the built shared dist, in order", async () => {
     const { DATA_POLICY_BLOCK_KEYS } = await loadSharedDist<{ DATA_POLICY_BLOCK_KEYS: readonly string[] }>("data-policy.js");
-    // 12 keys of Story 45.4, and the three iris_sql_analyze keys of Story 45.7 (DW-784).
-    expect(DATA_POLICY_BLOCK_KEYS).toHaveLength(15);
+    // 12 keys of Story 45.4, the three iris_sql_analyze keys of Story 45.7 (DW-784) and iris_global_hexdump of Story 46.1.
+    expect(DATA_POLICY_BLOCK_KEYS).toHaveLength(16);
     expect(blockListInReadme(section)).toEqual([...DATA_POLICY_BLOCK_KEYS]);
     expect(sec).toContain("An explicit governance key re-enables one, and the startup warning names it.");
   });
 
   it("the not-covered tools are residual rows of the scope table (the Event Log text is governed under `block` only)", () => {
     const listed = notCoveredInReadme(section);
-    expect(listed).toEqual(["iris_sql_query", "iris_sql_execute", "iris_global_get", "iris_global_list", "iris_production_logs"]);
+    expect(listed).toEqual(["iris_sql_query", "iris_sql_execute", "iris_global_get", "iris_global_list", "iris_global_hexdump", "iris_production_logs"]);
     for (const tool of listed.filter((name) => name !== "iris_production_logs")) {
       expect(DATA_POLICY_SCOPE[tool]?.scope, `${tool} is residual`).toBe("residual");
     }

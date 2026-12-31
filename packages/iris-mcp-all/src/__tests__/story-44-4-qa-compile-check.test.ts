@@ -336,10 +336,10 @@ describe("Story 44.4 QA, AC 44.4.3 / 44.4.7: the whole result of a failed compil
   const failHealth = (fake: StatefulFakeAtelier): void => {
     fake.compileFailure = () => ({ failed: [{ name: HEALTH, kind: "routine" }], shape: "storage-written", console: COMPILE_CONSOLE_DE });
   };
-  const named = `Compile failed: 1 of ${35} classes did not compile: ExecuteMCPv2.REST.Health`;
+  const named = `Compile failed: 1 of ${36} classes did not compile: ExecuteMCPv2.REST.Health`;
 
-  it("the roster the tests assume is the 35-class roster", () => {
-    expect(embedded.classes.size).toBe(35);
+  it("the roster the tests assume is the 36-class roster", () => {
+    expect(embedded.classes.size).toBe(36);
   });
 
   const expectedResult: Record<Branch, Record<string, unknown>> = {

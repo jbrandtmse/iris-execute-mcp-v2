@@ -8,7 +8,7 @@
  * fail if broken" are different claims, and only the second is evidence). The mutations are recorded in the story spec under
  * `## Verification`; each one is a temporary edit that is restored, with the tree byte-identical afterwards.
  *
- *  P1  issue point 1: `IRIS_DATA_POLICY=block` turns off the 15 declared raw-read and code-execution keys (12 of Story 45.4, 3 of Story 45.7).
+ *  P1  issue point 1: `IRIS_DATA_POLICY=block` turns off the 16 declared raw-read and code-execution keys (12 of Story 45.4, 3 of Story 45.7, 1 of Story 46.1).
  *      Oracle: the denial of each key (`GOVERNANCE_DISABLED` + `dataPolicyApplied: "block"`), the 503 listener's request count (0), the
  *      hand-written startup warning text and its pointer, and the declaration `DATA_POLICY_BLOCK_KEYS` of the built shared dist.
  *      Mutation: delete the `dataPolicySeed(...)` term of the cascade (`governance.ts`, the `effective` function) and rebuild shared.
@@ -159,6 +159,8 @@ const COVERED: Record<Server, Covered[]> = {
     { key: "iris_sql_execute", tool: "iris_sql_execute", args: { query: "SELECT 1" } },
     { key: "iris_global_get", tool: "iris_global_get", args: { global: "Epic45Probe" } },
     { key: "iris_global_list", tool: "iris_global_list", args: {} },
+    // Story 46.1: the hex dump reads the value of any global node, as iris_global_get does.
+    { key: "iris_global_hexdump", tool: "iris_global_hexdump", args: { global: "Epic45Probe" } },
     { key: "iris_execute_command", tool: "iris_execute_command", args: { command: 'Write "x"' } },
     { key: "iris_execute_classmethod", tool: "iris_execute_classmethod", args: { className: "Epic45.Probe", methodName: "Run" } },
     { key: "iris_execute_tests", tool: "iris_execute_tests", args: { target: "Epic45.Tests", level: "package" } },
@@ -248,9 +250,9 @@ describe("Epic 45 capstone P1 (issue point 1): block turns off the declared raw-
     prepared = await hermetic();
   });
 
-  it("the keys this gate drives are exactly the declaration of the built shared dist (15 keys)", () => {
+  it("the keys this gate drives are exactly the declaration of the built shared dist (16 keys)", () => {
     const driven = Object.values(COVERED).flat().map((entry) => entry.key);
-    expect(prepared.blockKeys).toHaveLength(15);
+    expect(prepared.blockKeys).toHaveLength(16);
     expect([...driven].sort()).toEqual([...prepared.blockKeys].sort());
     expect(new Set(driven).size).toBe(driven.length);
   });

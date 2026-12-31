@@ -4,7 +4,7 @@
  * Not a test file. `live-principal-helpers.test.ts` pins them in the default suite.
  */
 
-import { IrisApiError } from "@iris-mcp/shared";
+import { IrisApiError, type IrisHttpClient } from "@iris-mcp/shared";
 
 /**
  * True only for the answer `GET /api/executemcp/v2/security/user/{name}` gives when the user does not exist: HTTP 200 with an
@@ -19,4 +19,20 @@ export function isMissingUserError(error: unknown, name: string): boolean {
   return error.errors.some(
     (entry) => typeof entry === "object" && entry !== null && typeof (entry as { error?: unknown }).error === "string" && ((entry as { error: string }).error).includes(needle),
   );
+}
+
+const CONFIG_PATH = "/api/executemcp/v2/config";
+
+/** The resource that protects the database the namespace's globals live in, derived from the live configuration. */
+export async function namespaceDatabaseResource(client: IrisHttpClient, namespace: string): Promise<string> {
+  const namespaces = (await client.get(`${CONFIG_PATH}/namespace`)).result as Array<{ name: string; globals?: string }>;
+  const entry = namespaces.find((candidate) => candidate.name.toUpperCase() === namespace.toUpperCase());
+  if (!entry?.globals) throw new Error(`the live configuration lists no globals database for namespace ${namespace}`);
+  const databases = (await client.get(`${CONFIG_PATH}/database`)).result as Array<{ name: string; resource?: string }>;
+  const database = databases.find((candidate) => candidate.name.toUpperCase() === entry.globals?.toUpperCase());
+  if (!database) throw new Error(`the live configuration lists no database ${entry.globals}`);
+  // The config route reports no resource today (Config.Databases has no Resource property; IRIS keeps it in SYS.Database.ResourceName,
+  // whose default is %DB_%DEFAULT), so this falls back to the %DB_<name> convention the seeded throwaway uses. A wrong guess fails
+  // closed: the least-privilege login or the granted reads go red, never a false pass.
+  return database.resource ? database.resource : `%DB_${database.name.toUpperCase()}`;
 }

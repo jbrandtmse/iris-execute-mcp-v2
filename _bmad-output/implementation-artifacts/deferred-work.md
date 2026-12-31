@@ -4531,3 +4531,80 @@ See _bmad/custom/skill-rules.md Rule 15 (entry grammar) and Rule 17 (the drain).
 - source: main CI 45899784897 attempt 1 (prepublish-all) | severity: low | fix-risk: low | footprint: in-footprint
 - evidence: The replay runs against a 503 stub (no IRIS state); timing probe: the last denial [WARN] reaches stderr at +0 ms relative to the tool result (separate pipes, no order); not reproduced locally in 31 runs (sequential, parallel, early-read under load)
 - 2026-11-26T22:18:59Z status=resolved-by:45-7-epic-45-burn-down-typescript-and-docs owner=45-7-epic-45-burn-down-typescript-and-docs by=lead note=Resolved-hardened (Planner): runCase waits for one [WARN] Tool <name>: line per denied call before reading stderr; the test now prints the first differing path and values. Reopen if the new diagnostic names a field other than warnLines
+
+### DW-797: S-46.1-hexdump-governance (5 golden replace entries: a new governed key enters the server-profiles and governance-resource rows) has no recorded Lead decision; the spine Frozen-goldens row sanctions only the tools-list insert
+- source: spec-46-1-hex-dump-of-a-global-node.md | severity: med | fix-risk: low | footprint: in-story
+- evidence: sdk-golden-sanctioned-changes.json adds 5 replace entries beyond the insert (old/new differ only by the iris_global_hexdump key and visibleTools 33->34, verified by CR); AD-15 requires a recorded Project Lead decision; 46.3 (iris_routine_objcode) will need the same
+- 2026-11-30T06:32:37Z status=decision-pending owner=burndown by=cr note=human=Lead records the sanction (AD-15 list and/or Frozen-goldens row: a new tool's governance key in discovery+resource rows), Rule 20
+- 2026-11-30T06:57:32Z status=resolved-by:46-1-hex-dump-of-a-global-node owner=46-1-hex-dump-of-a-global-node by=adjudication note=Lead_decision_2026-11-29:spine_Frozen-goldens_row_now_sanctions_governance-row_replace_for_a_new_tool_key(S-46.1-hexdump-governance);AD-4_parent+AD-26_block_list_updated
+
+### DW-798: 46.2 adds /routine/objcode to Dispatch.cls but its spec never names the data-package 44.1 UrlMap pin (docdb-register.test.ts LATER_STORY_ROUTES), so CI test @iris-mcp/data goes red again as in run 46373060915
+- source: spec-46-1-hex-dump-of-a-global-node.md | severity: med | fix-risk: low | footprint: in-epic
+- evidence: spec-46-2 Code Map line 91 / Tasks line 97 / Shared surfaces line 203 name the Dispatch routes but not packages/iris-data-mcp/src/__tests__/docdb-register.test.ts; 46.1 rework 1 added LATER_STORY_ROUTES whose doc comment says a later story appends its entry; epic-46-context.md silent too
+- 2026-11-30T08:48:26Z status=routed owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=46.2: add a 46.2 entry with its exact /routine/objcode line to LATER_STORY_ROUTES; list the file in Shared surfaces
+- 2026-12-31T00:29:28Z status=resolved-by:46-2-object-code-inspector-header-segments-and-payload by=adjudication note=docdb-register.test.ts:170_LATER_STORY_ROUTES_46.2_entry;data_suite_232_pass;mutation_recorded
+
+### DW-799: Committed fixtures robj-captures.json hold the compiled object code of 6 InterSystems system routines (%SYS.SHARDSRV, %SYS.TokenAuth, %ZEN pieChart, %csr.csp.IFBASIC, %Library.String, EnsUtil; ~265 KB) in a public repo
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: med | fix-risk: low | footprint: in-story
+- evidence: fixture file 271,306 bytes; only ZZ46ObjFixture.Sample is project-authored; irislib/irissys are gitignored for the same reason
+- 2026-11-30T13:32:36Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=harvest note=owner decided 2026-11-30: own classes only; system routines live-only in the armed gate; scrub unpushed history
+- 2026-11-30T13:32:37Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=merge_gate note=owner_decision_2026-11-30:own_classes_only(AskUserQuestion);rework_46.2_iteration_1
+- 2026-12-31T00:29:28Z status=resolved-by:46-2-object-code-inspector-header-segments-and-payload by=adjudication note=fixtures_are_12_authored_ZZ46ObjFixture_routines;unpushed_history_collapsed_2026-12-30(0_non-project_routines_in_1a153767..HEAD)
+
+### DW-800: objcode decoder: a raw (method 0) segment of exactly 65,536 bytes gives decoded:false because its 16-bit stored length wraps to 0; reachable by authored code; the fix relaxes the spec contract's raw-length rule
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: med | fix-risk: low | footprint: in-story
+- evidence: rework-1 probe P13 (deferred: list); fix needs a lead contract amendment
+- 2026-11-30T14:53:16Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=harvest note=decide at 46.2 re-review: amend contract (stored length 0 with method 0 means 65,536 when the directory entry says so) + pin
+- 2026-12-30T23:21:41Z status=open owner=46-2-object-code-inspector-header-segments-and-payload by=spec_gate note=lead_decision_2026-12-30:contract_amended(raw_65536_stored_0);patched_by_first_CR
+- 2026-12-31T00:08:30Z status=resolved-by:46-2-object-code-inspector-header-segments-and-payload by=cr note=decoder reads method 0 + stored 0 + directory 65,536 as 65,536 bytes; 3 offline tests + live leg ZZ46ObjGate.Wide.1; mutations red
+
+### DW-801: iris_routine_objcode: a recompile or delete between two adjacent reads of one ^rOBJ/^rINDEX entry gives <UNDEFINED> or a zero-byte routine
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: Routine.cls tests $Data, then reads the value; the window is microseconds and a retry succeeds (46.2 CR, 2 rows)
+- 2026-12-31T00:08:30Z status=wontfix-theoretical owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=reopen_if=one request ever returns <UNDEFINED> for rINDEX or a routine with storedLength 0
+
+### DW-802: objcode-decoder.ts imports zstdDecompressSync statically: a Node that drops the export stops the whole dev server at load instead of failing open
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: Link-time SyntaxError; every supported Node line (22.17 to 26.x) has the export (46.2 CR)
+- 2026-12-31T00:08:30Z status=wontfix-theoretical owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=reopen_if=a supported Node line lacks node:zlib zstdDecompressSync
+
+### DW-803: iris_routine_objcode: decoding checks lengths only; a changed payload byte still decodes
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: Frames carry no checksum and the contract lists length checks; the payload's first 8 bytes repeat the header's content value and compile time on 3,929 of 3,929 routines read, so a content check is possible (46.2 CR)
+- 2026-12-31T00:08:30Z status=by-design owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=README says so; 46.3 may use the 8-byte repeat if its spec asks for it
+
+### DW-804: iris_routine_objcode on a class does not list the class's .G1 generator routine
+- source: spec-46-2-object-code-inspector-header-segments-and-payload.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: The contract resolves .0 to .15 by direct lookup; .G1 is readable by its own name (46.2 CR)
+- 2026-12-31T00:08:30Z status=by-design owner=46-2-object-code-inspector-header-segments-and-payload by=cr note=reopens only by a spec amendment
+
+### DW-805: iris_routine_objcode: a class with a property whose name has a character outside Latin-1 gets no method table and no method blocks (decoded false: property-method name pointer outside the descriptor)
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: med | fix-risk: low | footprint: in-story
+- evidence: probed on a throwaway, Build 221U: a property named P + U+0394 gives the reason; method names outside Latin-1 decode since the build's review pass; dev README documents the limit
+- 2026-12-31T02:23:43Z status=open owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=harvest note=lead 2026-12-30: first CR probes the property-name form and patches it if one rule covers it, else routes it to burndown
+- 2026-12-31T03:17:38Z status=resolved-by:46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=F5 pointer rule (m0+v, wide string) decodes it; fixtures wide-type+wide-name match CompiledMethod; mutations red
+
+### DW-806: iris_routine_objcode: one name of the method table that cannot be read refuses the whole table (decoded false), not only its row
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: readDescriptor: a failed equality of F2 is a refusal by the spec's Design Notes. No known name form fails after DW-805 (long and wide names, wide property names and suffixes are decoded).
+- 2026-12-31T03:17:38Z status=by-design owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=reopens only by a spec amendment
+
+### DW-807: iris_routine_objcode: total, skipped, returned, items and truncated are also field names of other tools (Tool results convention: one meaning per name)
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: low | fix-risk: med | footprint: in-story
+- evidence: The spec's Response note fixes these names; each counts its own list. The claim that they were unused in the suite is corrected in the spec.
+- 2026-12-31T03:17:38Z status=by-design owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=reopens only by a spec amendment
+
+### DW-808: iris_routine_objcode: the methods list of one block has no limit; a crafted descriptor (16,384 entries at one offset) gives an answer of about 8 MB
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: Bounded by the entry ceiling, so no abort. The most names on one block in 15,573 classes is 67; writing such a value needs write access to the routine database.
+- 2026-12-31T03:17:38Z status=wontfix-theoretical owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=real if a compiled class puts more than 500 names on one block
+
+### DW-809: iris_routine_objcode: with method, more than 64 rows of one name are cut with a nextOffset that returns the same 64 rows
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: offset is not applied to the rows with method (spec). A class has at most one entry per name in each of the two tables, so two rows at most.
+- 2026-12-31T03:17:38Z status=wontfix-theoretical owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=real if a method table holds over 64 entries of one name
+
+### DW-810: iris_routine_objcode: a plain routine whose name ends in .0 is read as a class descriptor: methodTable decoded false, and no strings part
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: The payload dump is still there. None of the 31,677 object-code entries of the image is such a routine.
+- 2026-12-31T03:17:38Z status=wontfix-accepted owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=reopen_if=a routine that is not a class descriptor has a name ending in .0 in rOBJ

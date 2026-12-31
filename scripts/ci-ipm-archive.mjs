@@ -20,13 +20,13 @@
 //      `preload/ipm/src/cls/ExecuteMCPv2/InstallGuard.cls`) and mounted read-only into a fresh `iris-community:2026.2` container
 //      (`USER`). There IPM runs `load -dev` and then `package`; exactly one `.tgz` must appear in the emptied output directory, and it
 //      is copied out. The archive is read on the host, in-process (`readTgz` and `extractEntries` of `scripts/lib/ipm-archive.mjs`:
-//      `node:zlib` and a tar reader, so no `tar` or `gzip` binary is spawned): the member set must equal the embed (35 classes, the
+//      `node:zlib` and a tar reader, so no `tar` or `gzip` binary is spawned): the member set must equal the embed (36 classes, the
 //      guard, no test or fixture member), each member must equal the embed after LF and trailing-whitespace normalization, and the
 //      manifest it carries must declare what the manifest rendered for the embed declares.
 //   4. INSTALL, community (`USER`): on a fresh container, three synthetic `ExecuteMCPv2.Setup` classes (marker newer, `dev`,
 //      no `BOOTSTRAPVERSION`) are each loaded and the archive's `load` must FAIL with the install guard's text, leaving Setup's
 //      marker as it was, no module in `list`, and no repository row; a synthetic older Setup then installs. The checks of the I/O
-//      matrix follow: `list` names the module and version; exactly 36 compiled, up-to-date `ExecuteMCPv2.*` classes and none a
+//      matrix follow: `list` names the module and version; exactly 37 compiled, up-to-date `ExecuteMCPv2.*` classes and none a
 //      test or fixture class; `GetBootstrapVersion()` is `BOOTSTRAP_VERSION`; the web application has the install namespace,
 //      `ExecuteMCPv2.REST.Dispatch`, `Enabled=1` and empty `MatchRoles`; `%ALL` maps the package; a GET of the application
 //      from inside the container answers 200; an Atelier GET of the install guard's document `ExecuteMCPv2.InstallGuard.cls` (the

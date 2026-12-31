@@ -27,7 +27,7 @@ import { locCountTool } from "./loc.js";
 import { envDiffTool } from "./env-diff.js";
 import { envPromoteTool } from "./env-promote.js";
 import { packageListTool } from "./packages.js";
-import { routineIntermediateTool } from "./routine.js";
+import { routineIntermediateTool, routineObjcodeTool } from "./routine.js";
 import { sqlExecuteTool, sqlQueryTool } from "./sql.js";
 import { sqlAnalyzeTool } from "./sqlAnalyze.js";
 import { serverInfoTool, serverNamespaceTool } from "./server.js";
@@ -36,6 +36,7 @@ import {
   globalSetTool,
   globalKillTool,
   globalListTool,
+  globalHexdumpTool,
 } from "./global.js";
 import {
   executeCommandTool,
@@ -79,4 +80,6 @@ export const tools: ToolDefinition[] = [
   docEditTool,
   sqlQueryTool,
   testCoverageTool,
+  globalHexdumpTool,
+  routineObjcodeTool,
 ];

@@ -123,6 +123,20 @@ const gateTestFiles = [
   // class (persistent, compiled, one SqlProc), its data and counter global, and, ONLY on a throwaway (IRIS_THROWAWAY from scripts/throwaway-iris.mjs;
   // otherwise its legs skip), the role QaStory451Role and the user QaStory451Lp; removes all of them and asserts nothing named QaStory451 is left.
   "src/__tests__/sql-privileges-live-gate.test.ts",
+  // Story 46.1 (S-46.1-hexdump-tool): `iris_global_hexdump` against the real `GET /global/dump` route, byte for byte against the
+  // ZZDUMP captures of fixtures/zzdump-captures.json, in two namespaces and as a least-privilege account (a `<PROTECT>` refusal).
+  // ONLY on a throwaway (IRIS_THROWAWAY from scripts/throwaway-iris.mjs; on any other target every leg skips before a request is
+  // sent) it writes the global ^ZZ46HexGate in the target namespace and in USER, the role Qa461Role and the user Qa461Lp; it
+  // removes all of them and asserts that nothing named ZZ46HexGate or Qa461 is left.
+  "src/__tests__/global-hexdump-live-gate.test.ts",
+  // Story 46.2 (S-46.2-objcode-tool): `iris_routine_objcode` against the real `GET /routine/objcode` route: a class compiled in two
+  // namespaces (each payload holds its own marker), system routines read on decoded fields only (never their bytes), a routine mapped
+  // from IRISLIB, an authored multi-segment class whose stored bytes pin the TypeScript hex renderer against `GET /global/dump`, and a
+  // least-privilege account (a `<PROTECT>` refusal). ONLY on a throwaway (IRIS_THROWAWAY from scripts/throwaway-iris.mjs; on any other
+  // target every leg skips before a request is sent) it writes the classes ZZ46ObjGate.Sample (target namespace and USER, compiled),
+  // ZZ46ObjGate.Large (compiled) and ZZ46ObjGate.NoCode (saved, never compiled), the role Qa462Role and the user Qa462Lp; it removes all
+  // of them and asserts that nothing named ZZ46ObjGate or Qa462 is left.
+  "src/__tests__/routine-objcode-live-gate.test.ts",
 ];
 
 // `--no-file-parallelism`: these files all drive ONE live IRIS instance and share its

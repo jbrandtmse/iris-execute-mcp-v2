@@ -51,7 +51,7 @@ import { executeClassMethodTool } from "../tools/execute.js";
 import { globalKillTool, globalListTool } from "../tools/global.js";
 import { sqlExecuteTool, sqlQueryTool } from "../tools/sql.js";
 import { compileDocs, putDocLines, removeStored, runQuery } from "./live-doc-helpers.js";
-import { isMissingUserError } from "./live-principal-helpers.js";
+import { isMissingUserError, namespaceDatabaseResource } from "./live-principal-helpers.js";
 
 const LIVE = liveGateTarget();
 const IRIS_HOST = LIVE.target.host;
@@ -73,7 +73,6 @@ const ROLE = `${STEM}Role`;
 const USER = `${STEM}Lp`;
 const ROWS = 3;
 const SECURITY_PATH = "/api/executemcp/v2/security";
-const CONFIG_PATH = "/api/executemcp/v2/config";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** The throwaway harness, loaded at run time: it lives outside this package's `src` (no declaration, no rootDir entry). */
@@ -191,20 +190,6 @@ async function removePrincipals(): Promise<void> {
   expect(await roleExists(ROLE), `role ${ROLE} is gone`).toBe(false);
 }
 
-/** The resource that protects the database the namespace's globals live in, derived from the live configuration. */
-async function namespaceDatabaseResource(): Promise<string> {
-  const namespaces = (await client.get(`${CONFIG_PATH}/namespace`)).result as Array<{ name: string; globals?: string }>;
-  const entry = namespaces.find((candidate) => candidate.name.toUpperCase() === IRIS_NAMESPACE.toUpperCase());
-  if (!entry?.globals) throw new Error(`the live configuration lists no globals database for namespace ${IRIS_NAMESPACE}`);
-  const databases = (await client.get(`${CONFIG_PATH}/database`)).result as Array<{ name: string; resource?: string }>;
-  const database = databases.find((candidate) => candidate.name.toUpperCase() === entry.globals?.toUpperCase());
-  if (!database) throw new Error(`the live configuration lists no database ${entry.globals}`);
-  // The config route reports no resource today (Config.Databases has no Resource property; IRIS keeps it in SYS.Database.ResourceName,
-  // whose default is %DB_%DEFAULT), so this falls back to the %DB_<name> convention the seeded throwaway uses. A wrong guess fails
-  // closed: the least-privilege login or the granted reads go red, never a false pass.
-  return database.resource ? database.resource : `%DB_${database.name.toUpperCase()}`;
-}
-
 // -- Cleanup ---------------------------------------------------------
 
 async function listFixtureGlobals(): Promise<string[]> {
@@ -274,7 +259,7 @@ beforeAll(async () => {
     return;
   }
 
-  const resource = await namespaceDatabaseResource();
+  const resource = await namespaceDatabaseResource(client, IRIS_NAMESPACE);
   await removeFixtures();
   await putDocLines(client, version, IRIS_NAMESPACE, CLASS_DOC, CLASS_SOURCE);
   await compileDocs(client, version, IRIS_NAMESPACE, [CLASS_DOC]);

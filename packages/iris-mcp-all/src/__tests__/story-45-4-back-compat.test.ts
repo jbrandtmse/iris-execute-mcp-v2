@@ -18,7 +18,11 @@
  * the capture variable is for the baseline build only. A later story that changes, under its own sanction, a
  * governance key, a default or a field this replay covers re-captures the fixture the same way on the build of
  * ITS baseline revision (before its own change), then shows the replay red on its change and names the sanction;
- * it never re-captures on a build that carries its own change. The path this test guards is the stdio `tools/call` and
+ * it never re-captures on a build that carries its own change. A story that only ADDS a governed tool is the one exception: a
+ * new key necessarily moves the values derived from the key set, so it re-captures on its own build and shows, by a
+ * field-by-field diff of the committed fixture against the new capture, that only `visibleTools`, the governance `keys` and
+ * `sourceCounts`, and the digests over the key set moved, and that no `disabled`, `explicit`, `calls`, `audit` or `warnLines`
+ * field changed (recorded in that story's spec). The path this test guards is the stdio `tools/call` and
  * `resources/read` of the built server (Rule #59). A stale or missing dist skips each test with the reason, or
  * fails it when `IRIS_REQUIRE_LIVE` is armed.
  */

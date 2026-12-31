@@ -81,6 +81,12 @@ const FORBIDDEN_EXEMPTIONS: Readonly<Record<string, { constructs: readonly strin
       "builds the terminal sessions of the IPM archive proof (scripts/ci-ipm-archive.mjs, Story 42.4): `$System.OBJ.Load` imports IPM from the image's own " +
       "copy and loads a synthetic Setup class, both inside a throwaway container that scripts/throwaway-iris.mjs started with no network; no agent tool and no user instance ever runs them",
   },
+  "packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs": {
+    constructs: ["%Routine / %RoutineMgr %New x1"],
+    reason:
+      "builds the terminal session of the object-code fixture capture (Story 46.2, DW-799): it creates the one disposable MAC routine ZZ46ObjFixtureRtn that the capture reads, " +
+      "inside a throwaway container that scripts/throwaway-iris.mjs started, and deletes it again before the session ends; no agent tool and no user instance ever runs it",
+  },
 };
 
 const INTEROP = "src/ExecuteMCPv2/REST/Interop.cls";
