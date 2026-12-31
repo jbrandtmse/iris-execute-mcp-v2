@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { zstdDecompressSync } from "node:zlib";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import type { Client } from "@modelcontextprotocol/client";
@@ -22,6 +22,7 @@ import { formatHexDump } from "../tools/hex-dump.js";
 import { decodeObjectCode } from "../tools/objcode-decoder.js";
 import { inspectStructure } from "../tools/objcode-structure.js";
 import { connectDistServer } from "./dist-client-helpers.js";
+import { storedRaw } from "./robj-derived.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROUTE = "/api/executemcp/v2/routine/objcode";
@@ -46,11 +47,14 @@ const FIXTURES = ["robj-captures.json", "robj-structure-captures.json"].flatMap(
   (file) => (JSON.parse(readFileSync(path.join(HERE, "fixtures", file), "utf8")) as { fixtures: CapturedFixture[] }).fixtures,
 );
 
+/** Derived routines of a captured class, set by one test and cleared before the next. */
+const derived = new Map<string, CapturedRoutine[]>();
+
 /** The route's `result` for `name`: a captured class, one captured routine, or nothing. */
 function routeResult(name: string, namespace: string): unknown {
   const base = { name, namespace, irisVersion: "IRIS stand-in", classDefined: false };
   const cls = FIXTURES.find((entry) => entry.name === name);
-  if (cls) return { ...base, resolvedAs: cls.resolvedAs, classDefined: cls.classDefined, routines: cls.routines };
+  if (cls) return { ...base, resolvedAs: cls.resolvedAs, classDefined: cls.classDefined, routines: derived.get(name) ?? cls.routines };
   const routine = FIXTURES.flatMap((entry) => entry.routines).find((entry) => entry.routine === name);
   return routine ? { ...base, resolvedAs: "routine", routines: [routine] } : { ...base, resolvedAs: "none", routines: [] };
 }
@@ -128,6 +132,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   routeRequests = [];
+  derived.clear();
 });
 
 async function call(args: Record<string, unknown>): Promise<{ isError: boolean | undefined; text: string; out: Structured }> {
@@ -266,7 +271,7 @@ interface Block {
 interface Entry extends Record<string, unknown> {
   routine: string;
   methodTable?: Paged & { entries: Row[] };
-  strings?: Paged & { verified: boolean; items: Item[] };
+  strings?: Paged & { items: Item[] };
   methodBlocks?: Paged & { items: Block[] };
 }
 interface Answer {
@@ -329,7 +334,8 @@ describe("the structure through the built server and an MCP client (Story 46.3)"
     ]);
     expect(zero.strings).toBeUndefined();
     expect(one.strings?.items.map((item) => item.text)).toContain("ZZ46-OBJ-FIXTURE-MARKER");
-    expect(one.strings).toMatchObject({ total: 7, returned: 7, verified: true, truncated: false });
+    expect(one.strings).toMatchObject({ total: 7, returned: 7, truncated: false });
+    expect(one.strings).not.toHaveProperty("verified");
     const payload = payloadOfRoutine(`${SAMPLE}.1`);
     expect(one.methodBlocks?.items).toEqual(
       [
@@ -400,7 +406,9 @@ describe("the structure through the built server and an MCP client (Story 46.3)"
   it("an unknown method is a normal result: methodFound false, the reason, no row", async () => {
     const { isError, out, text } = await ask({ name: SAMPLE, method: "add" });
 
-    const reason = "no method named 'add' has an entry in the method table (names are case-sensitive; abstract and inherited methods have no entry)";
+    const reason =
+      "no method named 'add' has an entry in the method table (names are case-sensitive; an abstract method, a method that produced no " +
+      "code and an inherited method the class does not recompile have no entry)";
     expect(isError).toBeFalsy();
     expect(out).toMatchObject({ method: "add", methodFound: false, methodReason: reason });
     expect(out.routines.map((entry) => entry.routine)).toEqual([`${SAMPLE}.0`]);
@@ -509,6 +517,10 @@ describe("the structure through the built server and an MCP client (Story 46.3)"
     expect(out.methodFound).toBe(true);
     expect(out.routines[0]?.methodTable?.entries).toMatchObject([{ name: "\u4e2d\u6587", argumentCount: 1, verified: true }]);
     expect(out.routines[1]?.methodBlocks?.items).toMatchObject([{ methods: ["\u4e2d\u6587"] }]);
+
+    const accessor = await ask({ name: "ZZ46ObjStruct.WideName", method: "P\u0394\u03b5\u03bb\u03c4\u03b1Check\u0394\u03b5\u03bb\u03c4\u03b1" });
+    expect(accessor.out.routines[0]?.methodTable?.entries).toMatchObject([{ propertyMethod: true, argumentCount: 1, verified: true }]);
+    expect(accessor.out.routines[1]?.methodBlocks?.items).toHaveLength(1);
   }, 60000);
 
   it("a long block continues by nextOffset to its end, across the segment boundary, and equals the block dumped at once", async () => {
@@ -593,6 +605,198 @@ describe("the structure through the built server and an MCP client (Story 46.3)"
       expect(Object.keys(out).sort(), entry.name).toEqual(
         ["classDefined", "found", "inference", "irisVersion", "maxBytes", "name", "namespace", "offset", "resolvedAs", "routines"],
       );
+    }
+  }, 120000);
+});
+
+// -- Story 46.3 QA: block budgets, `method` with `offset` and `maxBytes`, the text, exact strings -----
+
+const hexLabel = (value: number): string => value.toString(16).toUpperCase().padStart(4, "0");
+
+const blocksIn = async (args: Record<string, unknown>): Promise<Paged & { items: Block[] }> => {
+  const found = (await ask(args)).out.routines.find((entry) => entry.routine.endsWith(".1"))?.methodBlocks;
+  if (!found) throw new Error("no method blocks");
+  return found;
+};
+
+const blockList = (): { methods: string[]; offset: number; length: number; ranges: [number, number][] }[] => {
+  const table = unpaged(CODE)[1]?.methodBlocks;
+  if (!table?.decoded) throw new Error("no blocks");
+  return table.items;
+};
+
+describe("block budgets and `method` through the built server (Story 46.3 QA, AC 46.3.4)", () => {
+  it("a block that exactly fills the budget is not truncated; one byte less is, and continues at its last byte", async () => {
+    const [first, second] = blockList() as [ReturnType<typeof blockList>[number], ReturnType<typeof blockList>[number]];
+    const name = first.methods[0] as string;
+
+    const exact = await blocksIn({ name: CODE, method: name, maxBytes: first.length });
+    expect(exact).toMatchObject({ returned: 1, truncated: false, items: [{ returned: first.length, truncated: false }] });
+    expect(exact).not.toHaveProperty("nextOffset");
+
+    const short = await blocksIn({ name: CODE, method: name, maxBytes: first.length - 1 });
+    expect(short).toMatchObject({ truncated: true, nextOffset: first.offset + first.length - 1 });
+    expect(short.items[0]).toMatchObject({ returned: first.length - 1, truncated: true });
+
+    // Without `method`: the budget ends with the first block, so the list is cut at the next block's start.
+    const list = await blocksIn({ name: CODE, maxBytes: first.length });
+    expect(list).toMatchObject({ returned: 1, truncated: true, nextOffset: second.offset });
+    expect(list.items[0]).toMatchObject({ offset: first.offset, returned: first.length, truncated: false });
+  }, 60000);
+
+  it("a budget that ends with a segment's part of a crossing block continues at the next segment's part", async () => {
+    const crossing = blockList().find((block) => block.ranges.length > 1);
+    if (!crossing) throw new Error("no crossing block");
+    const [[start, end], [next]] = crossing.ranges as [[number, number], [number, number]];
+
+    const part = await blocksIn({ name: CODE, method: crossing.methods[0], maxBytes: end - start });
+
+    expect(part).toMatchObject({ truncated: true, nextOffset: next });
+    expect(part.items[0]).toMatchObject({ returned: end - start, truncated: true });
+    expect(part.items[0]?.dump).toBe(formatHexDump(payloadOfRoutine(`${CODE}.1`).subarray(start, end), start));
+  }, 60000);
+
+  it("method with an offset past its block returns no dump and is not truncated", async () => {
+    const [first] = blockList() as [ReturnType<typeof blockList>[number]];
+
+    const past = await blocksIn({ name: CODE, method: first.methods[0], offset: first.offset + first.length });
+
+    expect(past).toEqual({ decoded: true, inferredFrom: past.inferredFrom, total: 110, skipped: 1, returned: 0, truncated: false, items: [] });
+  }, 60000);
+
+  it("method may use all of maxBytes on a block over 1024 bytes (default 1024); without method the cap stays 1024", async () => {
+    // Derived: the second block's entry is pointed at the third block, so the first method's block spans two.
+    const blocks = blockList();
+    const [first, second, third] = blocks as [(typeof blocks)[number], (typeof blocks)[number], (typeof blocks)[number]];
+    const captured = FIXTURES.find((entry) => entry.name === CODE) as CapturedFixture;
+    const [zero, ...rest] = captured.routines as [CapturedRoutine, ...CapturedRoutine[]];
+    const table = unpaged(CODE)[0]?.methodTable;
+    if (!table?.decoded) throw new Error("no table");
+    const row = table.entries.find((entry) => entry.name === second.methods[0])!;
+    const decoded = decodeObjectCode(Buffer.from(zero.storedBase64, "base64"));
+    if (!decoded.decoded) throw new Error(decoded.reason);
+    const payload = Buffer.from(decoded.payload);
+    // The entry is: length byte, name, kind byte, u16 value.
+    const valueAt = row.at + 2 + row.name.length;
+    expect(payload.readUInt16LE(valueAt)).toBe(second.offset);
+    payload.writeUInt16LE(third.offset, valueAt);
+    const length = third.offset - first.offset;
+    expect(length).toBeGreaterThan(1024);
+    derived.set(CODE, [storedRaw(zero, payload), ...rest]);
+    const method = first.methods[0];
+
+    const all = await blocksIn({ name: CODE, method, maxBytes: 4096 });
+    expect(all.items[0]).toMatchObject({ length, returned: length, truncated: false });
+
+    const byDefault = await blocksIn({ name: CODE, method });
+    expect(byDefault).toMatchObject({ truncated: true, nextOffset: first.offset + 1024 });
+    expect(byDefault.items[0]).toMatchObject({ length, returned: 1024, truncated: true });
+
+    const list = await blocksIn({ name: CODE, maxBytes: 4096 });
+    expect(list).toMatchObject({ returned: 1, truncated: true, nextOffset: first.offset + 1024 });
+    expect(list.items[0]).toMatchObject({ length, returned: 1024 });
+  }, 60000);
+});
+
+/** The text sections the structured parts of `out` call for, written from the spec's "Response" note. */
+function sectionsOf(out: Answer): string[] {
+  const hint = out.method === undefined ? " or method=<name> for one method" : "";
+  const heading = (title: string, name: string, part: Paged, one: string, many: string, tail: string): string => {
+    const count = part.truncated
+      ? `${part.returned} of ${part.total} ${many}; truncated, pass offset=${part.nextOffset} to continue${tail}`
+      : part.returned < part.total
+        ? `${part.returned} of ${part.total} ${many}`
+        : `${part.total} ${part.total === 1 ? one : many}`;
+    return `${title} of ${name} (inferred from ${part.inferredFrom}): ${count}`;
+  };
+  return out.routines.flatMap((entry) => {
+    const sections: string[] = [];
+    const { methodTable, strings, methodBlocks } = entry;
+    if (methodTable) {
+      const rows = methodTable.entries.map((row) => {
+        const extra = row as Row & { private?: boolean; propertyMethod?: boolean };
+        const kind = extra.propertyMethod
+          ? "property method"
+          : `${row.classMethod ? "class" : "instance"} method${extra.private ? ", private" : ""}`;
+        const where = row.codeRoutine !== null && row.offset !== null ? `.${row.codeRoutine} at ${hexLabel(row.offset)}, ` : "";
+        const read = row.verified ? `${row.argumentCount} argument${row.argumentCount === 1 ? "" : "s"}` : `unverified (${row.reason})`;
+        return `  ${row.name}: ${where}${read}, ${kind}`;
+      });
+      sections.push([heading("Method table", entry.routine.slice(0, -2), methodTable, "entry", "entries", hint), ...rows].join("\n"));
+    }
+    if (strings) {
+      const lines = strings.items.map((item) => {
+        const extra = item as Item & { wide?: boolean; hex?: string };
+        const notes = [...(extra.wide ? ["wide"] : []), ...(item.truncated ? [`${item.length} characters, cut`] : [])];
+        const value = extra.hex !== undefined ? `hex ${extra.hex}` : JSON.stringify(item.text);
+        return `  ${hexLabel(item.offset)}: ${value}${notes.length > 0 ? ` (${notes.join(", ")})` : ""}`;
+      });
+      sections.push([heading("Strings", entry.routine, strings, "string", "strings", ""), ...lines].join("\n"));
+    }
+    if (methodBlocks) {
+      const lines = methodBlocks.items.map(
+        (block) =>
+          `${block.methods.join(", ")}: ${block.length} bytes at ${hexLabel(block.offset)}` +
+          `${block.returned < block.length ? `, ${block.returned} shown` : ""}\n${block.dump}`,
+      );
+      sections.push([heading("Method blocks", entry.routine, methodBlocks, "block", "blocks", hint), ...lines].join("\n"));
+    }
+    return sections;
+  });
+}
+
+describe("the text says what the structured response says (Story 46.3 QA)", () => {
+  it("every heading, row, string and block of the text matches, over every fixture, a later page and `method`", async () => {
+    const [first] = blockList() as [ReturnType<typeof blockList>[number]];
+    const calls: Record<string, unknown>[] = [
+      ...FIXTURES.map((entry) => ({ name: entry.name })),
+      { name: CODE, offset: first.offset + 1 },
+      { name: CODE, method: first.methods[0], maxBytes: 100 },
+      { name: "ZZ46ObjFixture.Mv", method: "Plain" },
+      { name: SAMPLE, offset: 100000 },
+    ];
+    let all = "";
+    for (const args of calls) {
+      const { out, text } = await ask(args);
+      const shown = text.split("\n\n").filter((section) => /^(Method table|Strings|Method blocks) of /.test(section));
+      expect(shown, JSON.stringify(args)).toEqual(sectionsOf(out));
+      all += `${text}\n`;
+    }
+    // The comparison covered each form of line.
+    for (const form of [
+      / shown\n/,
+      /: unverified \(no code offset: /,
+      /, property method\n/,
+      /, private\n/,
+      /, instance method/,
+      / 1 argument, /,
+      /\(wide\)/,
+      /characters, cut\)/,
+      /: 0 entries\n?/,
+      /to continue\n/,
+    ]) {
+      expect(all).toMatch(form);
+    }
+  }, 120000);
+
+  it("each authored literal of two or more characters comes back with its exact text, cut at 80; offset starts at a wide string", async () => {
+    const script = (await import(pathToFileURL(path.resolve(HERE, "..", "..", "scripts", "capture-robj-fixtures.mjs")).href)) as {
+      STRUCTURE_LITERALS: Record<string, string[]>;
+    };
+    for (const [name, literals] of Object.entries(script.STRUCTURE_LITERALS)) {
+      const list = (await ask({ name: `${name}.1` })).out.routines[0]?.strings;
+      expect(list?.truncated, name).toBe(false);
+      const items = (list?.items ?? []) as (Item & { wide?: boolean })[];
+      for (const literal of literals.filter((value) => value.length > 1)) {
+        const item = items.find((candidate) => candidate.text === literal.slice(0, 80) && candidate.length === literal.length);
+        expect(item, `${name}: ${literal.slice(0, 16)}`).toBeDefined();
+        expect(item?.truncated === true, literal.slice(0, 16)).toBe(literal.length > 80);
+        expect(item?.wide === true, literal.slice(0, 16)).toBe([...literal].some((ch) => ch.charCodeAt(0) > 255));
+      }
+      const wide = items.filter((item) => item.wide);
+      const later = (await ask({ name: `${name}.1`, offset: wide[0]?.offset })).out.routines[0]?.strings;
+      expect(later?.items, name).toEqual(wide);
+      expect(later?.skipped, name).toBe(items.length - wide.length);
     }
   }, 120000);
 });

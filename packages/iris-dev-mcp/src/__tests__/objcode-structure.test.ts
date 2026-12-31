@@ -111,6 +111,22 @@ const rowOf = (out: RoutineStructure[], name: string): MethodRow => {
 const stringsOf = (out: RoutineStructure[], suffix: string): PoolString[] => content(byRoutine(out, suffix).strings).items;
 const blocksOf = (out: RoutineStructure[], suffix: string): MethodBlock[] => content(byRoutine(out, suffix).methodBlocks).items;
 
+/**
+ * The strings of a layout B payload built here: a header, the code end `B8` at 140, the pool, then `after` more bytes of the
+ * segment. Pointer 7 ends the pool, and there are no string pointers.
+ */
+function builtStrings(pool: Buffer, after: number): StructurePart<{ items: PoolString[] }> {
+  const header = Buffer.alloc(141);
+  header[126] = 1;
+  header[127] = 1;
+  header.writeUInt16LE(140, 16);
+  header.writeUInt16LE(141 + pool.length, 16 + 2 * 7);
+  header[140] = 0xb8;
+  const payload = Buffer.concat([header, pool, Buffer.alloc(after)]);
+  const [out] = inspectStructure([{ routine: "ZZ46ObjBuilt.1", payload, segmentLengths: [payload.length] }]);
+  return out?.strings as StructurePart<{ items: PoolString[] }>;
+}
+
 describe("the structure fixtures (Story 46.3)", () => {
   it("are the script's structure list, captured on the observed build, and only authored ZZ46ObjStruct code", () => {
     expect(STRUCTURE.capturedWith).toContain("--set structure");
@@ -143,17 +159,38 @@ describe("the structure fixtures (Story 46.3)", () => {
       "@@ZZ46|INDEX|empty|ZZ46ObjStruct.Empty.0|0||",
       "@@ZZ46|DEST|empty|ZZ46ObjStruct.Empty.0|^/db/HSCUSTOM/",
       `@@ZZ46|METHOD|empty|${Buffer.from("M\u00e9\u4e2d", "utf8").toString("base64")}|2|1|0|0|1`,
+      "@@ZZ46|METHODS|empty|1|100",
       "@@ZZ46|LEFT|ZZ46ObjStruct.Empty|0|0",
     ].join("\n");
 
     expect(script.parseCapture(output, fixtures).fixtures[0]?.compiledMethods).toEqual([
       { name: "M\u00e9\u4e2d", argumentCount: 2, classMethod: true, private: false, abstract: false, own: true },
     ]);
+    // The oracle is never written empty or short: a failed query, a lost row and a missing count are each refused.
+    for (const [from, to, stated] of [
+      ["METHODS|empty|1|100", "METHODS|empty|1|-99", "1 compiled methods read, the session stated 1, SQLCODE -99"],
+      ["METHODS|empty|1|100", "METHODS|empty|2|100", "1 compiled methods read, the session stated 2, SQLCODE 100"],
+      ["@@ZZ46|METHODS|empty|1|100\n", "", "1 compiled methods read, the session stated nothing"],
+      [/@@ZZ46\|METHOD\|.*\n/, "", "0 compiled methods read, the session stated 1, SQLCODE 100"],
+    ] as const) {
+      expect(() => script.parseCapture(output.replace(from, to), fixtures), stated).toThrow(`empty: ${stated}`);
+    }
+  });
+
+  it("parseCapture refuses a class whose private methods were not saved as private", () => {
+    const fixtures = [{ id: "kinds", name: "ZZ46ObjStruct.Kinds" }];
+    const session = (saved: string[]): string =>
+      ["@@ZZ46|ZV|IRIS for UnitTest|HSCUSTOM", "@@ZZ46|SAVE|ZZ46ObjStruct.Kinds|1", "@@ZZ46|COMPILE|ZZ46ObjStruct.Kinds|1", ...saved].join("\n");
+
+    expect(() => script.parseCapture(session([]), fixtures)).toThrow("ZZ46ObjStruct.Kinds: 1 private methods, saved as none");
+    expect(() => script.parseCapture(session(["@@ZZ46|PRIVATE|ZZ46ObjStruct.Kinds|0 failed"]), fixtures)).toThrow("saved as 0 failed");
+    // A saved one passes this check and stops at the next line the session owes.
+    expect(() => script.parseCapture(session(["@@ZZ46|PRIVATE|ZZ46ObjStruct.Kinds|1"]), fixtures)).toThrow("LEFT missing");
   });
 });
 
 describe("the method table against IRIS's compiled methods (AC 46.3.2)", () => {
-  for (const id of ["kinds", "child", "code", "empty", "text", "text-small", "wide-name"]) {
+  for (const id of ["kinds", "child", "code", "empty", "text", "text-small", "wide-type", "wide-name"]) {
     it(`${id}: each declared method has one row with its argument count and flags; abstract ones have none; no unknown row`, () => {
       const out = inspectStructure(inputOf(id));
       const rows = rowsOf(out);
@@ -313,32 +350,61 @@ describe("the matrix rows (AC 46.3.2 - 46.3.4)", () => {
     }
   });
 
-  it("layout B reads one way in every fixture that has it: verified true", () => {
-    for (const id of ["multi-segment", "raw-segment", "code", "text"]) {
+  it("layout B: the strings of every fixture that has it decode, by both forms of string pointer", () => {
+    for (const [id, count] of [
+      ["multi-segment", 18],
+      ["raw-segment", 8],
+      ["code", 117],
+      ["text", 14],
+    ] as const) {
       const input = inputOf(id);
       expect((input[1]?.payload as Buffer).readUInt16LE(14), id).toBe(0);
-      expect(content(byRoutine(inspectStructure(input), ".1").strings).verified, id).toBe(true);
+      expect(content(byRoutine(inspectStructure(input), ".1").strings).items, id).toHaveLength(count);
     }
   });
 
-  it("a pool that reads two ways gives the reading with more strings, verified false with the reason", () => {
-    // A layout B payload built here: code end B8 at 140, then a pool that is either one 257-character string after a
-    // zero and a u16 length, or, from one byte later, strings of 1, 200 and 55 characters. Pointer 7 ends the pool.
+  it("a pool that reads two different ways is not decoded, with the reason; no reading is picked", () => {
+    // Either one 257-character string after a zero and a u16 length, or, from one byte later, strings of 1, 200 and 55
+    // characters.
     const data = Buffer.concat([Buffer.from([200]), Buffer.alloc(200, "a"), Buffer.from([55]), Buffer.alloc(55, "b")]);
-    const header = Buffer.alloc(141);
-    header[126] = 1;
+    const pool = Buffer.concat([Buffer.from([0, 1, 1]), data]);
+
+    expect(builtStrings(pool, 1)).toEqual({
+      decoded: false,
+      inferredFrom: INFERRED,
+      reason: `the pool part at offsets 141 to ${141 + pool.length} reads two different ways`,
+    });
+  });
+
+  it("wide strings that overlap are refused before they are built, so a small value cannot make a large response", () => {
+    // Layout B with no pointer 4: pointer 16 lists wide strings, pointer 15 their segments. Segment 1 is one repeated byte,
+    // so every offset in it reads as a wide string of thousands of characters.
+    const count = 100;
+    const header = Buffer.alloc(141 + 2 + 2 * count + count);
+    header[126] = 2;
     header[127] = 1;
     header.writeUInt16LE(140, 16);
-    header.writeUInt16LE(141 + 3 + data.length, 16 + 2 * 7);
     header[140] = 0xb8;
-    const payload = Buffer.concat([header, Buffer.from([0, 1, 1]), data, Buffer.from([0])]);
+    header.writeUInt16LE(141, 16 + 2 * 16);
+    header.writeUInt16LE(count, 141);
+    header.writeUInt16LE(143 + 2 * count, 16 + 2 * 15);
+    header.fill(1, 143 + 2 * count);
+    const area = Buffer.alloc(65535, 0x3f);
+    const read = (step: number): StructurePart<{ items: PoolString[] }> => {
+      for (let i = 0; i < count; i += 1) header.writeUInt16LE((i * step) % 40000, 143 + 2 * i);
+      const [out] = inspectStructure([
+        { routine: "ZZ46ObjOverlap.1", payload: Buffer.concat([header, area]), segmentLengths: [header.length, area.length] },
+      ]);
+      return out?.strings as StructurePart<{ items: PoolString[] }>;
+    };
 
-    const [out] = inspectStructure([{ routine: "ZZ46ObjTwoWays.1", payload, segmentLengths: [payload.length] }]);
-
-    const strings = content(out?.strings);
-    expect(strings.verified).toBe(false);
-    expect(strings.reason).toBe("the pool's start reads two ways; the reading with more strings is shown");
-    expect(strings.items.map((item) => item.text.length)).toEqual([1, 200, 55]);
+    expect(read(1)).toEqual({
+      decoded: false,
+      inferredFrom: INFERRED,
+      reason: `the wide string at offset ${header.length + 1} starts inside the one before it`,
+    });
+    // One string listed many times is one string.
+    expect(content(read(0)).items.map((item) => [item.offset, item.wide, item.text.length])).toEqual([[header.length, true, 0x3f3f]]);
   });
 
   it("two entries with one offset share one block that lists both names", () => {
@@ -355,9 +421,25 @@ describe("the matrix rows (AC 46.3.2 - 46.3.4)", () => {
     ]);
   });
 
-  it("names outside Latin-1 and inside it read as IRIS compiled them", () => {
+  it("names outside Latin-1 and inside it read as IRIS compiled them, one of 128 characters included", () => {
     const names = rowsOf(inspectStructure(inputOf("wide-name"))).map((row) => row.name);
     expect(names).toEqual(expect.arrayContaining(["\u0394\u03b5\u03bb\u03c4\u03b1", "\u4e2d\u6587", "Caf\u00e9", "Plain"]));
+    expect(names).toContain("\u0394" + "\u03b5".repeat(127));
+  });
+
+  it("property methods whose property name, or suffix, is outside Latin-1 read as IRIS compiled them (DW-805)", () => {
+    const property = "P\u0394\u03b5\u03bb\u03c4\u03b1";
+    const rows = rowsOf(inspectStructure(inputOf("wide-name"))).filter((row) => row.propertyMethod);
+
+    expect(rows.map((row) => row.name).sort()).toEqual(
+      ["DisplayToLogical", "IsValid", "LogicalToDisplay", "LogicalToOdbc", "Normalize", "Check\u0394\u03b5\u03bb\u03c4\u03b1"]
+        .map((suffix) => property + suffix)
+        .sort(),
+    );
+    // The type's own method is compiled into the class, so its row has an offset; the others are kept as values.
+    expect(rows.filter((row) => row.verified).map((row) => [row.name, row.argumentCount])).toEqual([
+      [`${property}Check\u0394\u03b5\u03bb\u03c4\u03b1`, 1],
+    ]);
   });
 
   it("the two text classes cover both layouts", () => {
@@ -385,7 +467,13 @@ describe("the matrix rows (AC 46.3.2 - 46.3.4)", () => {
     expect(code[0]?.methodBlocks).toBeUndefined();
     expect(code[0]?.methodTable).toBeUndefined();
 
-    for (const row of rowsOf(inspectStructure([zero]))) {
+    const rows = rowsOf(inspectStructure([zero]));
+    expect(rows.map((row) => [row.name, row.offset])).toEqual([
+      ["Add", 52],
+      ["Greet", 62],
+      ["Three", 68],
+    ]);
+    for (const row of rows) {
       expect(row).toMatchObject({ verified: false, argumentCount: null, codeRoutine: 1 });
       expect(row.reason).toBe("code routine .1 is not in this response; ask for the class");
     }
@@ -407,12 +495,12 @@ describe("the matrix rows (AC 46.3.2 - 46.3.4)", () => {
   it("a routine that is not a class's has strings only", () => {
     const out = inspectStructure(inputOf("routine"));
     expect(Object.keys(out[0] as RoutineStructure)).toEqual(["routine", "strings"]);
-    expect(content(out[0]?.strings).verified).toBe(true);
+    expect(content(out[0]?.strings).items).toHaveLength(4);
   });
 });
 
 describe("the blocks tile the code from the first entry to its end (AC 46.3.4)", () => {
-  for (const id of ["user-pair", "multi-segment", "raw-segment", "deployed", "kinds", "child", "code", "text", "text-small", "wide-name"]) {
+  for (const id of ["user-pair", "multi-segment", "raw-segment", "deployed", "kinds", "child", "code", "text", "text-small", "wide-type", "wide-name"]) {
     it(id, () => {
       const input = inputOf(id);
       const out = inspectStructure(input);
@@ -456,7 +544,185 @@ describe("damaged structure: one byte changed on a payload copy (AC 46.3.3, AD-3
     return value.reason;
   };
 
-  it("an offset one too high: that row is unverified and the other rows and the strings are unchanged", () => {
+  /** `[reason, the undamaged one]` of one part after `change`; every other part of the response must be unchanged. */
+  function refusal(id: string, suffix: string, part: "methodTable" | "strings", change: (payload: Buffer) => void): string {
+    const [out, good] = damaged(id, suffix, change);
+    expect(byRoutine(good, suffix)[part]?.decoded, `${id}${suffix} before the damage`).toBe(true);
+    return reasonOf(byRoutine(out, suffix)[part]);
+  }
+  /** The offset of an entry's kind byte: it follows the length byte and the name. */
+  const kindAt = (row: MethodRow): number => row.at + 1 + row.name.length;
+  const u16 = (at: number, value: number) => (payload: Buffer): void => {
+    payload.writeUInt16LE(value, at);
+  };
+  /** Where a descriptor's method table, or the segment map before it, starts, and where its property-method entries start. */
+  const tableAt = (p: Buffer): number => {
+    const base = p.readUInt16LE(14);
+    return 32 + 8 * (p[19] as number) + 4 * p.readUInt16LE(base + 8) + 2 * p.readUInt16LE(base + 20);
+  };
+  const propertiesAt = (p: Buffer): number => p.readUInt16LE(14) + 2 * (26 + [...p.subarray(26, 32)].reduce((sum, byte) => sum + byte, 0));
+  /** The places of a layout A code routine: `base`, its wide area `m0`, the pool size word and the code's end. */
+  const placesA = (p: Buffer): { base: number; m0: number; poolAt: number; codeEnd: number } => {
+    const base = p.readUInt16LE(14);
+    const m0 = base + 2 * (p.readUInt16LE(base) + 1);
+    const poolAt = m0 + 2 + 2 * p.readUInt16LE(m0);
+    return { base, m0, poolAt, codeEnd: 16 + p.readUInt16LE(poolAt + 2 + 2 * p.readUInt16LE(poolAt + 2)) };
+  };
+
+  it("a block start with a flag bit outside 36 hex, or E4, is not an observed one: unverified, no argument count", () => {
+    const good = rowsOf(inspectStructure(inputOf("user-pair")));
+    const payload = inputOf("user-pair")[1]?.payload as Buffer;
+    expect([payload[62], payload[52]]).toEqual([0xe0, 0xe2]);
+
+    for (const [name, at, value] of [
+      ["Greet", 63, 0x01],
+      ["Greet", 63, 0x08],
+      ["Greet", 63, 0x80],
+      ["Add", 52, 0xe4],
+      ["Add", 52, 0xef],
+    ] as const) {
+      const [out] = damaged("user-pair", ".1", (p) => (p[at] = value));
+      expect(rowOf(out, name), `${name} ${value.toString(16)}`).toMatchObject({
+        verified: false,
+        argumentCount: null,
+        reason: `offset ${name === "Greet" ? "003E" : "0034"} of code routine .1 is not an observed block start`,
+      });
+      expect(rowsOf(out).filter((row) => row.name !== name)).toEqual(good.filter((row) => row.name !== name));
+    }
+  });
+
+  it("entry kinds 0 and 127 hold a value, not an offset", () => {
+    const add = rowOf(inspectStructure(inputOf("user-pair")), "Add");
+    for (const kind of [0, 127]) {
+      const [out, good] = damaged("user-pair", ".0", (p) => (p[kindAt(add)] = kind));
+      expect(rowOf(out, "Add")).toMatchObject({
+        codeRoutine: null,
+        offset: null,
+        argumentCount: null,
+        verified: false,
+        reason: `no code offset: entry kind ${kind}, value 52`,
+      });
+      expect(rowsOf(out).slice(1)).toEqual(rowsOf(good).slice(1));
+    }
+  });
+
+  it("a map pair, a segment or an offset that is not there: only that row is unverified, with its reason", () => {
+    const code = inputOf("code");
+    const mv = rowOf(inspectStructure(code), "Mv");
+    // The map's third pair is (segment 0, code routine 2), which only `Mv` uses; the pairs follow a zero byte and a count.
+    const pair = tableAt(code[0]?.payload as Buffer) + 2 + 2 * 2;
+    expect([...(code[0]?.payload as Buffer).subarray(pair, pair + 2)]).toEqual([0, 2]);
+    const greet = rowOf(inspectStructure(inputOf("user-pair")), "Greet");
+
+    for (const [id, name, change, reason] of [
+      ["code", "Mv", (p: Buffer) => (p[kindAt(mv)] = 100), "entry kind 100 names a segment map pair that is not there"],
+      ["code", "Mv", (p: Buffer) => (p[pair] = 9), "code routine .2 has no segment 9"],
+      ["code", "Mv", (p: Buffer) => (p[pair + 1] = 7), "code routine .7 is not in this response"],
+      ["user-pair", "Greet", u16(kindAt(greet) + 1, 60000), "offset 60000 is past the 284 bytes of segment 0 of code routine .1"],
+    ] as const) {
+      const [out, good] = damaged(id, ".0", change);
+      expect(rowOf(out, name), reason).toMatchObject({ verified: false, argumentCount: null, reason });
+      expect(rowsOf(out).filter((row) => row.name !== name)).toEqual(rowsOf(good).filter((row) => row.name !== name));
+    }
+  });
+
+  it("each check of the descriptor refuses the table and names itself", () => {
+    const [user, kinds, code, wide] = ["user-pair", "kinds", "code", "wide-name"].map((id) => inputOf(id)[0]?.payload as Buffer) as [
+      Buffer,
+      Buffer,
+      Buffer,
+      Buffer,
+    ];
+    const map = tableAt(code);
+    const entry = propertiesAt(kinds);
+    const wideEntry = propertiesAt(wide);
+    const wideString = wide.readUInt16LE(14) + 2 + wide.readUInt16LE(wideEntry);
+    expect(wide.readUInt16LE(wideString), "the property name's 6 characters").toBe(6);
+    const wideRows = rowsOf(inspectStructure(inputOf("wide-name")));
+    const cjk = (wideRows.find((row) => row.name === "\u4e2d\u6587") as MethodRow).at;
+    const long = (wideRows.find((row) => row.name.length === 128) as MethodRow).at;
+    expect([wide[cjk], wide[long], wide.readUInt16LE(long + 1)]).toEqual([5, 0, 257]);
+
+    const cases: [string, (payload: Buffer) => void, string | RegExp][] = [
+      ["user-pair", u16(14, 31), "the u16 at 14 gives 31, outside 32 to 288"],
+      ["user-pair", u16(user.readUInt16LE(14) + 8, 0x4000), /^the method table would start at \d+, past the 130 bytes below the u16 at 14$/],
+      ["code", bump(map), `the segment map at offset ${map} does not start with a zero byte`],
+      ["text", (p) => (p[tableAt(p) + 1] = 255), "the segment map of 255 pairs runs past offset 160"],
+      ["kinds", bump(entry + 4), `the property-method entry at offset ${entry} does not give its name's length`],
+      ["kinds", u16(entry, 0x8000), "a property-method name pointer 32768 is outside the descriptor"],
+      ["kinds", u16(entry, 1), "a property-method name pointer 1 is outside the descriptor"],
+      ["kinds", u16(kinds.readUInt16LE(14) + 16, 6000), `the 6000 property-method entries at offset ${entry} run past the payload`],
+      ["wide-name", u16(wideString, 6000), new RegExp(`^the wide string at offset ${wideString} does not fit before offset \\d+$`)],
+      ["wide-name", (p) => (p[cjk] = 4), `the 4 bytes of the wide name at offset ${cjk + 1} do not hold whole characters`],
+      ["wide-name", u16(long + 1, 5), new RegExp(`^method entry \\d+ at offset ${long} does not fit before offset ${wide.readUInt16LE(14)}$`)],
+    ];
+    for (const [id, change, reason] of cases) {
+      const given = refusal(id, ".0", "methodTable", change);
+      if (typeof reason === "string") expect(given).toBe(reason);
+      else expect(given).toMatch(reason);
+    }
+  });
+
+  it("each check of a code routine's strings and code range refuses the part and names itself", () => {
+    const user = inputOf("user-pair")[1]?.payload as Buffer;
+    const { base, poolAt, codeEnd } = placesA(user);
+    const pool = stringsOf(inspectStructure(inputOf("user-pair")), ".1");
+    const last = pool[pool.length - 1] as PoolString;
+    const wide = stringsOf(inspectStructure(inputOf("text-small")), ".1").filter((item) => item.wide);
+    const lastWide = wide[wide.length - 1] as PoolString;
+    const wideEnd = lastWide.offset + 2 + 2 * lastWide.text.length;
+    const text = inputOf("text")[1]?.payload as Buffer;
+    const large = inputOf("multi-segment")[1] as Required<StructureRoutine>;
+    const list = (large.segmentLengths[0] as number) + (large.segmentLengths[1] as number) + (large.payload as Buffer).readUInt16LE(16 + 2 * 14);
+
+    const cases: [string, (payload: Buffer) => void, string | RegExp][] = [
+      ["user-pair", (p) => (p[codeEnd] = 0), `the byte at the code's end, offset ${codeEnd}, is not B8`],
+      ["user-pair", u16(poolAt, base - codeEnd), `the code's end, offset ${codeEnd}, is not before the pool of ${base - codeEnd} bytes that ends at ${base}`],
+      ["user-pair", bump(last.offset), `the string at offset ${last.offset} does not fit in the pool that ends at ${base}`],
+      ["text-small", u16(lastWide.offset, lastWide.text.length + 1), `the wide string at offset ${lastWide.offset} does not fit before offset ${wideEnd}`],
+      ["text", bump(16), `the byte at the code's end, offset ${text.readUInt16LE(16) + 1}, is not B8`],
+      ["text", u16(16, 60000), "the code end 60000 is past segment 0"],
+      ["text", (p) => (p[127] = 2), "byte 127 gives 2 code segments of 1"],
+      ["text", (p) => (p[92 + 7 - 4] = 200), /^a pointer names offset \d+ of segment 200, which is not there$/],
+      ["text", u16(22, 60000), new RegExp(`^the pool would start at offset ${text.readUInt16LE(16) + 1 + 60000}, past its end \\d+$`)],
+      ["text", u16(text.readUInt16LE(16 + 2 * 4) + 2, 1), "string pointer 0 (1) is not negative"],
+      // The first string pointer of `Large` is an offset in segment 2: past the segment, past the pool, and before a string.
+      ["multi-segment", u16(list + 2, 65535), "a pointer names offset 65535 of segment 2, which is not there"],
+      ["multi-segment", u16(list + 2, 63100), "a string pointer points past the pool"],
+      ["multi-segment", u16(list + 2, 42015), /^no reading of the pool part at offsets \d+ to \d+ ends exactly with every string pointer at a string start$/],
+      ["multi-segment", (p) => p.writeUInt16LE(5, list + 2 + 2 * 8), "a string pointer does not point at the start of a pool string"],
+    ];
+    for (const [id, change, reason] of cases) {
+      const given = refusal(id, ".1", "strings", change);
+      if (typeof reason === "string") expect(given).toBe(reason);
+      else expect(given).toMatch(reason);
+    }
+  });
+
+  it("the fill after a pool's last string: zeros only, and at most one byte where the pool stops inside the segment", () => {
+    const none = (end: number): string => `no reading of the pool part at offsets 141 to ${end} ends exactly with every string pointer at a string start`;
+    const texts = (value: StructurePart<{ items: PoolString[] }>): string[] => content(value).items.map((item) => item.text);
+
+    expect(texts(builtStrings(Buffer.from([1, 97, 0]), 1))).toEqual(["a"]);
+    expect(texts(builtStrings(Buffer.from([1, 97, 0, 0, 0]), 0))).toEqual(["a"]);
+    expect(reasonOf(builtStrings(Buffer.from([1, 97, 0, 0]), 1))).toBe(none(145));
+    expect(reasonOf(builtStrings(Buffer.from([1, 97, 0, 7]), 0))).toBe(none(145));
+  });
+
+  it("a method that starts outside the code: the blocks are not decoded, and say which method", () => {
+    const input = inputOf("user-pair");
+    const add = rowOf(inspectStructure(input), "Add");
+    // Offset 2 is in the 16 header bytes; a block start is written there, so the row itself is verified.
+    (input[0]?.payload as Buffer).writeUInt16LE(2, kindAt(add) + 1);
+    (input[1]?.payload as Buffer)[2] = 0xe1;
+    const out = inspectStructure(input);
+
+    expect(rowOf(out, "Add")).toMatchObject({ offset: 2, verified: true });
+    expect(reasonOf(byRoutine(out, ".1").methodBlocks)).toBe("method Add starts at offset 0002, outside the code");
+    expect(stringsOf(out, ".1")).toHaveLength(7);
+  });
+
+  it("an offset one too high: that row is unverified, the other rows and the strings are unchanged, and it still ends the block before it", () => {
     const entry = rowOf(inspectStructure(inputOf("user-pair")), "Greet");
     // The entry is: length byte, name, kind byte, u16 value.
     const [out, good] = damaged("user-pair", ".0", bump(entry.at + 1 + "Greet".length + 1));
@@ -465,20 +731,20 @@ describe("damaged structure: one byte changed on a payload copy (AC 46.3.3, AD-3
     expect(rowOf(out, "Greet").reason).toBe("offset 003F of code routine .1 is not an observed block start");
     expect(rowsOf(out).filter((row) => row.name !== "Greet")).toEqual(rowsOf(good).filter((row) => row.name !== "Greet"));
     expect(byRoutine(out, ".1").strings).toEqual(byRoutine(good, ".1").strings);
+    // Add's block does not take Greet's bytes: it ends at the offset Greet's entry gives.
+    expect(blocksOf(out, ".1").map((block) => [block.methods, block.offset, block.length])).toEqual([
+      [["Add"], 52, 11],
+      [["Three"], 68, 14],
+    ]);
   });
 
-  it("a method count one too high: the table gains no verified row", () => {
+  it("a method count one too high: the table is not decoded, and says which entry does not fit", () => {
     const input = inputOf("user-pair");
     const base = (input[0]?.payload as Buffer).readUInt16LE(14);
+    const three = rowOf(inspectStructure(input), "Three");
     const [out, good] = damaged("user-pair", ".0", bump(base + 2 * 6));
 
-    const table = byRoutine(out, ".0").methodTable;
-    if (table?.decoded) {
-      expect(table.entries.filter((row) => row.verified)).toEqual(rowsOf(good));
-      expect(table.entries.length).toBe(rowsOf(good).length + 1);
-    } else {
-      expect(reasonOf(table).length).toBeGreaterThan(0);
-    }
+    expect(reasonOf(byRoutine(out, ".0").methodTable)).toBe(`method entry 3 at offset ${kindAt(three) + 5} does not fit before offset ${base}`);
     expect(byRoutine(out, ".1").strings).toEqual(byRoutine(good, ".1").strings);
   });
 
@@ -489,13 +755,14 @@ describe("damaged structure: one byte changed on a payload copy (AC 46.3.3, AD-3
     expect(reasonOf(byRoutine(out, ".1").methodBlocks)).toBe("the method table of ZZ46ObjFixture.Sample.0 was not decoded");
   });
 
-  it("a name length one too high: the table is not decoded, or the row is not verified", () => {
+  it("a name length one too high: that row takes the kind byte into its name and is not verified; the others are unchanged", () => {
     const entry = rowOf(inspectStructure(inputOf("user-pair")), "Three");
     const [out, good] = damaged("user-pair", ".0", bump(entry.at));
 
-    const table = byRoutine(out, ".0").methodTable;
-    if (table?.decoded) expect(table.entries.some((row) => row.name === "Three" && row.verified)).toBe(false);
-    else expect(reasonOf(table).length).toBeGreaterThan(0);
+    const row = rowsOf(out).find((candidate) => candidate.at === entry.at);
+    expect(row).toMatchObject({ name: "Three\u0001", verified: false, argumentCount: null });
+    expect(rowsOf(out).slice(0, 2)).toEqual(rowsOf(good).slice(0, 2));
+    expect(rowsOf(out)).toHaveLength(3);
     expect(byRoutine(out, ".1").strings).toEqual(byRoutine(good, ".1").strings);
   });
 
@@ -505,11 +772,11 @@ describe("damaged structure: one byte changed on a payload copy (AC 46.3.3, AD-3
     expect(byRoutine(out, ".1").strings).toEqual(byRoutine(good, ".1").strings);
   });
 
-  it("a literal pointer that misses every string start: the strings are not decoded, the table and blocks are unchanged", () => {
+  it("a string pointer that misses every string start: the strings are not decoded, the table and blocks are unchanged", () => {
     const base = (inputOf("user-pair")[1]?.payload as Buffer).readUInt16LE(14);
     const [out, good] = damaged("user-pair", ".1", bump(base + 2));
 
-    expect(reasonOf(byRoutine(out, ".1").strings)).toMatch(/^literal pointer 1 \(\d+\) does not point at the start of a string$/);
+    expect(reasonOf(byRoutine(out, ".1").strings)).toMatch(/^string pointer 1 \(\d+\) does not point at the start of a string$/);
     expect(rowsOf(out)).toEqual(rowsOf(good));
     expect(byRoutine(out, ".1").methodBlocks).toEqual(byRoutine(good, ".1").methodBlocks);
   });
@@ -524,13 +791,16 @@ describe("damaged structure: one byte changed on a payload copy (AC 46.3.3, AD-3
   it("the closing jump of a code segment: the blocks are not decoded, the strings and rows are unchanged", () => {
     const good = inspectStructure(inputOf("code"));
     const crossing = blocksOf(good, ".1").find((block) => block.ranges.length > 1) as MethodBlock;
-    const [out] = damaged("code", ".1", bump((crossing.ranges[0] as [number, number])[1] - 5));
+    // Its first byte, its second, and the number of the segment it names.
+    for (const at of [0, 1, 2]) {
+      const [out] = damaged("code", ".1", bump((crossing.ranges[0] as [number, number])[1] - 5 + at));
 
-    expect(reasonOf(byRoutine(out, ".1").methodBlocks)).toBe(
-      "code segment 0 does not end with the bytes that continue the code in segment 1",
-    );
-    expect(byRoutine(out, ".1").strings).toEqual(byRoutine(good, ".1").strings);
-    expect(rowsOf(out)).toEqual(rowsOf(good));
+      expect(reasonOf(byRoutine(out, ".1").methodBlocks), `byte ${at}`).toBe(
+        "code segment 0 does not end with the bytes that continue the code in segment 1",
+      );
+      expect(byRoutine(out, ".1").strings).toEqual(byRoutine(good, ".1").strings);
+      expect(rowsOf(out)).toEqual(rowsOf(good));
+    }
   });
 
   it("the code routine count: the table is not decoded", () => {
@@ -540,7 +810,7 @@ describe("damaged structure: one byte changed on a payload copy (AC 46.3.3, AD-3
 });
 
 describe("every byte of small payloads flipped: no throw and no value past a payload (AD-35)", () => {
-  for (const id of ["user-pair", "text"]) {
+  for (const id of ["user-pair", "text", "wide-name"]) {
     it(id, () => {
       const input = inputOf(id);
       const failures: string[] = [];
@@ -625,5 +895,71 @@ describe("the structure module is inert (AD-35)", () => {
 
   it("is ASCII only (Rule 14)", () => {
     expect([...source].every((ch) => ch.charCodeAt(0) < 128)).toBe(true);
+  });
+});
+
+// -- Story 46.3 QA ----------------------------------------------------
+
+describe("what paging relies on, and what the oracle of a long string is (Story 46.3 QA)", () => {
+  it("every list is in ascending payload order: rows by entry position, strings and blocks by offset", () => {
+    const ascending = (values: number[], label: string): void => {
+      for (let i = 1; i < values.length; i += 1) expect(values[i], `${label} item ${i}`).toBeGreaterThan(values[i - 1] as number);
+    };
+    for (const entry of [...BASE.fixtures, ...STRUCTURE.fixtures]) {
+      for (const part of inspectStructure(inputOf(entry.id))) {
+        if (part.methodTable) ascending(content(part.methodTable).entries.map((row) => row.at), `${part.routine} rows`);
+        if (part.strings) ascending(content(part.strings).items.map((item) => item.offset), `${part.routine} strings`);
+        if (part.methodBlocks) ascending(content(part.methodBlocks).items.map((block) => block.offset), `${part.routine} blocks`);
+      }
+    }
+  });
+
+  it("the generated literals of the multi-segment and raw-segment classes are strings with their whole text", () => {
+    // The session's generator, repeated here: one seed per class, the character taken from the seed's high bits.
+    for (const id of ["multi-segment", "raw-segment"]) {
+      const source = script.AUTHORED_CLASSES.find((definition) => definition.name === fixture(id).name) as unknown as {
+        seed: number;
+        literals: { count: number; kind: string; length: number }[];
+      };
+      let seed = BigInt(source.seed);
+      const expected: string[] = [];
+      for (const group of source.literals) {
+        for (let i = 0; i < group.count; i += 1) {
+          let text = "";
+          for (let j = 0; j < group.length; j += 1) {
+            seed = (seed * 1103515245n + 12345n) % 2147483648n;
+            const high = Number(seed / 65536n);
+            text += String.fromCharCode(group.kind === "wide" ? 256 + (high % 55000) : 35 + (high % 92));
+          }
+          expected.push(text);
+        }
+      }
+      const texts = new Set(stringsOf(inspectStructure(inputOf(id)), ".1").map((item) => item.text));
+      expect(expected.length, id).toBeGreaterThan(0);
+      expect(expected.map((text) => texts.has(text)), id).toEqual(expected.map(() => true));
+    }
+  });
+
+  it("65,536 strings are read; one more is refused by name", () => {
+    // A layout B payload built here: code end B8 at 140, then one-character strings over three segments. Pointer 7 (in
+    // segment 2) ends the pool. Segment 0 holds 32,697 strings and one zero byte, segment 1 32,768.
+    const read = (inLast: number): StructurePart<{ items: PoolString[] }> => {
+      const pool = (strings: number): Buffer => Buffer.from(Array.from({ length: strings }, () => [1, 97]).flat());
+      const header = Buffer.alloc(141);
+      header[126] = 3;
+      header[127] = 1;
+      header.writeUInt16LE(140, 16);
+      header.writeUInt16LE(2 * inLast, 16 + 2 * 7);
+      header[92 + 7 - 4] = 2;
+      header[140] = 0xb8;
+      const segments = [Buffer.concat([header, pool(32697), Buffer.from([0])]), pool(32768), pool(inLast)];
+      const [out] = inspectStructure([
+        { routine: "ZZ46ObjMany.1", payload: Buffer.concat(segments), segmentLengths: segments.map((s) => s.length) },
+      ]);
+      return out?.strings as StructurePart<{ items: PoolString[] }>;
+    };
+
+    expect(content(read(71)).items).toHaveLength(65536);
+    expect(read(72)).toEqual({ decoded: false, inferredFrom: INFERRED, reason: "the routine holds more than 65536 strings" });
   });
 });

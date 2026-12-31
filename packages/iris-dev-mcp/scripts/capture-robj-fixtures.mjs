@@ -47,7 +47,9 @@
  *  - `Empty`: no methods, so there is a `.0` only;
  *  - `Text`: `Set v = "<literal>"` with 1, 200, 255, 256 and 300 characters, a Latin-1 and a wide literal;
  *  - `TextSmall`: the same up to 255 characters, and two wide literals;
- *  - `WideName`: method names with characters outside Latin-1 and inside it.
+ *  - `WideType`: a data type with one method whose name has characters outside Latin-1;
+ *  - `WideName`: method names with characters outside Latin-1 (one of 128 characters) and inside it, and a property of type
+ *    `WideType` whose name has characters outside Latin-1, so the names and suffixes of its property methods do too.
  */
 
 import { execFileSync } from "node:child_process";
@@ -101,6 +103,7 @@ export const STRUCTURE_FIXTURES = [
   { id: "empty", name: "ZZ46ObjStruct.Empty" },
   { id: "text", name: "ZZ46ObjStruct.Text" },
   { id: "text-small", name: "ZZ46ObjStruct.TextSmall" },
+  { id: "wide-type", name: "ZZ46ObjStruct.WideType" },
   { id: "wide-name", name: "ZZ46ObjStruct.WideName" },
 ];
 
@@ -271,9 +274,19 @@ export const STRUCTURE_CLASSES = [
   },
   { name: "ZZ46ObjStruct.Empty", record: true, methods: [], literals: [] },
   {
+    name: "ZZ46ObjStruct.WideType",
+    record: true,
+    super: "%Library.String",
+    methods: [{ name: "Check\u0394\u03b5\u03bb\u03c4\u03b1", spec: "%val", body: '    Quit %val_"x"' }],
+    literals: [],
+  },
+  {
     name: "ZZ46ObjStruct.WideName",
     record: true,
+    property: "P\u0394\u03b5\u03bb\u03c4\u03b1",
+    propertyType: "ZZ46ObjStruct.WideType",
     methods: [
+      sumMethod("\u0394" + "\u03b5".repeat(127), "a,b,c,d", "a + b + c + d"),
       sumMethod("\u0394\u03b5\u03bb\u03c4\u03b1", "a,b", "a + b"),
       sumMethod("\u4e2d\u6587", "a", "a"),
       sumMethod("Caf\u00e9", "a,b,c", "a + b + c"),
@@ -309,7 +322,7 @@ function classLines(definition) {
   ];
   if (definition.property) {
     lines.push(
-      `Set p=##class(%Dictionary.PropertyDefinition).%New() Set p.parent=c,p.Name=${objectScriptString(definition.property)},p.Type="%String"`,
+      `Set p=##class(%Dictionary.PropertyDefinition).%New() Set p.parent=c,p.Name=${objectScriptExpression(definition.property)},p.Type=${objectScriptString(definition.propertyType ?? "%String")}`,
     );
   }
   for (const method of definition.methods) {
@@ -399,13 +412,17 @@ function cleanupLines(name) {
   return [`${remove} Write !,"${MARK}LEFT|",${n},"|",${exists},"|",${data}`];
 }
 
-/** The session lines that write one row per compiled method of the class of fixture `id`; a name is base64 of UTF-8. */
+/**
+ * The session lines that write one row per compiled method of the class of fixture `id` (a name is base64 of UTF-8), then the
+ * number of rows and the query's last SQLCODE.
+ */
 function methodLines({ id, name }) {
   const sql = 'SELECT Name,FormalSpecParsed,ClassMethod,Private,Abstract,Origin FROM %Dictionary.CompiledMethod WHERE "parent"=? ORDER BY Name';
   return [
-    `Set rs=##class(%SQL.Statement).%ExecDirect(,${objectScriptString(sql)},${objectScriptString(name)}) ` +
-      `While rs.%Next() { Write !,"${MARK}METHOD|",${objectScriptString(id)},"|",$SYSTEM.Encryption.Base64Encode($ZCONVERT(rs.%Get("Name"),"O","UTF8"),1),"|",$ListLength(rs.%Get("FormalSpecParsed")),` +
+    `Set n=0,rs=##class(%SQL.Statement).%ExecDirect(,${objectScriptString(sql)},${objectScriptString(name)}) ` +
+      `While rs.%Next() { Set n=n+1 Write !,"${MARK}METHOD|",${objectScriptString(id)},"|",$SYSTEM.Encryption.Base64Encode($ZCONVERT(rs.%Get("Name"),"O","UTF8"),1),"|",$ListLength(rs.%Get("FormalSpecParsed")),` +
       `"|",+rs.%Get("ClassMethod"),"|",+rs.%Get("Private"),"|",+rs.%Get("Abstract"),"|",+(rs.%Get("Origin")=${objectScriptString(name)}) }`,
+    `Write !,"${MARK}METHODS|",${objectScriptString(id)},"|",n,"|",rs.%SQLCODE`,
   ];
 }
 
@@ -476,6 +493,11 @@ export function parseCapture(output, fixtures) {
         throw new Error(`${name}: the class was not deployed (${row ? row.slice(2).join(",") : "no line"})`);
       }
     }
+    const secret = STRUCTURE_CLASSES.find((definition) => definition.name === name)?.methods.filter((method) => method.private) ?? [];
+    const saved = rows.filter((row) => row[0] === "PRIVATE" && row[1] === name);
+    if (saved.length !== secret.length || saved.some((row) => row[2] !== "1")) {
+      throw new Error(`${name}: ${secret.length} private methods, saved as ${saved.map((row) => row[2]).join(",") || "none"}`);
+    }
     const left = rows.find((row) => row[0] === "LEFT" && row[1] === name);
     if (!left || left.slice(2).some((value) => value !== "0")) {
       throw new Error(`${name} is still present after the capture (LEFT ${left ? left.slice(2).join(",") : "missing"})`);
@@ -519,6 +541,13 @@ export function parseCapture(output, fixtures) {
     }
     if (routines.length === 0) {
       throw new Error(`${id}: ${name} has no object code in the capture namespace (the fixture is missing, never dropped)`);
+    }
+    if (recordsMethods(name)) {
+      const read = forFixture.filter((row) => row[0] === "METHOD").length;
+      const stated = forFixture.find((row) => row[0] === "METHODS");
+      if (read === 0 || !stated || Number(stated[2]) !== read || stated[3] !== "100") {
+        throw new Error(`${id}: ${read} compiled methods read, the session stated ${stated ? stated.slice(2).join(", SQLCODE ") : "nothing"}`);
+      }
     }
     captured.push({
       id,

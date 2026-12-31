@@ -4582,3 +4582,29 @@ See _bmad/custom/skill-rules.md Rule 15 (entry grammar) and Rule 17 (the drain).
 - source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: med | fix-risk: low | footprint: in-story
 - evidence: probed on a throwaway, Build 221U: a property named P + U+0394 gives the reason; method names outside Latin-1 decode since the build's review pass; dev README documents the limit
 - 2026-12-31T02:23:43Z status=open owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=harvest note=lead 2026-12-30: first CR probes the property-name form and patches it if one rule covers it, else routes it to burndown
+- 2026-12-31T03:17:38Z status=resolved-by:46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=F5 pointer rule (m0+v, wide string) decodes it; fixtures wide-type+wide-name match CompiledMethod; mutations red
+
+### DW-806: iris_routine_objcode: one name of the method table that cannot be read refuses the whole table (decoded false), not only its row
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: readDescriptor: a failed equality of F2 is a refusal by the spec's Design Notes. No known name form fails after DW-805 (long and wide names, wide property names and suffixes are decoded).
+- 2026-12-31T03:17:38Z status=by-design owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=reopens only by a spec amendment
+
+### DW-807: iris_routine_objcode: total, skipped, returned, items and truncated are also field names of other tools (Tool results convention: one meaning per name)
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: low | fix-risk: med | footprint: in-story
+- evidence: The spec's Response note fixes these names; each counts its own list. The claim that they were unused in the suite is corrected in the spec.
+- 2026-12-31T03:17:38Z status=by-design owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=reopens only by a spec amendment
+
+### DW-808: iris_routine_objcode: the methods list of one block has no limit; a crafted descriptor (16,384 entries at one offset) gives an answer of about 8 MB
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: Bounded by the entry ceiling, so no abort. The most names on one block in 15,573 classes is 67; writing such a value needs write access to the routine database.
+- 2026-12-31T03:17:38Z status=wontfix-theoretical owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=real if a compiled class puts more than 500 names on one block
+
+### DW-809: iris_routine_objcode: with method, more than 64 rows of one name are cut with a nextOffset that returns the same 64 rows
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: offset is not applied to the rows with method (spec). A class has at most one entry per name in each of the two tables, so two rows at most.
+- 2026-12-31T03:17:38Z status=wontfix-theoretical owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=real if a method table holds over 64 entries of one name
+
+### DW-810: iris_routine_objcode: a plain routine whose name ends in .0 is read as a class descriptor: methodTable decoded false, and no strings part
+- source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: The payload dump is still there. None of the 31,677 object-code entries of the image is such a routine.
+- 2026-12-31T03:17:38Z status=wontfix-accepted owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=reopen_if=a routine that is not a class descriptor has a name ending in .0 in rOBJ

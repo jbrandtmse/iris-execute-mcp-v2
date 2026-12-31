@@ -10,23 +10,24 @@
  * - `base` is the u16 at 14 and `w(i)` the u16 at `base + 2i`.
  * - the method table starts at `32 + 8k + 4 w(4) + 2 w(10)`. When bit 1 of byte 24 is set, a segment map comes first there:
  *   a zero byte, a count, then that many pairs (segment index, code routine number).
- * - `w(5)` instance-method entries, then `w(6)` class-method entries, all below `base`: a length byte, the name, a kind byte,
- *   a u16 value, and a u16 number whose top bit marks a private method. The name is Latin-1; a name with a character
- *   outside Latin-1 is a zero byte and then UTF-16LE.
- * - `w(8)` property-method entries of 10 bytes at `base + 2 (26 + the sum of bytes 26-31)`: two u16 pointers to
- *   length-prefixed strings at `base + v - 65536` (property name and suffix; the method name is both joined), the joined
- *   length, a kind byte, a u16 value and a u16 number.
+ * - `w(5)` instance-method entries, then `w(6)` class-method entries, all below `base`: a length byte (0 when a u16 length of
+ *   256 or more follows), the name, a kind byte, a u16 value, and a u16 number whose top bit marks a private method. The
+ *   name is Latin-1; a name with a character outside Latin-1 is a zero byte and then UTF-16LE.
+ * - `w(8)` property-method entries of 10 bytes at `base + 2 (26 + the sum of bytes 26-31)`: two u16 string pointers
+ *   (property name and suffix; the method name is both joined), the joined length in characters, a kind byte, a u16 value
+ *   and a u16 number. The pointers are those of layout A below: 0x8000 and up is `base + v - 65536`, a length byte and
+ *   Latin-1 bytes; a smaller one is `m0 + v`, a wide string. `w(0)` was 0 on every descriptor seen, so `m0` is `base + 2`.
  * - a kind of 1 to 126 makes the value a code offset: the kind is the code routine number, or, with a segment map, the
  *   1-based index of a map pair and the value an offset in that segment. Kinds 0 and 127 and above give no code offset.
  *
  * Block start: `E0`, a flag byte using only bits `0x36`, then the argument count; or `E1`, `E2`, `E3` for 1, 2, 3 arguments.
  *
  * Code routine, layout A (the u16 at 14, `base`, is not 0):
- * - `n = w(0)` literal pointers `w(1..n)`; at `m0 = base + 2 (n + 1)` a word count `m`, then `m` words of wide strings (u16
+ * - `n = w(0)` string pointers `w(1..n)`; at `m0 = base + 2 (n + 1)` a word count `m`, then `m` words of wide strings (u16
  *   length, UTF-16LE); then the u16 pool size `z`, the u16 line count and that many u16 line offsets.
  * - code runs from 16 to `16 + the last line offset`, inclusive, and that byte is `B8`.
- * - the pool is `[base - z, base)`: strings of a length byte and Latin-1 bytes, ending exactly at `base`.
- * - a literal pointer of 0x8000 and up is `base + v - 65536` (a pool string); a smaller one is `m0 + v` (a wide string).
+ * - the pool is `[base - z, base)`, after the code: strings of a length byte and Latin-1 bytes, ending exactly at `base`.
+ * - a string pointer of 0x8000 and up is `base + v - 65536` (a pool string); a smaller one is `m0 + v` (a wide string).
  *
  * Code routine, layout B (the u16 at 14 is 0: several segments, or a string of 256 characters or more):
  * - byte 126 is the segment count, byte 127 the number `C` of code segments. Code starts at 140 in the first segment and at
@@ -37,9 +38,11 @@
  * - the pool starts `h(3)` bytes after the code end and stops at the lowest pointer (6 excepted) past it, crossing segments.
  *   In each segment one zero byte may come before the first string and zero fill follows the last (at most one byte where
  *   the pool stops inside the segment). A length byte of 0 means a u16 length of 256 or more follows.
- * - literal pointers: pointer 4 = a count and negative offsets from itself, with wide strings at pointer 5 as in layout A.
- *   Without pointer 4: pointer 14 = a count and offsets, pointer 15 = one segment byte per literal (narrow, then wide),
- *   pointer 16 = a count and offsets of the wide strings.
+ * - string pointers: pointer 4 = a count and negative offsets from itself, with wide strings at pointer 5 as in layout A.
+ *   Without pointer 4: pointer 14 = a count and offsets, pointer 15 = one segment byte per string (narrow, then wide),
+ *   pointer 16 = a count and offsets of the wide strings, which do not overlap.
+ *
+ * A method's block runs from its offset to the next offset any method entry gives, verified or not, or to the code's end.
  *
  * The module is total, inert and bounded (AD-35): it only reads bytes; every offset and count read from a payload is checked
  * against the payload, and against a ceiling, before use; it never throws; a part that fails a check is `decoded: false` with
@@ -49,10 +52,10 @@
 import { OBSERVED_IRIS_VERSION } from "./objcode-decoder.js";
 
 /** The most method-table entries one class may hold. */
-export const METHOD_ENTRIES_MAX = 16384;
+const METHOD_ENTRIES_MAX = 16384;
 
 /** The most strings one code routine may hold. */
-export const STRINGS_MAX = 65536;
+const STRINGS_MAX = 65536;
 
 /** What every part carries: where the layout was observed. */
 const INFERRED_FROM = `IRIS ${OBSERVED_IRIS_VERSION}`;
@@ -106,7 +109,7 @@ export type StructurePart<T> =
 export interface RoutineStructure {
   routine: string;
   methodTable?: StructurePart<{ entries: MethodRow[] }>;
-  strings?: StructurePart<{ verified: boolean; reason?: string; items: PoolString[] }>;
+  strings?: StructurePart<{ items: PoolString[] }>;
   methodBlocks?: StructurePart<{ items: MethodBlock[] }>;
 }
 
@@ -162,7 +165,8 @@ class Reader {
   }
 }
 
-const hex4 = (value: number): string => value.toString(16).toUpperCase().padStart(4, "0");
+/** A payload offset as a dump's line label shows it. */
+export const hex4 = (value: number): string => value.toString(16).toUpperCase().padStart(4, "0");
 
 // -- Descriptor -----------------------------------------------------
 
@@ -185,7 +189,9 @@ const DESCRIPTOR_MARKER = [0xc3, 0x97, 0x06];
 
 /** The name of a method entry: Latin-1 bytes, or, after a zero byte (a character outside Latin-1), UTF-16LE. */
 function methodName(r: Reader, at: number, length: number): string {
-  return r.u8(at) === 0 && length >= 3 && length % 2 === 1 ? r.utf16(at + 1, (length - 1) / 2) : r.latin1(at, length);
+  if (r.u8(at) !== 0) return r.latin1(at, length);
+  check(length >= 3 && length % 2 === 1, `the ${length} bytes of the wide name at offset ${at} do not hold whole characters`);
+  return r.utf16(at + 1, (length - 1) / 2);
 }
 
 const hasMarker = (payload: Uint8Array): boolean => DESCRIPTOR_MARKER.every((byte, i) => payload[16 + i] === byte);
@@ -222,26 +228,31 @@ function readDescriptor(payload: Uint8Array, present: number): Descriptor {
   const entries: Entry[] = [];
   for (let i = 0; i < instance + classes; i += 1) {
     check(q < base, `method entry ${i} starts at offset ${q}, past the table's end ${base}`);
-    const length = r.u8(q);
-    check(length >= 1 && q + 6 + length <= base, `method entry ${i} at offset ${q} does not fit before offset ${base}`);
+    const long = r.u8(q) === 0;
+    const length = long ? r.u16(q + 1) : r.u8(q);
+    const from = q + (long ? 3 : 1);
+    const end = from + length;
+    check(length >= (long ? 256 : 1) && end + 5 <= base, `method entry ${i} at offset ${q} does not fit before offset ${base}`);
     entries.push({
-      name: methodName(r, q + 1, length),
+      name: methodName(r, from, length),
       at: q,
-      kind: r.u8(q + 1 + length),
-      value: r.u16(q + 2 + length),
-      number: r.u16(q + 4 + length),
+      kind: r.u8(end),
+      value: r.u16(end + 1),
+      number: r.u16(end + 3),
       table: i < instance ? "instance" : "class",
     });
-    q += 6 + length;
+    q = end + 5;
   }
 
   let words = 26;
   for (let i = 26; i < 32; i += 1) words += r.u8(i);
   let at = base + 2 * words;
   check(properties === 0 || at + 10 * properties <= r.length, `the ${properties} property-method entries at offset ${at} run past the payload`);
+  const m0 = base + 2 * (w(0) + 1);
   const name = (pointer: number): string => {
+    if (pointer >= 2 && pointer < 0x8000) return wideAt(r, m0 + pointer, m0 + 2 + 2 * r.u16(m0)).text;
     const from = base + pointer - 65536;
-    check(pointer >= 0x8000 && from >= 32, `a property-method name pointer ${pointer} is outside the descriptor`);
+    check(from >= 32, `a property-method name pointer ${pointer} is outside the descriptor`);
     const length = r.u8(from);
     check(from + 1 + length <= base, `the property-method name at offset ${from} runs past offset ${base}`);
     return r.latin1(from + 1, length);
@@ -328,6 +339,7 @@ function layoutA(r: Reader): { base: number; count: number; m0: number; words: n
   check(lines >= 1, "the line table is empty");
   const codeEnd = 16 + r.u16(m0 + 4 + 2 * words + 2 * lines);
   check(r.u8(codeEnd) === 0xb8, `the byte at the code's end, offset ${codeEnd}, is not B8`);
+  check(codeEnd < base - pool, `the code's end, offset ${codeEnd}, is not before the pool of ${pool} bytes that ends at ${base}`);
   return { base, count, m0, words, pool, codeEnd };
 }
 
@@ -397,12 +409,10 @@ function wideAt(r: Reader, at: number, limit: number): PoolString {
   return { offset: at, wide: true, text: r.utf16(at + 2, length) };
 }
 
-function stringsA(r: Reader): { verified: boolean; items: PoolString[] } {
+function stringsA(r: Reader): PoolString[] {
   const { base, count, m0, words, pool } = layoutA(r);
-  const start = base - pool;
-  check(start >= 16, `the pool of ${pool} bytes would start at offset ${start}`);
   const narrow: PoolString[] = [];
-  for (let at = start; at < base; ) {
+  for (let at = base - pool; at < base; ) {
     const length = r.u8(at);
     check(length >= 1 && at + 1 + length <= base, `the string at offset ${at} does not fit in the pool that ends at ${base}`);
     narrow.push({ offset: at, wide: false, text: r.latin1(at + 1, length) });
@@ -415,10 +425,10 @@ function stringsA(r: Reader): { verified: boolean; items: PoolString[] } {
     const value = r.u16(base + 2 * i);
     check(
       value >= 0x8000 ? narrowStarts.has(base + value - 65536) : wideStarts.has(m0 + value),
-      `literal pointer ${i} (${value}) does not point at the start of a string`,
+      `string pointer ${i} (${value}) does not point at the start of a string`,
     );
   }
-  return { verified: true, items: [...narrow, ...wide] };
+  return [...narrow, ...wide];
 }
 
 /** One reading of `[from, end)` as pool strings, or undefined when it does not end exactly. */
@@ -446,7 +456,7 @@ function walkPool(r: Reader, from: number, end: number, fill: number): PoolStrin
   return out;
 }
 
-function stringsB(r: Reader, lengths: number[]): { verified: boolean; reason?: string; items: PoolString[] } {
+function stringsB(r: Reader, lengths: number[]): PoolString[] {
   const { starts, codeEnd } = layoutB(r, lengths);
   const absolute = (segment: number, offset: number): number => {
     const start = starts[segment];
@@ -476,7 +486,7 @@ function stringsB(r: Reader, lengths: number[]): { verified: boolean; reason?: s
     const count = r.u16(list);
     for (let i = 0; i < count; i += 1) {
       const value = r.u16(list + 2 + 2 * i);
-      check(value >= 0x8000, `literal pointer ${i} (${value}) is not negative`);
+      check(value >= 0x8000, `string pointer ${i} (${value}) is not negative`);
       literals.push(list + value - 65536);
     }
     const area = pointer(5);
@@ -492,20 +502,25 @@ function stringsB(r: Reader, lengths: number[]): { verified: boolean; reason?: s
     for (let i = 0; i < count; i += 1) {
       literals.push(absolute(r.u8((segments as number) + i), r.u16((offsets as number) + 2 + 2 * i)));
     }
-    const seen = new Set<number>();
+    const limits = new Map<number, number>();
     for (let i = 0; i < wideCount; i += 1) {
       const segment = r.u8((segments as number) + count + i);
       const at = absolute(segment, r.u16((wideOffsets as number) + 2 + 2 * i));
-      if (seen.has(at)) continue;
-      seen.add(at);
-      wide.push(wideAt(r, at, (starts[segment] ?? 0) + (lengths[segment] ?? 0)));
+      limits.set(at, (starts[segment] ?? 0) + (lengths[segment] ?? 0));
+    }
+    // Strings that do not overlap hold no more bytes than the payload, so what is built from them is bounded.
+    let end = 0;
+    for (const [at, limit] of [...limits].sort(([a], [b]) => a - b)) {
+      check(at >= end, `the wide string at offset ${at} starts inside the one before it`);
+      const item = wideAt(r, at, limit);
+      wide.push(item);
+      end = at + 2 + 2 * item.text.length;
     }
   }
   literals.sort((a, b) => a - b);
 
   // Each segment part is decided on its own, so the work stays linear in the pool's size.
   const narrow: PoolString[] = [];
-  let ambiguous = false;
   let next = 0;
   for (let from = start, g = 0; from < stop; ) {
     while (g < lengths.length && from >= (starts[g] ?? 0) + (lengths[g] ?? 0)) g += 1;
@@ -513,7 +528,7 @@ function stringsB(r: Reader, lengths: number[]): { verified: boolean; reason?: s
     const end = Math.min(segmentEnd, stop);
     check(g < lengths.length && end > from, `the pool runs past the last segment at offset ${from}`);
     const fill = end === segmentEnd ? Number.MAX_SAFE_INTEGER : 1;
-    check(next >= literals.length || (literals[next] as number) >= from, "a literal pointer does not point at the start of a pool string");
+    check(next >= literals.length || (literals[next] as number) >= from, "a string pointer does not point at the start of a pool string");
     let after = next;
     while (after < literals.length && (literals[after] as number) < end) after += 1;
     const wanted = literals.slice(next, after);
@@ -526,39 +541,38 @@ function stringsB(r: Reader, lengths: number[]): { verified: boolean; reason?: s
       const at = new Set(reading.map((item) => item.offset));
       return wanted.every((literal) => at.has(literal));
     });
-    accepted.sort((a, b) => b.length - a.length);
-    const [best, other] = accepted;
+    const [reading, other] = accepted;
     check(
-      best !== undefined,
-      `no reading of the pool part at offsets ${from} to ${end} ends exactly with every literal pointer at a string start`,
+      reading !== undefined,
+      `no reading of the pool part at offsets ${from} to ${end} ends exactly with every string pointer at a string start`,
     );
-    if (other && (other.length !== best.length || other.some((item, i) => item.offset !== best[i]?.offset))) ambiguous = true;
-    for (const item of best) narrow.push(item);
+    check(
+      !other || (other.length === reading.length && other.every((item, i) => item.offset === reading[i]?.offset)),
+      `the pool part at offsets ${from} to ${end} reads two different ways`,
+    );
+    for (const item of reading) narrow.push(item);
     check(narrow.length + wide.length <= STRINGS_MAX, `the routine holds more than ${STRINGS_MAX} strings`);
     from = end;
   }
-  check(next === literals.length, "a literal pointer points past the pool");
-
-  const items = [...narrow, ...wide].sort((a, b) => a.offset - b.offset);
-  return ambiguous
-    ? { verified: false, reason: "the pool's start reads two ways; the reading with more strings is shown", items }
-    : { verified: true, items };
+  check(next === literals.length, "a string pointer points past the pool");
+  return [...narrow, ...wide].sort((a, b) => a.offset - b.offset);
 }
 
-function readStrings(payload: Uint8Array, lengths: number[]): { verified: boolean; reason?: string; items: PoolString[] } {
+function readStrings(payload: Uint8Array, lengths: number[]): { items: PoolString[] } {
   const r = new Reader(payload);
   check(r.length >= 18, `the payload is ${r.length} bytes, shorter than a code routine's header`);
   check(!hasMarker(payload), "bytes 16-18 are the descriptor marker C39706, which no code routine has");
-  const out = r.u16(14) !== 0 ? stringsA(r) : stringsB(r, lengths);
-  check(out.items.length <= STRINGS_MAX, `the routine holds more than ${STRINGS_MAX} strings`);
-  return out;
+  const items = r.u16(14) !== 0 ? stringsA(r) : stringsB(r, lengths);
+  check(items.length <= STRINGS_MAX, `the routine holds more than ${STRINGS_MAX} strings`);
+  return { items };
 }
 
-/** The blocks of one code routine, from the verified rows that point into it. */
+/** The blocks of one code routine. `rows` are the rows with an offset in it: a verified one starts a block, any one ends it. */
 function readBlocks(payload: Uint8Array, lengths: number[], rows: MethodRow[]): { items: MethodBlock[] } {
   const ranges = codeRanges(payload, lengths);
   const methods = new Map<number, string[]>();
   for (const row of rows) {
+    if (!row.verified) continue;
     const offset = row.offset as number;
     check(
       ranges.some(([start, end]) => offset >= start && offset < end),
@@ -569,9 +583,12 @@ function readBlocks(payload: Uint8Array, lengths: number[], rows: MethodRow[]): 
     else methods.set(offset, [row.name]);
   }
   const offsets = [...methods.keys()].sort((a, b) => a - b);
+  const stops = [...new Set(rows.map((row) => row.offset as number))].sort((a, b) => a - b);
   let first = 0;
-  const items = offsets.map((offset, i): MethodBlock => {
-    const next = offsets[i + 1] ?? Number.MAX_SAFE_INTEGER;
+  let stop = 0;
+  const items = offsets.map((offset): MethodBlock => {
+    while (stop < stops.length && (stops[stop] as number) <= offset) stop += 1;
+    const next = stops[stop] ?? Number.MAX_SAFE_INTEGER;
     while (first < ranges.length && (ranges[first] as [number, number])[1] <= offset) first += 1;
     const own: [number, number][] = [];
     for (let k = first; k < ranges.length; k += 1) {
@@ -632,7 +649,7 @@ export function inspectStructure(routines: StructureRoutine[]): RoutineStructure
       const table = tables.get(cls);
       out.methodBlocks = part(() => {
         check(table?.decoded === true, `the method table of ${cls}.0 was not decoded`);
-        return readBlocks(payload, segmentLengths, table.entries.filter((row) => row.verified && row.codeRoutine === k));
+        return readBlocks(payload, segmentLengths, table.entries.filter((row) => row.offset !== null && row.codeRoutine === k));
       });
     }
     return out;

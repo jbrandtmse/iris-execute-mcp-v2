@@ -10,20 +10,22 @@
  *  H1  hex dump: every committed ZZDUMP capture (`zzdump-captures.json`: narrow, wide, control, empty, `$list`, `$vector`, the
  *      long window) served by the stub comes back unchanged, and `formatHexDump` of the built dist renders the narrow
  *      captures' values to the same text. Oracle: the terminal's own ZZDUMP output, and the values written here from each
- *      capture's `setup`. Mutation: trim each line of the dump in `globalHexdumpTool` and rebuild dev. Path: stdio
- *      `tools/call` -> the built tool's handler.
+ *      capture's `setup`. Mutations: trim each line of the dump in `globalHexdumpTool`, on the path stdio `tools/call` -> the
+ *      built tool's handler; show byte 31 as itself in `hex-dump.ts`, on the path of the built function. Rebuild dev for each.
  *  H2  inspector: every class of `robj-captures.json` and `robj-structure-captures.json` gives the stored length IRIS stated,
  *      the decompressed length `^rINDEX` states (`size - 16 - 8n`, `n` the segment count of the stored value) and the method
- *      names and argument counts IRIS compiled (`compiledMethods`) or the authored sources declare. Mutation: read `w(5)` for
- *      both entry counts of the method table (`objcode-structure.ts`) and rebuild dev. Path: the built tool over the stub.
+ *      names and argument counts IRIS compiled (`compiledMethods`, an abstract method without an entry) or the authored sources
+ *      declare. Mutations: read `w(5)` for both entry counts of the method table (`objcode-structure.ts`); report the stored or
+ *      the decompressed length one too high (`routine.ts`). Rebuild dev for each. Path: the built tool over the stub.
  *  L1  (armed) each capture's `setup` run on IRIS, stored in the global `^ZZ46ObjCapDump` and dumped through the tool equals
  *      the capture. Oracle: the captures. Mutation: as H1, or a change to the route's formatter.
  *  L2  (armed) `ZZ46ObjCap.Plain` (no superclass, another method set in USER) and `ZZ46ObjCap.Child` (registered, one
  *      property) created and compiled through the built server. Plain's decoded table equals its declared methods and argument
- *      counts in both namespaces; every declared method of Child is in its table with its argument count, and every other row
- *      is a property method or a compiled method of the class. Oracle: the sources written here and
+ *      counts in both namespaces, where an abstract method has no entry and a method whose whole body is a constant has one
+ *      without an offset; every declared method of Child is in its table with its argument count, and every other row is a
+ *      property method or a compiled method of the class. Oracle: the sources written here and
  *      `%Dictionary.CompiledMethod` read over Atelier. Mutations: read the argument count from the flag byte of a block start;
- *      send the configured namespace whatever `namespace` says (the USER table goes red). Path: the real route
+ *      drop the rows without an offset; send the configured namespace whatever `namespace` says (the USER table goes red). Path: the real route
  *      `GET /routine/objcode` through the built server. CI runs these legs in `suite prepublish-all` (the file is in
  *      `gateTestFiles`).
  *
@@ -316,7 +318,9 @@ describe("Epic 46 capstone H2: the inspector gives every captured class the leng
           const value = VALUE_METHODS.has(`${capture.name} ${name}`);
           expect(found[0]?.argumentCount, `${capture.name} ${name}`).toBe(value ? null : count);
         }
-        const known = capture.compiledMethods?.map((method) => method.name) ?? expectedMethods(capture).map(([name]) => name);
+        const known =
+          capture.compiledMethods?.filter((method) => !method.abstract).map((method) => method.name) ??
+          expectedMethods(capture).map(([name]) => name);
         expect(rows.map((row) => row.name).filter((name) => !known.includes(name)), capture.name).toEqual([]);
       }
     },
@@ -326,11 +330,13 @@ describe("Epic 46 capstone H2: the inspector gives every captured class the leng
 
 // -- The armed legs -----------------------------------------------------------
 
-/** A method of a class the armed leg writes: its arguments, and whether it is an instance method. */
+/** A method of a class the armed leg writes: its arguments, and whether it is an instance, a constant or an abstract method. */
 interface Declared {
   name: string;
   args: string[];
   instance?: boolean;
+  constant?: boolean;
+  abstract?: boolean;
 }
 
 /** `Plain` in the harness namespace and in USER: different method sets, so a table from the wrong namespace shows. */
@@ -339,10 +345,13 @@ const PLAIN_METHODS: Declared[] = [
   { name: "Inst", args: ["a"], instance: true },
   { name: "Five", args: ["a", "b", "c", "d", "e"] },
   { name: "None", args: [] },
+  { name: "Constant", args: [], constant: true },
+  { name: "Later", args: ["a", "b", "c"], abstract: true },
 ];
 const PLAIN_METHODS_SECOND: Declared[] = [
   { name: "Seven", args: ["a", "b", "c", "d", "e", "f", "g"] },
   { name: "Two", args: ["a"] },
+  { name: "Never", args: ["a"], abstract: true },
 ];
 const CHILD_METHODS: Declared[] = [
   { name: "Show", args: ["a", "b", "c", "d"] },
@@ -355,10 +364,9 @@ const classSource = (name: string, head: string, members: string[], methods: Dec
     "{",
     ...members,
     ...methods.flatMap((method) => [
-      `${method.instance ? "Method" : "ClassMethod"} ${method.name}(${method.args.join(", ")})`,
+      `${method.instance ? "Method" : "ClassMethod"} ${method.name}(${method.args.join(", ")})${method.abstract ? " [ Abstract ]" : ""}`,
       "{",
-      `    Set x = ${method.args.length > 0 ? method.args.join(" _ ") : "1"}`,
-      "    Quit x",
+      ...(method.abstract ? [] : method.constant ? ["    Quit 1"] : [`    Set x = ${method.args.length > 0 ? method.args.join(" _ ") : "1"}`, "    Quit x"]),
       "}",
     ]),
     "}",
@@ -498,10 +506,18 @@ describe("Epic 46 capstone armed legs (L1, L2) on a throwaway IRIS", () => {
       ] as const) {
         const { rows } = await tableOf(session, PLAIN, namespace);
 
-        expect(rows.every((row) => row.verified), `${namespace}: every offset verified`).toBe(true);
-        const table = rows.map((row): [string, number] => [row.name, row.argumentCount as number]).sort();
-        expect(table, `${namespace}: against the source`).toEqual(counts(declared));
-        expect(table, `${namespace}: against the dictionary`).toEqual(await compiled(PLAIN, namespace, false));
+        // The dictionary lists every declared method; the table holds each one but the abstract.
+        expect(await compiled(PLAIN, namespace, false), `${namespace}: the dictionary against the source`).toEqual(counts(declared));
+        const held = declared.filter((method) => !method.abstract);
+        expect(held.length, `${namespace}: an abstract method is declared`).toBe(declared.length - 1);
+        expect(rows.map((row) => row.name).sort(), `${namespace}: the table against the source`).toEqual(held.map((method) => method.name).sort());
+        for (const method of held) {
+          expect(rows.find((row) => row.name === method.name), `${namespace} ${method.name}`).toMatchObject(
+            method.constant
+              ? { offset: null, argumentCount: null, verified: false, reason: expect.stringMatching(/^no code offset: entry kind \d+, value 1$/) }
+              : { offset: expect.any(Number), argumentCount: method.args.length, verified: true },
+          );
+        }
       }
     },
     TEST_TIMEOUT_MS,

@@ -26,6 +26,7 @@ import { tools } from "../tools/index.js";
 import { toolPresets } from "../tools/presets.js";
 import { routineObjcodeTool } from "../tools/routine.js";
 import { createMockHttp, createMockCtx, envelope } from "./test-helpers.js";
+import { storedRaw } from "./robj-derived.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -97,10 +98,11 @@ interface Structured {
   }>;
 }
 
-const payloadOf = (entry: CapturedRoutine): Uint8Array => {
+/** A fresh, mutable copy of a captured routine's payload. */
+const payloadOf = (entry: CapturedRoutine): Buffer => {
   const decoded = decodeObjectCode(Buffer.from(entry.storedBase64, "base64"));
   if (!decoded.decoded) throw new Error(decoded.reason);
-  return decoded.payload;
+  return Buffer.from(decoded.payload);
 };
 
 describe("iris_routine_objcode handler (Story 46.2)", () => {
@@ -315,7 +317,20 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
     const reason = "no routine or class named 'ZZ46NoSuch' has object code in USER";
     expect(response.isError).toBeUndefined();
     expect(response.content).toEqual([{ type: "text", text: reason }]);
-    expect(response.structuredContent).toMatchObject({ name: "ZZ46NoSuch", found: false, resolvedAs: "none", classDefined: false, reason, routines: [] });
+    // The whole answer: without `method` it has no method field.
+    expect(response.structuredContent).toEqual({
+      name: "ZZ46NoSuch",
+      namespace: "USER",
+      irisVersion: "v",
+      inference: expect.stringContaining("InterSystems does not document the format"),
+      resolvedAs: "none",
+      found: false,
+      classDefined: false,
+      reason,
+      offset: 0,
+      maxBytes: 1024,
+      routines: [],
+    });
   });
 
   it("a class that exists but was never compiled says so, and is still not an error", async () => {
@@ -443,7 +458,8 @@ describe("the structure parts of the response (Story 46.3, AC 46.3.5)", () => {
     if (!decoded.decoded) throw new Error(decoded.reason);
     const last = decoded.segments[decoded.segments.length - 1]!;
     const at = last.dataOffset + (wide.offset + 2 - (decoded.payload.length - last.uncompressedLength));
-    for (const unit of [0x0001, 0xd800]) {
+    // The ends of each range that is shown as hex: C0, DEL and C1 controls, then high and low surrogates that stand alone.
+    for (const unit of [0x0001, 0x001f, 0x007f, 0x009f, 0xd800, 0xdc00, 0xdfff]) {
       const changed = Buffer.from(stored);
       changed.writeUInt16LE(unit, at);
       const { text, entries } = await inspect("raw-segment", {}, [zero, { ...one, storedBase64: changed.toString("base64") }]);
@@ -466,33 +482,132 @@ describe("the structure parts: cut, hex and the answers for a method that cannot
     routines: Array<{
       routine: string;
       decoded: boolean;
-      methodTable?: { entries: Array<{ reason?: string; verified: boolean }> };
+      dumpOf?: string;
+      dump?: string;
+      methodTable?: { decoded: boolean; entries: Array<{ name: string; reason?: string; verified: boolean }> };
       strings?: { items: Array<{ offset: number; length: number; wide?: boolean; text?: string; hex?: string; truncated?: boolean }> };
+      methodBlocks?: { decoded: boolean; returned: number };
     }>;
   }
 
-  async function inspect(id: string, args: Record<string, unknown>, extra: Record<string, unknown>): Promise<Out> {
+  async function ask(id: string, args: Record<string, unknown>, extra: Record<string, unknown>): Promise<{ out: Out; text: string }> {
     const http = createMockHttp();
     http.get.mockResolvedValue(envelope(routeResult(id, extra)));
     const response = await routineObjcodeTool.handler({ name: fixture(id).name, ...args }, createMockCtx(http));
-    return response.structuredContent as unknown as Out;
+    return { out: response.structuredContent as unknown as Out, text: response.content[0]?.text ?? "" };
   }
+  const inspect = async (id: string, args: Record<string, unknown>, extra: Record<string, unknown>): Promise<Out> => (await ask(id, args, extra)).out;
 
-  const payloadOf = (entry: CapturedRoutine): Buffer => {
-    const decoded = decodeObjectCode(Buffer.from(entry.storedBase64, "base64"));
-    if (!decoded.decoded) throw new Error(decoded.reason);
-    return Buffer.from(decoded.payload);
-  };
-
-  /** `entry` with `payload` stored as one raw segment, under the captured header. */
-  function storedRaw(entry: CapturedRoutine, payload: Buffer): CapturedRoutine {
-    const header = Buffer.from(entry.storedBase64, "base64").subarray(0, 20);
-    const lengths = Buffer.alloc(8);
-    header.writeUInt32LE(1, 14);
-    lengths.writeUInt32LE(payload.length, 0);
-    lengths.writeUInt16LE(payload.length, 6);
-    return { ...entry, storedBase64: Buffer.concat([header, lengths, payload]).toString("base64") };
+  /** `user-pair` with one byte of one routine's payload changed. */
+  function pairWith(index: 0 | 1, change: (payload: Buffer) => void): { routines: CapturedRoutine[]; payload: Buffer } {
+    const routines = [...fixture("user-pair").routines];
+    const payload = payloadOf(routines[index] as CapturedRoutine);
+    change(payload);
+    routines[index] = storedRaw(routines[index] as CapturedRoutine, payload);
+    return { routines, payload };
   }
+  const INFERRED = "IRIS 2026.2 Build 221U";
+
+  it("a method table or a string list that is not decoded is in the response with its reason, and in the text", async () => {
+    const marker = pairWith(0, (payload) => (payload[16] = 0));
+    const table = await ask("user-pair", {}, { routines: marker.routines });
+    const why = "bytes 16-18 are not the descriptor marker C39706";
+    expect(table.out.routines[0]?.methodTable).toEqual({ decoded: false, inferredFrom: INFERRED, reason: why });
+    expect(table.out.routines[0]?.dump).toBe(formatHexDump(marker.payload, 0));
+    expect(table.text).toContain(`Method table of ZZ46ObjFixture.Sample (inferred from ${INFERRED}): not decoded: ${why}`);
+
+    const pointer = pairWith(1, (payload) => payload.writeUInt16LE(1, payload.readUInt16LE(14) + 2));
+    const strings = await ask("user-pair", {}, { routines: pointer.routines });
+    const missed = "string pointer 1 (1) does not point at the start of a string";
+    expect(strings.out.routines[1]?.strings).toEqual({ decoded: false, inferredFrom: INFERRED, reason: missed });
+    expect(strings.text).toContain(`Strings of ZZ46ObjFixture.Sample.1 (inferred from ${INFERRED}): not decoded: ${missed}`);
+
+    // With one method the strings are left out, decoded or not.
+    const one = await ask("user-pair", { method: "Add" }, { routines: pointer.routines });
+    expect(one.out.routines[1]).not.toHaveProperty("strings");
+    expect(one.out.routines[1]?.methodBlocks).toMatchObject({ decoded: true, returned: 1 });
+  });
+
+  it("with method, a table, blocks or a row that cannot be read keeps the payload window of its routine (AD-35)", async () => {
+    const [zero, one] = fixture("user-pair").routines as [CapturedRoutine, CapturedRoutine];
+    const windows = async (args: Record<string, unknown>, routines: CapturedRoutine[]): Promise<Array<[string, string | undefined, string | undefined]>> =>
+      (await inspect("user-pair", args, { routines })).routines.map((entry) => [entry.routine, entry.dumpOf, entry.dump]);
+
+    // Everything asked for was read: no window.
+    expect(await windows({ method: "Greet" }, [zero, one])).toEqual([
+      [zero.routine, undefined, undefined],
+      [one.routine, undefined, undefined],
+    ]);
+
+    const table = pairWith(0, (payload) => (payload[16] = 0));
+    expect(await windows({ method: "Greet" }, table.routines)).toEqual([[zero.routine, "decompressed", formatHexDump(table.payload, 0)]]);
+
+    // The code's last byte is not B8, so there are no blocks; the row is still read.
+    const code = payloadOf(one);
+    const end = code.indexOf(0xb8, 68);
+    const blocks = pairWith(1, (payload) => (payload[end] = 0));
+    expect(await windows({ method: "Greet" }, blocks.routines)).toEqual([
+      [zero.routine, undefined, undefined],
+      [one.routine, "decompressed", formatHexDump(blocks.payload, 0)],
+    ]);
+
+    // Greet's block starts with an unknown flag byte, so only its row is unread: its bytes are in the window.
+    const row = pairWith(1, (payload) => (payload[63] = 1));
+    expect(await windows({ method: "Greet", offset: 62, maxBytes: 6 }, row.routines)).toEqual([
+      [zero.routine, undefined, undefined],
+      [one.routine, "decompressed", formatHexDump(row.payload.subarray(62, 68), 62)],
+    ]);
+    expect(await windows({ method: "Add" }, row.routines)).toEqual([
+      [zero.routine, undefined, undefined],
+      [one.routine, undefined, undefined],
+    ]);
+  });
+
+  it("a string cut only by the 40-byte limit of hex says it is cut; one of 40 bytes does not", async () => {
+    // A layout B payload built here: the code end B8 at 140, then one string with a control character; pointer 7 ends the pool.
+    for (const length of [40, 41, 60]) {
+      const text = Buffer.concat([Buffer.from([1]), Buffer.alloc(length - 1, "a")]);
+      const payload = Buffer.alloc(141 + 1 + length + 1);
+      payload[126] = 1;
+      payload[127] = 1;
+      payload.writeUInt16LE(140, 16);
+      payload.writeUInt16LE(142 + length, 16 + 2 * 7);
+      payload[140] = 0xb8;
+      payload[141] = length;
+      text.copy(payload, 142);
+      const routine = storedRaw(fixture("routine").routines[0] as CapturedRoutine, payload);
+
+      const { out, text: shown } = await ask("routine", {}, { routines: [routine] });
+
+      const cut = length > 40;
+      expect(out.routines[0]?.strings?.items).toEqual([
+        { offset: 141, length, hex: text.subarray(0, 40).toString("hex").toUpperCase(), ...(cut ? { truncated: true } : {}) },
+      ]);
+      expect(shown.includes(`(${length} characters, cut)`), String(length)).toBe(cut);
+    }
+  });
+
+  it("a method name with a control character is whole in the structured row and printed with '.' in the text", async () => {
+    // `Three` is the last entry: its length byte raised by one takes its kind byte, 1, into the name.
+    const changed = pairWith(0, (payload) => {
+      const at = payload.indexOf("Three") - 1;
+      payload[at] = 6;
+    });
+
+    const { out, text } = await ask("user-pair", {}, { routines: changed.routines });
+
+    expect(out.routines[0]?.methodTable?.entries.map((row) => row.name)).toEqual(["Add", "Greet", "Three\u0001"]);
+    expect(text).toContain("  Three.: ");
+    expect(text).not.toContain("\u0001");
+  });
+
+  it("method on a name read as a routine, when a class has that name too: the reason says how to ask for the class", async () => {
+    const routine = await inspect("routine", { method: "Add" }, { classDefined: true });
+    expect(routine.methodReason).toBe(
+      "'ZZ46ObjFixtureRtn' is a routine: only a class has a method table; for the class of that name, pass 'ZZ46ObjFixtureRtn.cls'",
+    );
+    expect((await inspect("routine", { method: "Add" }, {})).methodReason).toBe("'ZZ46ObjFixtureRtn' is a routine: only a class has a method table");
+  });
 
   it("a narrow string with a control character is shown as its own bytes in hex", async () => {
     const [zero, one] = fixture("user-pair").routines as [CapturedRoutine, CapturedRoutine];
@@ -604,6 +719,8 @@ describe("iris_routine_objcode declarations (Story 46.2)", () => {
       "64 method-table rows, 64 strings per code routine of at most 80 characters each (40 bytes when shown as hex)",
       "min(maxBytes, 1024) bytes of block dumps per code routine (all of maxBytes with 'method')",
       "gives nextOffset",
+      "so follow one list at a time (method-table rows are paged by the place of their entry in '.0', not by the code offset they show)",
+      "a method table, string list or set of blocks that cannot be read says decoded false with its reason, beside the payload dump",
       "does not land on a known block start, or that holds a value instead of an offset, is returned as unverified",
       "A constant the compiler placed inside a method's own bytes is not in the string list",
       "it does not name or explain instructions",

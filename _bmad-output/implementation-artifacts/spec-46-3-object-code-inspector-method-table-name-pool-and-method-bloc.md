@@ -63,7 +63,7 @@ deferred:
 | Wide strings | `text`, `text-small`, `ZZ46ObjFixture.Raw` | `wide: true`, `length` in characters, the exact text (cut at 80) | none |
 | No code routine | the `empty` fixture | `methodTable` with `total: 0`; no `.1` entry | none |
 | One method | class, `method: "Add"` | `method`, `methodFound: true`; only the descriptor (one row) and the code routine that holds the block; no `strings`, no payload window | none |
-| Unknown method | class, `method: "add"` | `methodFound: false` with `methodReason` (names are case-sensitive; abstract and inherited methods have no entry); `methodTable.returned: 0` | not `isError` |
+| Unknown method | class, `method: "add"` | `methodFound: false` with `methodReason` (names are case-sensitive; an abstract method, a method that produced no code and an inherited method the class does not recompile have no entry); `methodTable.returned: 0` | not `isError` |
 | `method` on a routine | `ZZ46ObjFixtureRtn`, `method: "Add"` | `methodFound: false`, reason: only a class has a method table | not `isError` |
 | Routine name | `X.1` alone / `X.0` alone | `.1`: `strings`, no `methodBlocks`. `.0`: `methodTable` whose rows with an offset are unverified, reason `code routine .1 is not in this response; ask for the class` | none |
 | More than one page | `offset` = a returned `nextOffset` | the list continues with no gap and no repeat | none |
@@ -115,11 +115,53 @@ deferred:
 - Given a call without `method`, when it is compared with 46.2's response, then every 46.2 field is identical; given no call to the tool, then every other request and response is byte-identical and only the `iris_routine_objcode` entry of the snapshot differs.
 - Given `pnpm gen:governance-baseline:check`, `pnpm gen:ipm:check` and `pnpm run gen:bootstrap`, when they run, then nothing changes (`BOOTSTRAP_VERSION` stays `1.3.0+15.ffa7ae64ec9d`).
 
-- [ ] [Review] F6 (lead decision 2026-12-30): two accepted readings of a layout B string table that DIFFER give `strings: {decoded: false, reason}`, like every other failed check, and `strings.verified` is removed from the response, the README and the tests. Two identical readings are one reading. Correct F6's last bullet and the Response note to say so. -- AD-35 point 3 (never a guess), project rule #54.
-- [ ] [Review] DW-805: probe on a throwaway how a property-method entry of F2 points at a property name (and suffix) outside Latin-1, with authored classes. If one rule covers it (for example the zero byte and UTF-16LE form of method names), decode it, add the shape to the `wide-name` fixture through the capture script, and update F2 and the README limit. If it needs more than one bounded rule, leave it as it is and route it to `burndown` with what the probe found.
+- [x] [Review] F6 (lead decision 2026-12-30): two accepted readings of a layout B string table that DIFFER give `strings: {decoded: false, reason}`, like every other failed check, and `strings.verified` is removed from the response, the README and the tests. Two identical readings are one reading. Correct F6's last bullet and the Response note to say so. -- AD-35 point 3 (never a guess), project rule #54.
+- [x] [Review] DW-805: probe on a throwaway how a property-method entry of F2 points at a property name (and suffix) outside Latin-1, with authored classes. If one rule covers it (for example the zero byte and UTF-16LE form of method names), decode it, add the shape to the `wide-name` fixture through the capture script, and update F2 and the README limit. If it needs more than one bounded rule, leave it as it is and route it to `burndown` with what the probe found.
+
+### Review Findings
+
+First code review, 2026-12-30: four layers, all delivered; 45 raw findings (two of them on the two items above), 34 entries (1 high, 15 medium, 18 low): 29 patched, 5 rejected.
+
+- [x] [Review][Patch] HIGH: overlapping wide strings of layout B build gigabytes and abort the server (a 4,012-byte stored value; AD-35 point 2) [objcode-structure.ts, stringsB]
+- [x] [Review][Patch] MED: an unverified entry's bytes are given to the block before it (F4: the next distinct entry offset) [objcode-structure.ts, readBlocks]
+- [x] [Review][Patch] MED: with `method`, a part that cannot be read comes back with no bytes (AD-35 point 3) [routine.ts, inspectRoutine]
+- [x] [Review][Patch] MED: `methodReason` says inherited methods have no entry; recompiled ones do (F7) [routine.ts, methodMissing]
+- [x] [Review][Patch] MED: the README limits the constants missing from `strings` to numbers and single characters; F6 found longer literals too [iris-dev-mcp/README.md]
+- [x] [Review][Patch] MED: the armed capstone does not check the abstract method and the constant method of AC 46.3.6 [epic46-capstone-gate.test.ts]
+- [x] [Review][Patch] MED: the live gate skips every row that lost its offset [routine-objcode-live-gate.test.ts]
+- [x] [Review][Patch] MED: no negative test of the flag bits and of `E4` and up [objcode-structure.test.ts]
+- [x] [Review][Patch] MED: the handler can drop an undecoded table or strings part unseen [routine-objcode.test.ts]
+- [x] [Review][Patch] MED: a string cut only by the 40-byte hex limit is untested [routine-objcode.test.ts]
+- [x] [Review][Patch] MED: the three row-level failures (map pair, segment, past the end) are untested [objcode-structure.test.ts]
+- [x] [Review][Patch] MED: the "outside the code" check of the blocks is untested [objcode-structure.test.ts]
+- [x] [Review][Patch] MED: 14 layout checks can be removed with no red [objcode-structure.test.ts]
+- [x] [Review][Patch] MED: two damage tests cannot fail on the outcome they name [objcode-structure.test.ts]
+- [x] [Review][Patch] MED: kinds 0 and 127, and the offsets of `X.0` alone, are unpinned [objcode-structure.test.ts]
+- [x] [Review][Patch] MED: unprintable characters and the plain not-found answer's fields are unpinned [routine-objcode.test.ts]
+- [x] [Review][Patch] LOW: a method name of 128 or more characters outside Latin-1 loses the table (length byte 0, then a u16 length) [objcode-structure.ts, readDescriptor]
+- [x] [Review][Patch] LOW: a malformed wide name is shown as Latin-1 with `verified: true` [objcode-structure.ts, methodName]
+- [x] [Review][Patch] LOW: a layout A code end inside the pool is accepted [objcode-structure.ts, layoutA]
+- [x] [Review][Patch] LOW: reasons say "literal pointer" where the string may be a name [objcode-structure.ts]
+- [x] [Review][Patch] LOW: `hex4` is defined twice and two constants are exported unused [objcode-structure.ts, routine.ts]
+- [x] [Review][Patch] LOW: `method` on a routine whose name is also a class does not say how to read the class [routine.ts, methodMissing]
+- [x] [Review][Patch] LOW: the description leaves out how rows are paged and what an undecoded part looks like [routine.ts]
+- [x] [Review][Patch] LOW: the README does not say how to read the rest of a cut string [iris-dev-mcp/README.md]
+- [x] [Review][Patch] LOW: the README example sends `method` and shows a payload window [iris-dev-mcp/README.md]
+- [x] [Review][Patch] LOW: the capture script does not check the private save or an empty compiled-method list [capture-robj-fixtures.mjs]
+- [x] [Review][Patch] LOW: the live gate's "seven code segments" counts all segments [routine-objcode-live-gate.test.ts]
+- [x] [Review][Patch] LOW: a test title still names Story 46.2 as the last re-measure [story-42-9-doc-claims.test.ts]
+- [x] [Review][Patch] LOW: two capstone checks and two criteria have no `mutation:` line [this spec, Verification]
+
+Rejected (each a terminal ledger entry):
+- low, by-design: one unreadable name refuses the whole table; Design Notes make every failed equality of F2 a refusal, and no known name form fails now.
+- low, by-design: `total`, `skipped`, `returned`, `items` and `truncated` are used by other tools too; the Response note fixes these names, and each is a count of its own list.
+- low, theoretical: a block's `methods` has no limit; the most seen is 67 names.
+- low, theoretical: with `method`, more than 64 rows of one name repeat a page; a class has at most one row per name in each table.
+- low, accepted: a plain routine whose name ends in `.0` gets an undecoded method table and no strings; none was seen.
 
 ## Spec Change Log
 
+- 2026-12-30, lead (after the first code review): the matrix row "Unknown method" now says what F7 established and the code and README already say: an inherited method the class recompiles does have an entry. The intent is unchanged.
 - 2026-12-30, plan stage (probe-driven amendments to `epics.md`, Rule 5 apply-and-report; the lead re-runs the epic-context pre-warm). The promise is unchanged; the wording now matches what the bytes hold.
   - AC 46.3.1: adds what the probe found (entry = name, kind byte, 16-bit value, 16-bit number; a second table of property methods; block starts `E0` + flag byte + count, or `E1` to `E3`). Reason: F1 to F3. Only 294,071 of 502,700 entries start with `E0 10`.
   - AC 46.3.2: "does not land on `E0 10`" became "does not land on an observed block start (AC 46.3.1)", and an entry that holds a value instead of an offset is unverified too. Reason: F2, F3.
@@ -129,6 +171,7 @@ deferred:
 - 2026-12-30, implement stage (not yet applied, for the lead): F6's 102 layout B routines with two readings are two identical solutions (same strings; an empty pool part accepted with and without the zero byte), so `verified: false` is reported only when two accepted readings differ, which no observed data does and no test reaches. Recommended amendment: drop that sentence of F6, or remove the branch. A one-character literal is compiled inside the method's bytes, so it is not in `strings`.
 - 2026-12-30, lead (after the build): the F6 branch becomes `decoded: false` and `strings.verified` goes; showing one of two differing readings is the guess AD-35 rules out, and no observed data has two. The wide property name is DW-805. Both are `[Review]` items for the first code review.
 - 2026-12-30, review pass: the branch is kept and pinned by a payload built in the test. F2 gains one fact, probed on the throwaway: an entry name with a character outside Latin-1 is a zero byte and then UTF-16LE (fixture `wide-name`, a seventh structure fixture).
+- 2026-12-30, first code review: both `[Review]` items are done. F6 and the Response note say what the lead decided. DW-805 is decoded by F5's pointer rule (F2), with an eighth fixture, `wide-type`, for the suffix. F4 and the Response note gain the two sentences AD-35 needs: an unverified offset ends the block before it, and a failed part keeps its bytes with `method`. For the lead: the matrix row "Unknown method" still says "abstract and inherited methods have no entry"; the code and the README now follow F7 (an inherited method the class recompiles has one). The description gains two clauses (how rows are paged, what an undecoded part looks like).
 
 ## Review Triage Log
 
@@ -179,30 +222,30 @@ deferred:
 Every equality and range in F1, F2, F4, F5 and F6 is a check: where one fails, the part it belongs to is `decoded: false` with a reason that names it. A single row that fails (F3, or a kind that names a map pair, segment or code routine that is not there) is only unverified.
 
 - **F1 Descriptor.** All offsets are 0-based in the `.0` payload, little-endian; `base` is the u16 at 14; `w(i)` is the u16 at `base + 2i`. Bytes 16-18 are `C3 97 06` on every `.0` and on no code routine. Byte 19 is the number `k` of code routines (always the number present). The method table starts at `32 + 8k + 4*w(4) + 2*w(10)`. When bit 1 of byte 24 is set, a segment map comes first there: a zero byte, a count, then that many pairs (segment index, code routine number).
-- **F2 Tables.** `w(5)` instance-method entries, then `w(6)` class-method entries: length byte, name, kind byte, u16 value, u16 number whose top bit is set for a private method. Then `w(8)` 10-byte property-method entries at `base + 2*(26 + the sum of bytes 26-31)`: two u16 pointers to length-prefixed strings at `base + v - 65536` (property name, suffix; the method name is both joined), the joined length, kind, u16 value, u16 number. Both tables parse on 15,573 of 15,573 classes (351,527 and 291,208 entries). The instance/class split and the private bit agree with the dictionary on 350,639 of 350,656 rows; the other 17 are one inherited name whose dictionary row has no language. The second table holds the accessors IRIS generates for a property; one written by hand (`NameGet`) is in the first. Neither class nor private is established there (a private property's entries lack the bit), so those rows do not report them.
+- **F2 Tables.** `w(5)` instance-method entries, then `w(6)` class-method entries: length byte, name, kind byte, u16 value, u16 number whose top bit is set for a private method. A name with a character outside Latin-1 is a zero byte and then UTF-16LE, and a name of 256 bytes or more has the length byte 0 and then a u16 length (authored probes). Then `w(8)` 10-byte property-method entries at `base + 2*(26 + the sum of bytes 26-31)`: two u16 pointers (property name, suffix; the method name is both joined), the joined length in characters, kind, u16 value, u16 number. The pointers follow F5's rule: 8000 hex and up is a length-prefixed string at `base + v - 65536`; a smaller one (a name outside Latin-1, authored probes; none in the export) is a wide string at `m0 + v`, inside the `w(1)` words that start at `base + 4`. `w(0)` is 0 on all 15,573, so `m0` is `base + 2`. Both tables parse on 15,573 of 15,573 classes (351,527 and 291,208 entries). The instance/class split and the private bit agree with the dictionary on 350,639 of 350,656 rows; the other 17 are one inherited name whose dictionary row has no language. The second table holds the accessors IRIS generates for a property; one written by hand (`NameGet`) is in the first. Neither class nor private is established there (a private property's entries lack the bit), so those rows do not report them.
   - Kind 1 and up, below 127: the value is a code offset. Without a map the kind is the code routine number (1 = `.1`, 2 = `.2`); with a map it is the 1-based index of a map pair, and the value is an offset in that segment. This is how a 16-bit offset reaches a payload over 64 KiB, and it also holds for a class with a map and a `.2` (authored probe).
   - Kind 0 (193 entries, kernel-implemented methods), 127 (11, all Python) and 128 and up: no code offset. Kinds seen include 133 with the returned integer as its value, 134 (returns its argument) and 135 (returns the empty string).
 - **F3 Block start.** At all 502,700 code offsets the byte is `E0` with a flag byte using only bits `36` hex and then the argument count, or `E1`, `E2`, `E3` for 1, 2, 3 arguments. Ten flag values occur (`00 02 04 06 10 14 30 32 34 36`). The count equals the declared one on 344,638 of 344,644 comparable methods, by-reference, default, variadic (counted as one argument) and `ProcedureBlock = 0` included. The six exceptions are one inherited `CodeMode = call` method of the stream classes. On 15 authored classes it equals the argument list of the generated `.int` label for all 849 entries that have one, generated accessors included, and the declared count of the five `mvbasic` methods that have none.
 - **F4 Code range.** A code routine has layout A when its u16 at 14 is not 0 (13,463) and layout B when it is 0 (2,641; a payload of several segments, or a string of 256 characters or more).
   - A: code runs from 16 to `16 + the last line-table entry`, inclusive (F5 gives its place).
   - B: byte 126 is the segment count, byte 127 the number `C` of code segments. The first code segment starts at 140, the others at offset 1. The last ends at the u16 at 16, inclusive. Every other one ends with `CF 16 <index of the next segment> 01 00` and then zero fill (548 of 548), and the code goes on in the next segment.
-  - The end byte is `B8` on all 16,104. A block runs from its offset to the next distinct entry offset, in payload order over these ranges: 488,254 blocks, 514 in more than one segment. Bytes no entry points to (compiler helper code) belong to the block before them. Several entries may share one block.
-- **F5 Strings, layout A.** `n = w(0)` literal pointers `w(1..n)`; at `m0 = base + 2(n + 1)` a word count `m`, then `m` words of wide strings (u16 length, UTF-16LE); then the pool size `z`; then the line count and the line table. The pool is `[base - z, base)`: strings of a length byte and Latin-1 bytes, ending exactly at `base`. A pointer of 8000 hex and up is `base + v - 65536` and hits a string start; a smaller one is `m0 + v` and hits a wide string. All hold on 13,463 of 13,463.
+  - The end byte is `B8` on all 16,104. A block runs from its offset to the next distinct entry offset (an unverified entry's offset ends a block too, and starts none), in payload order over these ranges: 488,254 blocks, 514 in more than one segment. Bytes no entry points to (compiler helper code) belong to the block before them. Several entries may share one block.
+- **F5 Strings, layout A.** `n = w(0)` literal pointers `w(1..n)`; at `m0 = base + 2(n + 1)` a word count `m`, then `m` words of wide strings (u16 length, UTF-16LE); then the pool size `z`; then the line count and the line table. The pool is `[base - z, base)`: strings of a length byte and Latin-1 bytes, ending exactly at `base`. A pointer of 8000 hex and up is `base + v - 65536` and hits a string start; a smaller one is `m0 + v` and hits a wide string. The code ends before the pool. All hold on 13,463 of 13,463. The targets are names as well as literals, so the code and its reasons say "string pointer".
 - **F6 Strings, layout B.** `h(i)` is the u16 at `16 + 2i`; for `i` of 4 to 37 it is an offset in the segment named by byte `92 + i - 4` (both 0 = absent).
   - The pool starts `h(3)` bytes after the code end and stops at the lowest pointer (6 excepted) past it, crossing segments. In each segment one zero byte may come before the first string, and zero fill follows the last (at most one byte where the pool stops inside the segment). A length byte of 0 means a u16 length of 256 or more follows.
-  - Literal pointers: pointer 4 = a count and negative offsets from itself, with wide strings at pointer 5 as in F5. Without pointer 4: pointer 14 = a count and offsets, pointer 15 = one segment byte per literal (narrow, then wide), pointer 16 = a count and offsets of the wide strings.
-  - A reading is accepted when it ends exactly and every literal pointer hits a string start. Decide per segment part, so the work stays linear. 2,539 of 2,641 have one accepted reading. The other 102 have two, differing only in the zero byte at the pool's start: take the one with more strings and report `verified: false` with that reason.
+  - Literal pointers: pointer 4 = a count and negative offsets from itself, with wide strings at pointer 5 as in F5. Without pointer 4: pointer 14 = a count and offsets, pointer 15 = one segment byte per literal (narrow, then wide), pointer 16 = a count and offsets of the wide strings, which do not overlap (a check: overlapping ones would build gigabytes from a small value).
+  - A reading is accepted when it ends exactly and every literal pointer hits a string start. Decide per segment part, so the work stays linear. All 2,641 have one reading: 102 of them accept an empty pool part with and without the zero byte, which is the same reading. Two accepted readings that differ give `decoded: false` with that reason; no observed value has them.
   - Not in any string table: a constant the compiler placed inside a method's bytes. The long literal of `Quit a_"<literal>"` was found only in the block. The description and the README say so.
 - **F7 Methods without an entry.** Of 90,619 methods declared by their own class, 10,613 are in neither table: abstract, JavaScript, or a generator that produced no code. An inherited method that the class does not recompile is absent too.
 - **P1 Sizes over the image.** Rows per class: median 27, 99% at most 215, max 1,321. Strings per code routine: median 284, max 3,961. Blocks: median 77 bytes, 95% at most 1,632, max 157,145. With the limits above, a default response is at most about 35,000 characters of `structuredContent` and 25,000 of text for every class (46.2 today: 25,600 and 22,600). At `maxBytes: 4096`, 81% of the classes stay under 50,000 in `structuredContent` and 98% in text.
 - **P2 Authored shapes** (`ZZ46P.*`, deleted with the container): `kinds` 640/1,284 payload bytes; `code` 85,848 bytes, map `[[0,1],[1,1],[0,2]]`, one block across the boundary; `empty` `.0` only; `text` layout B with one wide string; `text-small` layout A with two.
 - **P3 Not covered.** Other IRIS versions and the x86 image: the live gate and the capstone run on CI's image and assert decoded fields. A payload with a map and a missing code routine was not seen.
 
-**Response.** New names, all unused in the suite today.
+**Response.** The part names are unused in the suite today. The paging counts (`total`, `skipped`, `returned`, `items`, `truncated`) are words other tools use too; here each counts its own list.
 - Descriptor entry: `methodTable: {decoded, inferredFrom, reason?, total, skipped, returned, truncated, nextOffset?, entries}`. Row: `name`; then `classMethod` and, only when true, `private` (first table), or `propertyMethod: true` (second); then `codeRoutine`, `offset` (payload offset, so it matches the dump labels), `argumentCount`, `verified`, `reason?`. Rows are in stored order.
-- Code routine entry: `strings: {decoded, inferredFrom, verified, reason?, total, skipped, returned, truncated, nextOffset?, items}`. Item: `offset` (of the length prefix), `length` (characters), `wide?`, `text` or, when the shown part holds a control character or an unpaired surrogate, `hex`, and `truncated?`. In payload order.
+- Code routine entry: `strings: {decoded, inferredFrom, reason?, total, skipped, returned, truncated, nextOffset?, items}`. Item: `offset` (of the length prefix), `length` (characters), `wide?`, `text` or, when the shown part holds a control character or an unpaired surrogate, `hex`, and `truncated?`. In payload order.
 - Code routine entry of a class: `methodBlocks: {decoded, inferredFrom, reason?, total, skipped, returned, truncated, nextOffset?, items}`. Item: `methods` (every name that points there), `offset`, `length`, `returned`, `truncated`, `dump`. A block that `offset` falls into is dumped from there; `nextOffset` is the first block byte not dumped.
-- With `method`: top-level `method`, `methodFound`, `methodReason?`; `strings` and the payload window (`dumpOf`, `offset`, `returned`, `truncated`, `dump`) are left out, not emptied.
+- With `method`: top-level `method`, `methodFound`, `methodReason?`; `strings` and the payload window (`dumpOf`, `offset`, `returned`, `truncated`, `dump`) are left out, not emptied. A routine whose method table, blocks or row for that method could not be read keeps its window (AD-35 point 3).
 - Text, after a routine's dump: a heading per part (`Method table of MyApp.Utils (inferred from IRIS 2026.2 Build 221U): 3 entries`, `64 of 418 entries; truncated, pass offset=<n> to continue or method=<name> for one method`), then one line per row (`  Add: .1 at 0034, 2 arguments, class method`), string (`  0057: "c"`) and block (`Add: 10 bytes at 0034`, its dump under it).
 
 **Description.** Keep every clause pinned today. Add: for a class it returns the method table (name, code routine, payload offset, argument count read there), and per code routine the strings of its string table and a hex dump of each method's block; `method` limits the output to one method; the limits and `offset` paging; a row whose offset does not land on a known block start, or that holds a value instead of an offset, is unverified; constants inside a method's bytes are not in the list. Replace "it does not name instructions or decode methods" with "it does not name or explain instructions". The `inference` sentence is unchanged.
@@ -229,7 +272,7 @@ Every equality and range in F1, F2, F4, F5 and F6 is a check: where one fails, t
 - (loop) Live, on a throwaway only, each step its own call:
   1. `lsof -nP -iTCP:52991 -sTCP:LISTEN` -- expected: empty (else use 52992 after the same check).
   2. `node scripts/throwaway-iris.mjs up --image intersystems/irishealth-community:2026.2@sha256:462de1fb3597272fde0e03afad006af1b18b59c90f1c1fb5566c79b027a7af0a --namespace HSCUSTOM --host-port 52991 --state $T`, then `... exec --state $T -- node scripts/ci-seed-throwaway.mjs` -- expected: exit 0.
-  3. (first pass, and when a fixture changes) `node packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs --state $T --set structure` -- expected: seven fixtures, every name `ZZ46ObjStruct.*`, nothing left behind.
+  3. (first pass, and when a fixture changes) `node packages/iris-dev-mcp/scripts/capture-robj-fixtures.mjs --state $T --set structure` -- expected: eight fixtures, every name `ZZ46ObjStruct.*`, nothing left behind.
   4. `node scripts/throwaway-iris.mjs exec --state $T -- pnpm --filter @iris-mcp/dev exec vitest run src/__tests__/routine-objcode-live-gate.test.ts` -- expected: all pass, none skips.
   5. `node scripts/throwaway-iris.mjs exec --state $T -- pnpm --filter @iris-mcp/all exec vitest run src/__tests__/epic46-capstone-gate.test.ts` -- expected: all pass, none skips.
   6. `node scripts/throwaway-iris.mjs down --state $T`, then `docker ps -a --filter label=iris-mcp.owner=throwaway` -- expected: the header only.
@@ -259,7 +302,7 @@ Every test added or changed passes on a fresh environment, in either order.
 - mutation: unverified start returned as `verified: true` -> objcode-structure "an offset one too high" red
 - mutation: u16 length form skipped -> objcode-structure "text and text-small", "Large", "wide strings" red
 - mutation: wide strings read as narrow -> objcode-structure "text and text-small" and "wide strings" red
-- mutation: layout A literal-pointer check dropped -> objcode-structure "a literal pointer that misses every string start" red
+- mutation: layout A string-pointer check dropped -> objcode-structure "a string pointer that misses every string start" red
 - mutation: block ends at its segment's end -> objcode-structure "two code segments" and the tiling test of `code` red
 - mutation: handler ignores `method` -> routine-objcode-dist-e2e "method: the descriptor's one row" red (6)
 - mutation: `nextOffset` one item late -> routine-objcode-dist-e2e "the rows and the strings continue by nextOffset" red
@@ -281,7 +324,7 @@ Every test added or changed passes on a fresh environment, in either order.
 - mutation: undecoded-table reason replaced -> routine-objcode "the table did not decode" red
 - mutation: block `skipped` not counted -> e2e "the blocks continue by nextOffset" red
 - mutation: second name at one offset dropped -> objcode-structure "share one block" red
-- mutation: two readings not marked -> objcode-structure "a pool that reads two ways" red
+- mutation: two differing readings accepted -> objcode-structure "a pool that reads two different ways" red
 - mutation: rows limit 65 -> e2e "a default call" red
 - mutation: strings limit 65 -> e2e "a default call" red
 - mutation: string characters limit 81 -> e2e "a default call" red
@@ -296,6 +339,38 @@ Every test added or changed passes on a fresh environment, in either order.
 - mutation: one class-method entry dropped (armed) -> live gate "declared methods without a row" red
 - mutation: spaces collapsed in the hex dump tool (armed) -> capstone L1 and H1 red
 - mutation: block length capped at 1024 (armed) -> live gate longest-block cases red (4)
+
+**QA stage (tests only; product code restored byte for byte after each mutation).**
+- `packages/iris-dev-mcp/src/__tests__/routine-objcode-dist-e2e.test.ts` (QA): block budget boundaries, `method` over 1024 bytes and past its block, text equals structured, exact literals.
+- `packages/iris-dev-mcp/src/__tests__/objcode-structure.test.ts` (QA): list order, generated long literals, 65,536-string ceiling.
+- `packages/iris-dev-mcp/src/__tests__/robj-derived.ts` (QA, new): `storedRaw`, moved out of `routine-objcode.test.ts` (QA) so the e2e file shares it.
+- mutation: a block that exactly fills the budget marked cut -> e2e "exactly fills the budget" red
+- mutation: a range with no budget left not marked cut -> e2e "continues at the next segment's part" red
+- mutation: blocks before `offset` not counted as skipped -> e2e "offset past its block" red
+- mutation: `method` capped at 1024 block bytes -> e2e "block over 1024 bytes" red
+- mutation: `, N shown` dropped from a block line -> e2e "every heading, row, string and block" red
+- mutation: `, private` dropped from a row line -> e2e "every heading, row, string and block" red
+- mutation: a cut string shown from its second character -> e2e "each authored literal" red
+- mutation: layout A wide strings listed before narrow ones -> objcode-structure "ascending payload order" red
+- mutation: long pool string read one byte early -> objcode-structure "generated literals" red
+- mutation: string ceiling checks of layout B removed -> objcode-structure "65,536 strings are read" red
+
+**Code review (each on a scratch copy or restored byte for byte; 57 unit mutants, all red, and the gates' own).**
+- mutation: overlap check of the wide strings removed -> objcode-structure "wide strings that overlap" red
+- mutation: a wide property pointer read from `base`, or refused -> objcode-structure "wide-name" rows and "property methods whose property name" red; e2e "a name outside Latin-1" red
+- mutation: long form of a name length removed -> objcode-structure "one of 128 characters included" red
+- mutation: an unverified row does not end a block -> objcode-structure "an offset one too high" red
+- mutation: window left out when the table, the blocks or the row is unread -> routine-objcode "keeps the payload window" red (3 mutants)
+- mutation: each layout check of F1, F2, F4, F5 and F6 removed in turn -> objcode-structure "each check of the descriptor", "each check of a code routine's strings", "the fill after a pool's last string", "outside the code" or "the closing jump" red (27 mutants)
+- mutation: flag bits not checked, or `E4` to `EF` accepted -> objcode-structure "a flag bit outside 36 hex" red
+- mutation: an undecoded table or string list dropped by the handler -> routine-objcode "is in the response with its reason" red
+- mutation: hex cut not marked -> routine-objcode "cut only by the 40-byte limit" red
+- mutation: byte 31 shown as itself in `hex-dump.ts` -> capstone H1 "formatHexDump of the built dist" red
+- mutation: stored length, or decompressed length, one too high -> capstone H2 red
+- mutation: rows without an offset dropped, or a row for the abstract method added (armed) -> capstone L2 Plain red
+- mutation: only the first three segment map pairs kept (armed) -> live gate `ElementDefinition` cases red (2)
+- mutation: one byte added under `ipm/src` -> `pnpm gen:ipm:check` red (the no-change criterion)
+- The probe criterion (AC 46.3.1) is a document check with no pinning test. The review recounted F1 to F6 over the export with the built module: every count equal, 0 of 16,104 code routines with two differing readings, and the output of all 16,430 classes and routines unchanged by the review's patches.
 
 ## Auto Run Result
 

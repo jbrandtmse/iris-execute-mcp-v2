@@ -46,7 +46,11 @@ describe("Story 46.3: the dev README documents the structure parts at the point 
       "none is dropped",
       "Abstract methods",
       "`strings`",
-      "inside a method's bytes",
+      "inside a method's bytes (a number, a single character, and in some expressions a longer literal)",
+      "does not tell literals from names",
+      "To read the rest of a cut string",
+      "or a string list that reads in two different ways, is `decoded: false`",
+      "keeps its payload window",
       "`methodBlocks`",
       "`methodFound: false`",
       "At most 64 rows, 64 strings and 80 characters of one string",
@@ -58,6 +62,9 @@ describe("Story 46.3: the dev README documents the structure parts at the point 
     ]) {
       expect(block, clause).toContain(clause);
     }
+    // The only `verified` is a row's: a string list is decoded or it is not.
+    expect(block).not.toContain("`strings` carries its own `verified`");
+    expect(block).not.toContain("gets no method table");
   });
 });
 

@@ -23,10 +23,10 @@
  *  - a least-privilege account (`%Development:U` plus read on NS1's database, no `%All`, no NS2 database resource) that reads
  *    NS1's class and the IRISLIB routine and is refused on NS2 with IRIS's `<PROTECT>` text;
  *  - Story 46.3 (AC 46.3.1 kept true on the build under test; Rules #34, #54): the method table, strings and method blocks of
- *    six system classes (deployed, persistent, with a `.2`, with seven code segments), paged to the end, decoded fields only:
- *    every part decoded, every row with an offset verified, and each declared, non-abstract method's argument count, class flag
- *    and private flag equal to `%Dictionary.CompiledMethod`; and `ZZ46ObjGate.Sample`, compiled with different method sets in
- *    NS1 and NS2, whose table is each namespace's own.
+ *    six system classes (deployed, persistent, with a `.2`, with methods in more than three segments), paged to the end, decoded
+ *    fields only: every part decoded, every row verified or one that holds a value, and each declared, non-abstract method's
+ *    argument count, class flag and private flag equal to `%Dictionary.CompiledMethod`; and `ZZ46ObjGate.Sample`, compiled with
+ *    different method sets in NS1 and NS2, whose table is each namespace's own.
  *
  * Arming: runs only with `IRIS_REQUIRE_LIVE=1` (or `true`), against the target named by `IRIS_HOST`/`IRIS_PORT`/`IRIS_USERNAME`/
  * `IRIS_PASSWORD`/`IRIS_NAMESPACE` (`@iris-mcp/shared/test-helpers/live-target`). NS1 is `IRIS_NAMESPACE` (HSCUSTOM in CI and in the
@@ -711,7 +711,7 @@ interface Row {
 interface StructureEntry {
   routine: string;
   decoded: boolean;
-  segments?: unknown[];
+  segments?: { uncompressedLength: number }[];
   decompressedLength?: number;
   methodTable?: Paged & { entries: Row[] };
   strings?: Paged & { items: { offset: number; length: number; wide?: boolean }[] };
@@ -801,7 +801,9 @@ describe("the structure of system classes, asserted on decoded fields only (Stor
 
       const rows = await allRows(entry.cls);
       for (const row of rows) {
+        // Without an offset only an entry that holds a value is right: a row that lost its segment or map pair says otherwise.
         if (row.offset !== null) expect(row.verified, `${entry.cls} ${row.name}: ${row.reason}`).toBe(true);
+        else expect(row.reason, `${entry.cls} ${row.name}`).toMatch(/^no code offset: entry kind \d+, value \d+$/);
       }
       const declared = (await compiledMethods(entry.cls, NS1)).filter((method) => method.own && !method.abstract);
       // Only a generator that wrote no code, or a JavaScript method, has no entry.
@@ -859,10 +861,16 @@ describe("the structure of system classes, asserted on decoded fields only (Stor
     expect(Math.max(...lengths)).toBeGreaterThan(1024);
   }, 300000);
 
-  it("HS.FHIR.vDSTU2.Model.Base.ElementDefinition.1 has seven or more segments", async (testCtx) => {
+  it("the methods of HS.FHIR.vDSTU2.Model.Base.ElementDefinition start in more than three segments, more than the code fixture's map names", async (testCtx) => {
     if (skipReason) return testCtx.skip();
-    const [, one] = await structureOf({ name: "HS.FHIR.vDSTU2.Model.Base.ElementDefinition", namespace: NS1 });
-    expect(one?.segments?.length).toBeGreaterThanOrEqual(7);
+    const cls = "HS.FHIR.vDSTU2.Model.Base.ElementDefinition";
+    const [, one] = await structureOf({ name: cls, namespace: NS1 });
+    const lengths = (one?.segments ?? []).map((segment) => segment.uncompressedLength);
+    const segmentOf = (offset: number): number => lengths.findIndex((_, i) => offset < lengths.slice(0, i + 1).reduce((sum, length) => sum + length, 0));
+    const started = new Set((await allRows(cls)).flatMap((row) => (row.offset === null ? [] : [segmentOf(row.offset)])));
+
+    expect(started.has(-1)).toBe(false);
+    expect(started.size).toBeGreaterThan(3);
   }, 60000);
 });
 
