@@ -10,7 +10,8 @@ Let an agent look at raw bytes on IRIS without permission to run code. IRIS has 
 
 - Story 46.1: Hex Dump of a Global Node (built)
 - Story 46.2: Object-Code Inspector: Header, Segments and Payload (built)
-- Story 46.3: Object-Code Inspector: Method Table, Name Pool and Method Blocks
+- Story 46.3: Object-Code Inspector: Method Table, Name Pool and Method Blocks (built)
+- Story 46.4: One Vocabulary for the Two Inspection Tools (from the retrospective, after the owner's live test)
 
 ## Requirements & Constraints
 
@@ -46,6 +47,7 @@ Let an agent look at raw bytes on IRIS without permission to run code. IRIS has 
 
 ## Cross-Story Dependencies
 
+- **Story 46.4** changes only TypeScript, tests, goldens and docs: `maxBytes` of `iris_routine_objcode` becomes `maxLength`; `nextOffset` joins both dumps; descriptions, text output and two `method` answers are corrected. No route, `.cls`, bootstrap, governance key, preset or count changes. The two tools are unreleased, so their sanctioned ledger inserts are updated in place. Owner decision 2027-01-01: cached-query classes are NOT refused under `block`; the residual is documented. Retro items 3 (test pass) and 4 (own file for the tool) stay out of scope.
 - Order is 46.1 → 46.2 → 46.3; 46.0 is reserved for the retro-review gate.
 - Seam: 46.2 owns the route, reading, header, segments, decompression, the renderer, the payload window and the inference label. 46.3 adds fields and the `method` filter, and does not reopen that work.
 - 46.3 assembles the epic-done capstone, `packages/iris-mcp-all/src/__tests__/epic46-capstone-gate.test.ts`, in the default suite, driving both tools on the built dist through the real SDK client: hex dumps against the committed ZZDUMP captures, and the inspector against the object-code fixtures (lengths, method names, argument counts). Its armed live leg compiles a disposable class and asserts that the decoded method table equals the declared methods and argument counts. Each check is proven red on the path it guards.

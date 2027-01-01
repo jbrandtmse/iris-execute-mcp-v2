@@ -124,7 +124,7 @@
 # put new epic notes in epics.md, not here.
 
 generated: '2026-04-05'
-last_updated: '12-30-2026 20:20'
+last_updated: '01-01-2027 12:54'
 previous_update: '2026-09-16 (Story 37.1 dev complete via bmad-dev-story - ready-for-dev
   -> review. Fixed McpServerBase.start(): a default-profile health-check rejection
   no longer calls process.exit(1) - it logs (health-check-failed line + a new continuation
@@ -581,10 +581,11 @@ development_status:
   45-7-epic-45-burn-down-typescript-and-docs: done
   epic-45-retrospective: optional
 
-  epic-46: done
+  epic-46: in-progress
   46-1-hex-dump-of-a-global-node: done
   46-2-object-code-inspector-header-segments-and-payload: done
   46-3-object-code-inspector-method-table-name-pool-and-method-bloc: done
+  46-4-one-vocabulary-for-the-two-inspection-tools: backlog
   epic-46-retrospective: done
 action_items:
   - id: "epic-38-retro-item-1-decide-whether-to-build-a-streamable-htt"
@@ -732,7 +733,7 @@ action_items:
       table; needs the owner's yes because it narrows decision 3 (F1, confirmed live:
       forced literals of cached queries are readable)"
     owner: "build"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-46-retro-2026-12-30.md"
   - id: "epic-46-retro-item-2-consistency-pass-over-the-two-tools"
     epic: 46
@@ -741,7 +742,7 @@ action_items:
       skipped in text, the maxLength/maxBytes hint, method on X.1, an unreadable .0
       with method, the parent-key sentence, stale text (F5-F11, F13, F14)"
     owner: "build"
-    status: open
+    status: in-progress
     ref: "_bmad-output/implementation-artifacts/epic-46-retro-2026-12-30.md"
   - id: "epic-46-retro-item-3-test-pass-route-error-path-capstone-and-guards"
     epic: 46

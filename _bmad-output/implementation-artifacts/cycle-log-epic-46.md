@@ -111,3 +111,10 @@
 2026-12-31T04:20:25Z	Epic 46	decision_sheet_recorded	decided=0 items=DW-719,DW-720,DW-722(owner_items,rulings_of_2026-11-23_stand,restated_only) to_action_items=0 to_x0=0 owner_decisions_this_epic=6+DW-799
 2026-12-31T05:00:12Z	Epic 46	ci_green_verified	run=52900503405 head=bde1a7fc jobs=9/9
 2026-12-31T05:00:12Z	Epic 46	epic_merged_to_feature	repos=. authority=user("Yes_merge_into_wave-11") feature_sha=4c3fba31 merge_sha=f36bfcb9 submodules= tree=identical_to_green_head epic46_branch=deleted(local,remote) main=untouched(c7f8ccc0)
+2027-01-01T20:54:23Z	Epic 46	owner_live_test	session=restarted_MCP_servers result=pass both_tools checks=method_table,method_input,wrong_case,routine_with_method,deployed_%SYS.TokenAuth(10/10_argcounts=dictionary),paging,hexdump=ZZDUMP(3/3) cleanup=verified confirmed_retro=F10
+2027-01-01T20:54:23Z	Epic 46	decision	owner=user q=refuse_cached-query_classes_under_block answer=no(2027-01-01) effect=residual_documented_in_46.4;retro_item-1=done q2=consistency_fix answer=yes effect=Story_46.4
+2027-01-01T20:54:23Z	Epic 46	epic_branch_reopened	reason=owner_approved_consistency_fix(Story_46.4) from=aa846d17 ci=success(52905287159)
+2027-01-01T20:54:23Z	Epic 46	ledger_load	total=810 open=0 routed=0 escalated=0 decision_pending=3 terminal=807 burndown=3 reowned_none=0
+2027-01-01T20:54:23Z	Epic 46	sprint_planning_complete	gate=PASS(story_added_to_a_planned_epic) new_entries=46-4 model=claude-opus-5-6
+2027-01-01T20:54:23Z	Epic 46	epic_context_compiled	reason=planning_artifact_newer(epics:46.4) by=lead_patch header=ok
+2027-01-01T20:54:23Z	Story 46.4	stage_spawned	stage=plan spawn_at=2027-01-01T20:54:23Z model=claude-opus-5-6 agent_name=46-4-one-vocabulary-plan-1 cycle_iteration=1 ledger_inbox=none
