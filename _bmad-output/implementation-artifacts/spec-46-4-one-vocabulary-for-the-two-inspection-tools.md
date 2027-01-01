@@ -4,6 +4,7 @@ type: 'refactor'
 created: '2027-01-01'
 status: 'done'
 baseline_revision: '57692681941b43b575d673a82f71f3ae16d18cb0'
+baseline_commit: '57692681941b43b575d673a82f71f3ae16d18cb0'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
@@ -98,8 +99,12 @@ The old `inference`, parent and input-description texts are pinned only by the l
 - Given the documents, when `story-46-4-doc-claims.test.ts` runs, then each claim of AC 46.4.6 is there.
 - Given every committed fixture (14 object-code, 12 ZZDUMP), when old and new responses are compared, then only the allowed differences appear; the snapshot differs in the two tools only; and no `.cls`, route, bootstrap, IPM, governance or preset file changes (46.4.7).
 
+- [ ] [Review] W3 (lead decision 2027-01-01): append to the `offset` input's description `; with 'method', the method's table row is shown whatever the offset`. Move the ledger insert, the snapshot, the pin and the README payload row with it.
+- [ ] [Review] DW-811: re-measure the `@iris-mcp/admin` and `@iris-mcp/data` rows of the README payload table with `pnpm measure:tools-payload`, and any total that sums them.
+
 ## Spec Change Log
 
+- 2027-01-01, lead (after the build): W3 said that the method table starts at `offset`, which is false with `method`. W3 gains one clause; it is a `[Review]` item.
 - 2027-01-01, plan stage (Rule 5, apply and report; `epics.md` amended, so the lead re-runs the epic-context pre-warm). AC 46.4.3 had both the `offset` and the `maxLength` input say that they apply to the method table, the strings and the method blocks. `maxLength` has no effect on the table or the strings (`routine.ts:428-470`, fixed limits of 64), so the text would be false. Now `offset` applies to all three and `maxLength` also limits the method blocks. The intent, "the texts say what the tools do", is unchanged.
 
 ## Review Triage Log

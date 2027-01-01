@@ -4608,3 +4608,8 @@ See _bmad/custom/skill-rules.md Rule 15 (entry grammar) and Rule 17 (the drain).
 - source: spec-46-3-object-code-inspector-method-table-name-pool-and-method-bloc.md | severity: low | fix-risk: low | footprint: in-story
 - evidence: The payload dump is still there. None of the 31,677 object-code entries of the image is such a routine.
 - 2026-12-31T03:17:38Z status=wontfix-accepted owner=46-3-object-code-inspector-method-table-name-pool-and-method-bloc by=cr note=reopen_if=a routine that is not a class descriptor has a name ending in .0 in rOBJ
+
+### DW-811: README payload table: the @iris-mcp/admin and @iris-mcp/data rows state other bytes than pnpm measure:tools-payload gives
+- source: spec-46-4-one-vocabulary-for-the-two-inspection-tools.md | severity: low | fix-risk: low | footprint: in-epic
+- evidence: measured by the 46.4 implement stage; only the tool counts are test-pinned
+- 2027-01-01T22:07:15Z status=open owner=46-4-one-vocabulary-for-the-two-inspection-tools by=harvest note=two-way door: re-measure both rows in the 46.4 review
