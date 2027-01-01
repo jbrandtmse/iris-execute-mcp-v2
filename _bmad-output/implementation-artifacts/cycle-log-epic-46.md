@@ -118,3 +118,7 @@
 2027-01-01T20:54:23Z	Epic 46	sprint_planning_complete	gate=PASS(story_added_to_a_planned_epic) new_entries=46-4 model=claude-opus-5-6
 2027-01-01T20:54:23Z	Epic 46	epic_context_compiled	reason=planning_artifact_newer(epics:46.4) by=lead_patch header=ok
 2027-01-01T20:54:23Z	Story 46.4	stage_spawned	stage=plan spawn_at=2027-01-01T20:54:23Z model=claude-opus-5-6 agent_name=46-4-one-vocabulary-plan-1 cycle_iteration=1 ledger_inbox=none
+2027-01-01T21:02:33Z	Story 46.4	story_created	model=claude-opus-5-6 path=_bmad-output/implementation-artifacts/spec-46-4-one-vocabulary-for-the-two-inspection-tools.md build_status=ready-for-dev epic_context=reused warnings=oversized(20KB)
+2027-01-01T21:02:33Z	Story 46.4	spec_validated	service_introducing=false integration_ac=present(capstone_pages_by_nextOffset) adr_constrained_acs=AD-4,12,15,26,33,35 decision_dependency=none sections_created=none owned_ledger=none addressed=0 declined=0 mutates_shared_runtime=false(live=throwaway_52991) epics_amended=AC46.4.3(maxLength_does_not_limit_table_or_strings) model=claude-opus-5-6
+2027-01-01T21:02:33Z	Epic 46	epic_context_compiled	reason=planning_artifact_newer(epics:AC46.4.3) by=lead_patch header=ok
+2027-01-01T21:02:33Z	Story 46.4	stage_spawned	stage=implement spawn_at=2027-01-01T21:02:33Z model=claude-sonnet-5-5 agent_name=46-4-one-vocabulary-implement-1 cycle_iteration=1 prev_ci=success(52905287159)
