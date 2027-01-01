@@ -131,3 +131,9 @@
 2027-01-01T23:01:04Z	Story 46.4	ledger_adjudicated	owned=1 resolved=1(DW-811) reowned=0 terminal=0 slice=empty
 2027-01-01T23:01:04Z	Story 46.4	smoke_complete	method=cli(built_dev_dist_stdio_SDK_client) result=pass iterations=3(2_script_errors,0_product) defects_caught=0 checks=14/14 throwaway=irishealth-community2026.2@52991(removed) oracle=generated_values,decompressedLength refusals=method_on_X.1,hand-written_X.1_only model=claude-opus-5-6
 2027-01-01T23:01:04Z	Story 46.4	fresh_check	env=recipe(fresh_throwaway)+closed-port tests=live76+7,dev163,all423 result=pass order=forward,shuffle(seed464)
+2027-01-01T23:01:04Z	Story 46.4	committed	sha=6e910a0e submodules= ci=pending run=53213199707 amendments=epics.md:AC46.4.3
+2027-01-01T23:42:39Z	Story 46.4	ci_resolved	story=46.4 run=53213199707 result=success resolved_at=burndown head=6e910a0e jobs=9/9
+2027-01-01T23:42:39Z	Story 46.4	story_cycle	implement_passes=1 reviews=1 rework=0 first_ci=success models=plan:claude-opus-5-6,implement:claude-sonnet-5-5,qa:claude-sonnet-5-5,cr:claude-opus-5-6
+2027-01-01T23:42:39Z	Epic 46	ledger_burndown_skipped	reason=no_story-closable_entries to_decision_sheet=3(DW-719,720,722;rulings_stand)
+2027-01-01T23:42:39Z	Epic 46	epic_status_done	stories=4 reopened_for=46.4
+2027-01-01T23:42:39Z	Epic 46	merge_gate_waiting	question=merge_epic46(46.4)_into_wave-11 asked=2027-01-01 main=untouched
