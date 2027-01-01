@@ -42,12 +42,9 @@ function entryOf(heading: RegExp): string {
 
 describe("Story 46.4: the dev README", () => {
   it("says for both dumps that truncated means more follows and nextOffset continues", () => {
-    for (const [tool, truncated] of [
-      ["iris_global_hexdump", "`truncated` is true when more follows"],
-      ["iris_routine_objcode", "When the payload is longer than the window, `truncated` is true"],
-    ] as const) {
+    for (const tool of ["iris_global_hexdump", "iris_routine_objcode"]) {
       const block = detailsBlock(tool);
-      expect(block, tool).toContain(truncated);
+      expect(block, tool).toContain("`truncated` is true when more follows");
       expect(block, tool).toContain("`nextOffset` is the `offset` to pass to continue");
     }
   });
@@ -65,6 +62,7 @@ describe("Story 46.4: the dev README", () => {
       "`total` counts the whole part",
       "`offset` applies to the method's block, not to its row",
       "keeps its payload window",
+      "or there is no `.0` to read it from",
       "every code routine is returned with its payload window",
       "`methodReason` says to ask for the class",
     ]) {

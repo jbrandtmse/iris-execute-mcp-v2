@@ -99,11 +99,34 @@ The old `inference`, parent and input-description texts are pinned only by the l
 - Given the documents, when `story-46-4-doc-claims.test.ts` runs, then each claim of AC 46.4.6 is there.
 - Given every committed fixture (14 object-code, 12 ZZDUMP), when old and new responses are compared, then only the allowed differences appear; the snapshot differs in the two tools only; and no `.cls`, route, bootstrap, IPM, governance or preset file changes (46.4.7).
 
-- [ ] [Review] W3 (lead decision 2027-01-01): append to the `offset` input's description `; with 'method', the method's table row is shown whatever the offset`. Move the ledger insert, the snapshot, the pin and the README payload row with it.
-- [ ] [Review] DW-811: re-measure the `@iris-mcp/admin` and `@iris-mcp/data` rows of the README payload table with `pnpm measure:tools-payload`, and any total that sums them.
+- [x] [Review] W3 (lead decision 2027-01-01): append to the `offset` input's description `; with 'method', the method's table row is shown whatever the offset`. Move the ledger insert, the snapshot, the pin and the README payload row with it.
+- [x] [Review] DW-811: re-measure the `@iris-mcp/admin` and `@iris-mcp/data` rows of the README payload table with `pnpm measure:tools-payload`, and any total that sums them.
+
+### Review Findings
+
+First code review, 2027-01-01: four layers, all delivered; 20 raw findings (five of them on the two `[Review]` items above). A mutation of this review found one more gap (the last patch). 17 entries (0 high, 1 medium, 16 low): the two items and 8 patches, all applied; 7 rejected.
+
+- [x] [Review][Patch] MED: with `method`, a class answer that has no `.0` says "'X' is a routine" and comes back with no bytes, and the W8 hint leads there (a hand-written routine `X.1` and no class `X`; seen live on a throwaway) -- AC 46.4.5, AD-35 point 3; fix-risk low [routine.ts, methodMissing and inspectRoutines]
+- [x] [Review][Patch] LOW: the README says that `truncated` is true when the payload is longer than the window, which is false for the last page (W9: "when more follows"); the pin holds the wrong clause; fix-risk low [iris-dev-mcp/README.md, story-46-4-doc-claims.test.ts]
+- [x] [Review][Patch] LOW: the inspector's description says that each list starts at `offset`; with `method` the table row does not (the same claim as W3); fix-risk low [routine.ts, description]
+- [x] [Review][Patch] LOW: "neither tool is released yet" is in two texts that ship with the release; fix-risk low [CHANGELOG.md, .changeset/story-46-4-one-vocabulary.md]
+- [x] [Review][Patch] LOW: the CHANGELOG says "the input and the echo ... as in `iris_global_hexdump`", which has no echo of `maxLength`; fix-risk low [CHANGELOG.md]
+- [x] [Review][Patch] LOW: no test sees `nextOffset` on a cut window that is kept with `method`; fix-risk low [routine-objcode.test.ts]
+- [x] [Review][Patch] LOW: six pins have no `mutation:` line (W4, the unit of the hex dump's `maxLength`, the stored-bytes window, the bounds of W8, two README clauses); fix-risk low [this spec, Verification]
+- [x] [Review][Patch] LOW: no test sees that the method's table row ignores `offset`, which W3 now states; fix-risk low [routine-objcode-dist-e2e.test.ts]
+
+Rejected:
+- `low`, by-design: with `method`, a `.2` block list says "the total counts all methods" and counts the blocks of `.2` only. W7 is the required text, and the heading names the routine.
+- `low`, by-design: the W8 hint says `X`, not `X.cls`. W8 and AC 46.4.5 name the class; where a routine `X` exists too, the next answer says to pass `X.cls`.
+- `low`, by-design: W1 and W6 say "when the value (payload) is longer". Required text; the `truncated` field and the README are exact.
+- `low`, by-design: the 46.1 release notes do not name `nextOffset`. W10 does not list them, they stay true, and the 46.4 entry names the field.
+- `low`, wontfix-accepted: the `method` input does not say that an unread table returns every code routine. The description says that an unread part comes beside the payload dump, and the answer says it.
+- `low`, wontfix-accepted: no test compares the payload bytes of the README with a measurement. The README says so; a pin on every server would make each description change edit that table.
+- `low`, the fix edits this spec: the loop command of AC 46.4.7 has no revision, so it passes on committed changes. Run against the baseline in this review instead (Verification, review pass).
 
 ## Spec Change Log
 
+- 2027-01-01, code review: W3 has its clause. W6 states the same exception in the tool's description, where the same claim stood; this goes past the lead's W3 decision, so it is reported. W9: `truncated` in the same words for both dumps, and the case of a class answer without `.0`. Matrix row added by the review, outside the contract block: `method` on a name that only hand-written routines `X.1` to `X.15` answer for (the route says `resolvedAs: "class"`, no `.0`) gives `methodReason` `'X' has no '.0' with object code, so there is no method table to read` and each routine with its window.
 - 2027-01-01, lead (after the build): W3 said that the method table starts at `offset`, which is false with `method`. W3 gains one clause; it is a `[Review]` item.
 - 2027-01-01, plan stage (Rule 5, apply and report; `epics.md` amended, so the lead re-runs the epic-context pre-warm). AC 46.4.3 had both the `offset` and the `maxLength` input say that they apply to the method table, the strings and the method blocks. `maxLength` has no effect on the table or the strings (`routine.ts:428-470`, fixed limits of 64), so the text would be false. Now `offset` applies to all three and `maxLength` also limits the method blocks. The intent, "the texts say what the tools do", is unchanged.
 
@@ -136,16 +159,16 @@ The old `inference`, parent and input-description texts are pinned only by the l
 
 - **W1, hexdump description.** `... the response says truncated and gives nextOffset, the 'offset' to pass to continue. ` in place of `... says truncated and the offset to continue from. `. Last line: `Read-only; enabled by default and turned off under dataPolicy: block. ` + W5.
 - **W2, `inference`.** `... it may differ on other versions, and in the header and the segment list, bytes whose meaning is not known are returned as unknown.`
-- **W3, inspector `offset`.** `Number of payload bytes to skip (integer >= 0, default 0): the window, the method table, the strings and the method blocks all start at this payload offset`
+- **W3, inspector `offset`.** `Number of payload bytes to skip (integer >= 0, default 0): the window, the method table, the strings and the method blocks all start at this payload offset; with 'method', the method's table row is shown whatever the offset`
 - **W4, inspector `maxLength`.** `Number of payload bytes to dump per routine (integer from 1 to 4096, default 1024). It also limits the method blocks of each code routine, to min(maxLength, 1024) bytes, or to all of maxLength with 'method'; the method table and the strings have their own limits`
 - **W5, last sentence of both descriptions.** `Explicitly disabling iris_global_get also turns this tool off, unless this tool's own governance key is set.`
-- **W6, inspector description.** `maxLength` for `maxBytes` in both sentences; `when the payload is longer the response says truncated and gives nextOffset, the 'offset' to pass to continue. `; `... may differ on other versions; in the header and the segment list, bytes whose meaning is not known are returned as unknown. `; last line `Read-only. Enabled by default and stays on under dataPolicy: block. ` + W5.
+- **W6, inspector description.** `maxLength` for `maxBytes` in both sentences; `each list and block dump starts at it (with 'method', not the method's table row), so follow one list at a time`; `when the payload is longer the response says truncated and gives nextOffset, the 'offset' to pass to continue. `; `... may differ on other versions; in the header and the segment list, bytes whose meaning is not known are returned as unknown. `; last line `Read-only. Enabled by default and stays on under dataPolicy: block. ` + W5.
 - **W7, counts in the headings.** Without `method` and with nothing skipped, as today. Otherwise `<returned> of <total> <many> (<notes>)`, then today's `; truncated, pass offset=<n> to continue<hint>` when cut. Notes, joined by `; `: `the total counts all methods` (always with `method`), `<skipped> skipped by offset` (when above 0).
 - **W8, `method` on `X.1` to `X.15`.** `'X.1' is a routine: only a class has a method table; if it is a code routine of the class 'X', ask for 'X'`. It says "if" because a hand-written routine can have such a name and the response cannot tell. The `.cls` hint (`classDefined`) and the plain-routine reason stay.
 - **W9, documents** (facts to state; the quoted parts are pinned):
   - README, unknown bytes: limited to the header and the `segments` entries.
-  - README, both dumps: `truncated` is true when more follows, and "`nextOffset` is the `offset` to pass to continue".
-  - README, `method`: "`total` counts the whole part", not the one method, and the text says so; `offset` applies to the method's block, not to its row; "every code routine is returned with its payload window" when the class's method table cannot be read; for `X.1`, `methodReason` says to ask for the class. Keep "keeps its payload window".
+  - README, both dumps: `truncated` is true when more follows, and "`nextOffset` is the `offset` to pass to continue". The quoted words "`truncated` is true when more follows" are pinned for both.
+  - README, `method`: "`total` counts the whole part", not the one method, and the text says so; `offset` applies to the method's block, not to its row; "every code routine is returned with its payload window" when the class's method table cannot be read, or there is no `.0` to read it from; for `X.1`, `methodReason` says to ask for the class. Keep "keeps its payload window".
   - `tool_support.md` scope row: starts as today (`| residual | on |`), keeps `2026-11-30`, and adds "The object code of a cached query (`%sqlcq.*`) can show a literal that the statement forces with double parentheses (`((literal))`)" and "`block` leaves it on" with "the owner's decision of 2027-01-01". The table's date and the key list do not move.
 - **W10, CHANGELOG.** New top entry `## [Unreleased] - Story 46.4: One Vocabulary for the Two Inspection Tools`: the changes per AC; `S-46.1-hexdump-tool` and `S-46.2-objcode-tool` (in backticks) as the entries that carry the tools now; no new sanction; default states unchanged. 46.2 entry: `maxLength`; the intro ends at "It is not a disassembler or a decompiler."; its unknown-bytes clause names the header and the segments.
 
@@ -217,6 +240,24 @@ Every test added or changed passes on a fresh environment, in either order.
 - mutation (review pass): `whole` dropped from the README `total` clause, and the CHANGELOG 46.4 heading cut short -> red, one `story-46-4-doc-claims` case each.
 - mutation (review pass): "to pass to continue" changed in the hex dump's description -> red, `global-hexdump.test.ts` declarations case. `nextOffset` added to an uncut hex dump -> red, 4 `global-hexdump.test.ts` cases.
 - mutation (review pass): `all` dropped from the `offset` input description -> red, the e2e tools-list pin.
+- mutation (QA): the hex dump also adds `nextOffset` when `returned` equals `maxLength` -> red, the new exact-end case of `global-hexdump.test.ts` (QA); all 89 tests passed before it.
+- mutation (QA): with `method` and an unread table only the first two routines are kept -> red, the new `.2` case of `routine-objcode-dist-e2e.test.ts` (QA); all 89 tests passed before it.
+
+**Code review, 2027-01-01.** Each mutation was applied alone, seen red, and reverted; `git diff` outside `_bmad-output` hashed the same before and after.
+
+- mutation (CR): `tableUnread` always false, and separately the reason for a class answer without `.0` removed -> red, the new hand-written-routines case of `routine-objcode.test.ts`.
+- mutation (CR): `nextOffset` left out when `method` is given -> red, the kept-window case and the hand-written-routines case of `routine-objcode.test.ts`.
+- mutation (CR): `nextOffset` only for a decoded payload -> red, the undecodable-routine case of `routine-objcode.test.ts`.
+- mutation (CR): the W8 pattern takes any number -> red, the `X.1` to `X.15` case of `routine-objcode.test.ts`.
+- mutation (CR): the list exception dropped from the description -> red, the description case of `routine-objcode.test.ts`.
+- mutation (CR): the bound dropped from W4, and separately the new clause from W3 -> red, the e2e tools-list pin.
+- mutation (CR): the method's row paged by `offset` -> green at first (71 of 71); red with the new case "method shows the method's table row whatever the offset".
+- mutation (CR): the hex dump's `maxLength` input says bytes -> red, `story-43-1-sdk-wire-golden` 2.
+- mutation (CR): in the dev README, the inspector's `nextOffset` clause, its `truncated` clause, the limit of the unknown bytes and the no-`.0` clause, each removed or restored to the old text -> red, one `story-46-4-doc-claims` case each.
+
+AC 46.4.7 against the baseline (the loop command above has no revision, so it passes on committed changes): `git diff --exit-code 57692681 -- src ipm preload module.xml scripts packages/shared packages/iris-dev-mcp/src/tools/presets.ts packages/iris-dev-mcp/src/__tests__/fixtures` with `objcode-decoder.ts`, `objcode-structure.ts` and `hex-dump.ts` -> no diff.
+
+Live, on the throwaway: with `ZZ46CrProbe.Hand.1.mac` compiled and no class of that name, the route answers `resolvedAs: "class"`, `classDefined: false` and one routine. Before the patch `method` gave "'ZZ46CrProbe.Hand' is a routine" and no dump; after it, the new reason and the dump.
 
 ## Auto Run Result
 

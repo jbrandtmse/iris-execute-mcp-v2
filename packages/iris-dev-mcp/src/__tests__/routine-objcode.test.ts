@@ -566,6 +566,11 @@ describe("the structure parts: cut, hex and the answers for a method that cannot
       [zero.routine, undefined, undefined],
       [one.routine, "decompressed", formatHexDump(row.payload.subarray(62, 68), 62)],
     ]);
+    // That window is cut, so it says how to continue; the left-out one does not.
+    const cut = await ask("user-pair", { method: "Greet", offset: 62, maxLength: 6 }, { routines: row.routines });
+    expect(cut.out.routines[0]).not.toHaveProperty("nextOffset");
+    expect(cut.out.routines[1]).toMatchObject({ truncated: true, nextOffset: 68 });
+    expect(cut.text).toContain("; truncated, pass offset=68 to continue");
     expect(await windows({ method: "Add" }, row.routines)).toEqual([
       [zero.routine, undefined, undefined],
       [one.routine, undefined, undefined],
@@ -700,6 +705,27 @@ describe("the structure parts: cut, hex and the answers for a method that cannot
     );
   });
 
+  it("method on a name that only hand-written routines X.1 to X.15 answer for: the reason, and each routine with its window", async () => {
+    // The answer IRIS 2026.2 gives for `ZZ46.Hand` with a compiled routine `ZZ46.Hand.1.mac` and no class of that name.
+    const hand = { ...(fixture("routine").routines[0] as CapturedRoutine), routine: "ZZ46.Hand.1" };
+    const args = { name: "ZZ46.Hand", method: "Run", maxLength: 16 };
+
+    const { out, text } = await ask("routine", args, { resolvedAs: "class", classDefined: false, routines: [hand] });
+
+    const reason = "'ZZ46.Hand' has no '.0' with object code, so there is no method table to read";
+    expect(out).toMatchObject({ found: true, methodFound: false, methodReason: reason });
+    expect(out.routines).toHaveLength(1);
+    expect(out.routines[0]).toMatchObject({
+      routine: "ZZ46.Hand.1",
+      dumpOf: "decompressed",
+      dump: formatHexDump(payloadOf(hand).subarray(0, 16), 0),
+      truncated: true,
+      nextOffset: 16,
+    });
+    expect(text.startsWith(`${reason}\n\n`)).toBe(true);
+    expect(text).toContain("; truncated, pass offset=16 to continue");
+  });
+
   it("method on a name with no object code: methodFound false with that reason", async () => {
     const out = await inspect("user-pair", { method: "Add" }, { resolvedAs: "none", classDefined: false, routines: [] });
 
@@ -749,7 +775,7 @@ describe("iris_routine_objcode declarations (Story 46.2)", () => {
       "64 method-table rows, 64 strings per code routine of at most 80 characters each (40 bytes when shown as hex)",
       "min(maxLength, 1024) bytes of block dumps per code routine (all of maxLength with 'method')",
       "gives nextOffset",
-      "so follow one list at a time (method-table rows are paged by the place of their entry in '.0', not by the code offset they show)",
+      "each list and block dump starts at it (with 'method', not the method's table row), so follow one list at a time (method-table rows are paged by the place of their entry in '.0', not by the code offset they show)",
       "a method table, string list or set of blocks that cannot be read says decoded false with its reason, beside the payload dump",
       "does not land on a known block start, or that holds a value instead of an offset, is returned as unverified",
       "A constant the compiler placed inside a method's own bytes is not in the string list",

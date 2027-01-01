@@ -133,6 +133,19 @@ describe("iris_global_hexdump handler (Story 46.1)", () => {
     expect(last.structuredContent).not.toHaveProperty("nextOffset");
   });
 
+  it("a full window that ends exactly at the end of the value has no nextOffset (Story 46.4 QA)", async () => {
+    // The captured 16-character value read with maxLength 16: the window is full, and the route says nothing was cut.
+    const whole = capture("narrow-16");
+    const result = { dump: whole.dump, defined: true, dollarData: 1, length: 16, wide: false, vector: false, offset: 0, returned: 16, truncated: false };
+    mockHttp.get.mockResolvedValue(envelope(result));
+
+    const response = await globalHexdumpTool.handler({ global: "G", maxLength: 16 }, ctx);
+
+    expect(response.structuredContent).toEqual(result);
+    expect(response.structuredContent).not.toHaveProperty("nextOffset");
+    expect(response.content[0]?.text).not.toContain("truncated");
+  });
+
   it("says wide in the summary, and omits the truncation clause when the window reaches the end", async () => {
     const wide = capture("wide");
     mockHttp.get.mockResolvedValue(

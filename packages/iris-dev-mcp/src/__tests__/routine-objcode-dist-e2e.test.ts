@@ -343,7 +343,7 @@ describe("the window's vocabulary through the built server and an MCP client (St
       expect(tool(name).description?.endsWith(PARENT_SENTENCE), name).toBe(true);
     }
     expect(objcode.inputSchema.properties?.["offset"]?.description).toBe(
-      "Number of payload bytes to skip (integer >= 0, default 0): the window, the method table, the strings and the method blocks all start at this payload offset",
+      "Number of payload bytes to skip (integer >= 0, default 0): the window, the method table, the strings and the method blocks all start at this payload offset; with 'method', the method's table row is shown whatever the offset",
     );
     expect(objcode.inputSchema.properties?.["maxLength"]?.description).toBe(
       "Number of payload bytes to dump per routine (integer from 1 to 4096, default 1024). It also limits the method blocks of each code routine, to min(maxLength, 1024) bytes, or to all of maxLength with 'method'; the method table and the strings have their own limits",
@@ -637,6 +637,21 @@ describe("the structure through the built server and an MCP client (Story 46.3)"
     expect([...paged.keys()]).toEqual(expected);
   }, 120000);
 
+  it("method with an unread method table keeps every code routine, a .2 included (Story 46.4 QA)", async () => {
+    const name = "ZZ46ObjFixture.Mv";
+    const [zero, ...code] = (FIXTURES.find((entry) => entry.name === name) as CapturedFixture).routines as [CapturedRoutine, ...CapturedRoutine[]];
+    derived.set(name, [{ ...zero, storedBase64: Buffer.from(zero.storedBase64, "base64").subarray(0, 40).toString("base64") }, ...code]);
+
+    const { out } = await ask({ name, method: "Mv" });
+
+    expect(out.methodFound).toBe(false);
+    expect(out.routines.map((entry) => entry.routine)).toEqual([`${name}.0`, `${name}.1`, `${name}.2`]);
+    for (const entry of out.routines.slice(1)) {
+      const payload = payloadOfRoutine(entry.routine);
+      expect(entry["dump"], entry.routine).toBe(formatHexDump(payload.subarray(0, 1024), 0));
+    }
+  }, 60000);
+
   it("method takes a name outside Latin-1", async () => {
     const { out } = await ask({ name: "ZZ46ObjStruct.WideName", method: "\u4e2d\u6587" });
 
@@ -791,6 +806,16 @@ describe("block budgets and `method` through the built server (Story 46.3 QA, AC
     expect(past).toEqual({ decoded: true, inferredFrom: past.inferredFrom, total: 110, skipped: 1, returned: 0, truncated: false, items: [] });
     const { text } = await ask({ name: CODE, method: first.methods[0], offset: first.offset + first.length });
     expect(text).toContain("0 of 110 blocks (the total counts all methods; 1 skipped by offset)");
+  }, 60000);
+
+  it("method shows the method's table row whatever the offset", async () => {
+    const method = (blockList() as [ReturnType<typeof blockList>[number]])[0].methods[0] as string;
+
+    const start = (await ask({ name: CODE, method })).out.routines[0]?.methodTable;
+    const past = (await ask({ name: CODE, method, offset: 1_000_000 })).out.routines[0]?.methodTable;
+
+    expect(start).toMatchObject({ skipped: 0, returned: 1, truncated: false, entries: [{ name: method }] });
+    expect(past).toEqual(start);
   }, 60000);
 
   it("method may use all of maxLength on a block over 1024 bytes (default 1024); without method the cap stays 1024", async () => {

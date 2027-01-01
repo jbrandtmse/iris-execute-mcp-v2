@@ -4,13 +4,13 @@ All notable changes to the IRIS MCP Server Suite are documented in this file.
 
 ## [Unreleased] - Story 46.4: One Vocabulary for the Two Inspection Tools
 
-Epic 46 Value and Object-Code Inspection. `iris_global_hexdump` and `iris_routine_objcode` now name the same window the same way and continue a cut dump the same way. No tool, action, governance key, IRIS route or bootstrapped class is added; neither tool is released yet.
+Epic 46 Value and Object-Code Inspection. `iris_global_hexdump` and `iris_routine_objcode` now name the same window the same way and continue a cut dump the same way. No tool, action, governance key, IRIS route or bootstrapped class is added; no earlier release has either tool.
 
-- **One name for the window size.** The input and the echo of `iris_routine_objcode` are `maxLength` (default 1024, at most 4096), as in `iris_global_hexdump`.
+- **One name for the window size.** The input of `iris_routine_objcode`, and its echo in the response, is `maxLength` (default 1024, at most 4096), the name of the same input of `iris_global_hexdump`.
 - **`nextOffset` on both dumps.** A cut hex dump, and a cut payload window (the stored bytes of a routine that cannot be decoded included), carry `nextOffset`, the `offset` to pass to continue. It is absent when nothing was cut.
 - **Texts say what the tools do.** Both descriptions name the parent-key rule in the same words. The `offset` and `maxLength` inputs of the inspector say what they apply to, and the statement about unknown bytes names the header and the segment list, the only places that return them.
 - **Counts that explain themselves.** A heading says how many entries `offset` skipped, and with `method` that the total counts all methods.
-- **Two `method` answers give a way forward.** On a name such as `X.1`, read as a routine, the reason says to ask for the class `X` if it is one of its code routines. When the class's method table cannot be read, every code routine of the class comes back with its payload window.
+- **Two `method` answers give a way forward.** On a name such as `X.1`, read as a routine, the reason says to ask for the class `X` if it is one of its code routines. When the class's method table cannot be read, or there is no `.0` to read it from, every code routine comes back with its payload window and the reason.
 - **A documented residual under `block`.** The `tool_support.md` scope table says that the object code of a cached query (`%sqlcq.*`) can show a literal that the statement forces with double parentheses, and that `IRIS_DATA_POLICY=block` leaves the inspector on (the owner's decision of 2027-01-01). No behavior changes.
 - **Sanctioned changes to the frozen goldens (AD-15).** `S-46.1-hexdump-tool` and `S-46.2-objcode-tool` are the entries that carry the tools now: their `new` values hold the descriptions and inputs of this story. No sanction is added.
 - **Default state.** Unchanged: both are reads, enabled by default, parent key `iris_global_get`, not in `core`; `IRIS_DATA_POLICY=block` turns off the hex dump and leaves the inspector on.

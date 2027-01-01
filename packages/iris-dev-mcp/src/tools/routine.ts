@@ -408,12 +408,16 @@ function pageBlocks(blocks: MethodBlock[], payload: Uint8Array, offset: number, 
   };
 }
 
-/** What the caller asked for: the page, the dump size, and the one method, if any, with the rows that carry its name. */
+/**
+ * What the caller asked for: the page, the dump size, and the one method, if any, with the rows that carry its name.
+ * `tableUnread` is true for a class whose method table was not read: each of its routines then keeps its window.
+ */
 interface Request {
   offset: number;
   maxLength: number;
   method: string | undefined;
   methodRows: MethodRow[];
+  tableUnread: boolean;
 }
 
 /** The number after the last dot of a routine's name: 0 for the descriptor `X.0`, 1 for `X.1`. */
@@ -563,7 +567,8 @@ function inspectRoutine(
   const returned = window.length;
   const truncated = offset + returned < bytes.length;
   // One method: the payload window is left out, except where what was asked could not be read; then the bytes stay (AD-35).
-  const windowed = method === undefined || !decoded.decoded || (structure !== undefined && isUnread(structure, request.methodRows));
+  const windowed =
+    method === undefined || request.tableUnread || !decoded.decoded || (structure !== undefined && isUnread(structure, request.methodRows));
 
   const out: ObjcodeRoutineOut = {
     routine: entry.routine,
@@ -605,12 +610,14 @@ function inspectRoutine(
 /** Why `method` has no row in this response. */
 function methodMissing(
   name: string,
-  classDefined: boolean,
+  { resolvedAs, classDefined }: RouteObjcodeResult,
   method: string,
   decoded: Decoded[],
   structures: Map<string, RoutineStructure>,
 ): string {
   const descriptor = decoded.find(({ entry }) => entry.routine.endsWith(".0"));
+  // Hand-written routines named `X.1` to `X.15` answer for the name `X` with no class `X` compiled.
+  if (!descriptor && resolvedAs === "class") return `'${name}' has no '.0' with object code, so there is no method table to read`;
   if (!descriptor) {
     const routineOnly = `'${name}' is a routine: only a class has a method table`;
     if (classDefined) return `${routineOnly}; for the class of that name, pass '${name}.cls'`;
@@ -630,13 +637,12 @@ function methodMissing(
 /** Decode every routine, read the structure across them, then page and render each one. */
 function inspectRoutines(
   name: string,
-  classDefined: boolean,
-  entries: RouteRoutine[],
+  answer: RouteObjcodeResult,
   offset: number,
   maxLength: number,
   method: string | undefined,
 ): { methodFound: boolean; methodReason?: string; routines: ObjcodeRoutineOut[]; text: string } {
-  const decoded: Decoded[] = entries.map((entry) => {
+  const decoded: Decoded[] = answer.routines.map((entry) => {
     const stored = Buffer.from(entry.storedBase64, "base64");
     return { entry, stored, result: decodeObjectCode(stored) };
   });
@@ -654,7 +660,7 @@ function inspectRoutines(
     structure.methodTable?.decoded ? structure.methodTable.entries.filter((row) => row.name === method) : [],
   );
   const methodFound = methodRows.length > 0;
-  const methodReason = method === undefined || methodFound ? undefined : methodMissing(name, classDefined, method, decoded, structures);
+  const methodReason = method === undefined || methodFound ? undefined : methodMissing(name, answer, method, decoded, structures);
 
   // One method of a class whose method table was read: the descriptor, and the code routine that holds its block. With an
   // unread table every routine stays, with its bytes (AD-35).
@@ -668,7 +674,7 @@ function inspectRoutines(
     shown = decoded.filter(({ entry }) => entry.routine.endsWith(".0") || holders.has(routineNumber(entry.routine)));
   }
 
-  const request: Request = { offset, maxLength, method, methodRows };
+  const request: Request = { offset, maxLength, method, methodRows, tableUnread: answer.resolvedAs === "class" && !tableRead };
   const inspected = shown.map((routine) => inspectRoutine(routine, structures.get(routine.entry.routine), request));
   const texts = [...(methodReason !== undefined ? [methodReason] : []), ...inspected.map(({ text }) => text)];
   return {
@@ -695,7 +701,7 @@ export const routineObjcodeTool: ToolDefinition = {
     "'method' (exact, case-sensitive) limits the output to one method. " +
     "Per response: 64 method-table rows, 64 strings per code routine of at most 80 characters each (40 bytes when shown as hex), " +
     "and min(maxLength, 1024) bytes of block dumps per code routine (all of maxLength with 'method'). " +
-    "A cut list says truncated and gives nextOffset, the 'offset' to pass to continue: 'offset' is a payload offset, and each list and block dump starts at it, so follow one list at a time " +
+    "A cut list says truncated and gives nextOffset, the 'offset' to pass to continue: 'offset' is a payload offset, and each list and block dump starts at it (with 'method', not the method's table row), so follow one list at a time " +
     "(method-table rows are paged by the place of their entry in '.0', not by the code offset they show). " +
     "A method-table row whose offset does not land on a known block start, or that holds a value instead of an offset, is returned as unverified. " +
     "A constant the compiler placed inside a method's own bytes is not in the string list. " +
@@ -723,7 +729,7 @@ export const routineObjcodeTool: ToolDefinition = {
       .min(0)
       .optional()
       .describe(
-        "Number of payload bytes to skip (integer >= 0, default 0): the window, the method table, the strings and the method blocks all start at this payload offset",
+        "Number of payload bytes to skip (integer >= 0, default 0): the window, the method table, the strings and the method blocks all start at this payload offset; with 'method', the method's table row is shown whatever the offset",
       ),
     maxLength: z
       .number()
@@ -800,7 +806,7 @@ export const routineObjcodeTool: ToolDefinition = {
         };
       }
 
-      const inspected = inspectRoutines(name, result.classDefined, result.routines, windowOffset, windowLength, method);
+      const inspected = inspectRoutines(name, result, windowOffset, windowLength, method);
       return {
         content: [{ type: "text", text: inspected.text }],
         structuredContent: {

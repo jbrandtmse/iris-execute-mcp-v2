@@ -9,7 +9,7 @@
  *  2. The version floor (DW-707). A document that names the plugin or the extension install command says "1.1.0" in the same paragraph
  *     or in the heading just above it.
  *  3. The IRIS claim and the tested range, which equal the image tags of `scripts/throwaway-iris.mjs`.
- *  4. The payload table: "Last re-measured at Story 42.9" and the measured dev row (DW-661).
+ *  4. The payload table: "Last re-measured at Story 46.4" and the measured dev row (DW-661).
  *  5. The corrected facts: `IRIS_USERNAME` is required in all ten tables (DW-664), the removal step for the plugin (DW-706), the cleanup
  *     after an IPM uninstall (DW-690) and the per-request language choice (DW-633).
  *
@@ -211,15 +211,15 @@ describe("Story 42.9: the IRIS claim and the tested range", () => {
 describe("Story 42.9: the payload table (DW-661)", () => {
   const readme = read("README.md");
 
-  it("says it was last re-measured at Story 42.9, and that the dev row is test-pinned", () => {
+  it("says it was last re-measured at Story 46.4, and that the dev row is test-pinned", () => {
     const flat = squash(readme);
-    expect(flat).toContain("Last re-measured at Story 42.9 (`pnpm measure:tools-payload` on freshly built dists");
+    expect(flat).toContain("Last re-measured at Story 46.4 (`pnpm measure:tools-payload` on freshly built dists");
     expect(flat).toContain("The `@iris-mcp/dev` row is test-pinned (`story-42-9-doc-claims.test.ts`)");
   });
 
   it("has the measured dev row of 2027-01-01, re-measured by Story 46.4 (the output of `node scripts/measure-tools-payload.mjs` on freshly built dists)", () => {
     const row = (prefix: string): string => readme.split("\n").find((line) => line.startsWith(prefix)) ?? "";
-    expect(row("| @iris-mcp/dev | 35 /")).toBe("| @iris-mcp/dev | 35 / 105,936 / ~26,484 | 15 / 45,835 / ~11,459 | 35 / 105,936 / ~26,484 |");
+    expect(row("| @iris-mcp/dev | 35 /")).toBe("| @iris-mcp/dev | 35 / 106,048 / ~26,512 | 15 / 45,835 / ~11,459 | 35 / 106,048 / ~26,512 |");
   });
 });
 

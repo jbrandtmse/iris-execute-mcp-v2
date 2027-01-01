@@ -4613,3 +4613,14 @@ See _bmad/custom/skill-rules.md Rule 15 (entry grammar) and Rule 17 (the drain).
 - source: spec-46-4-one-vocabulary-for-the-two-inspection-tools.md | severity: low | fix-risk: low | footprint: in-epic
 - evidence: measured by the 46.4 implement stage; only the tool counts are test-pinned
 - 2027-01-01T22:07:15Z status=open owner=46-4-one-vocabulary-for-the-two-inspection-tools by=harvest note=two-way door: re-measure both rows in the 46.4 review
+- 2027-01-01T22:56:41Z status=resolved-by:46-4-one-vocabulary-for-the-two-inspection-tools by=cr note=measured 2027-01-01: admin 49,064/17,118/16,478 bytes, data 13,561 x3; both rows and the sentence that used 48,808 moved
+
+### DW-812: README payload table: no test compares its bytes with pnpm measure:tools-payload, so a row goes stale unseen (DW-811 was one case)
+- source: spec-46-4-one-vocabulary-for-the-two-inspection-tools.md | severity: low | fix-risk: low | footprint: in-epic
+- evidence: story-42-9-doc-claims pins the dev row as text; docs-visibility-roster-sync measures each server and asserts the counts only. The README states this limit.
+- 2027-01-01T22:56:41Z status=wontfix-accepted owner=46-4-one-vocabulary-for-the-two-inspection-tools by=cr note=reopen_if=a README payload row differs from pnpm measure:tools-payload at a release
+
+### DW-813: iris_routine_objcode: the method input text says the output is limited to one row and block, and not that an unread method table returns every code routine
+- source: spec-46-4-one-vocabulary-for-the-two-inspection-tools.md | severity: low | fix-risk: low | footprint: in-story
+- evidence: The description says an unread part comes beside the payload dump, and the answer carries methodReason and each window.
+- 2027-01-01T22:56:41Z status=wontfix-accepted owner=46-4-one-vocabulary-for-the-two-inspection-tools by=cr note=reopen_if=a client reports the routines returned with an unread method table as unexpected
