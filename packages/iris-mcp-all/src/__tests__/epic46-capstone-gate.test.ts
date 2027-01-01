@@ -12,6 +12,8 @@
  *      captures' values to the same text. Oracle: the terminal's own ZZDUMP output, and the values written here from each
  *      capture's `setup`. Mutations: trim each line of the dump in `globalHexdumpTool`, on the path stdio `tools/call` -> the
  *      built tool's handler; show byte 31 as itself in `hex-dump.ts`, on the path of the built function. Rebuild dev for each.
+ *      A 32-character window continued by `nextOffset` alone gives the whole `narrow-300` capture. Mutation: no `nextOffset` in
+ *      `globalHexdumpTool`, on the same stdio path.
  *  H2  inspector: every class of `robj-captures.json` and `robj-structure-captures.json` gives the stored length IRIS stated,
  *      the decompressed length `^rINDEX` states (`size - 16 - 8n`, `n` the segment count of the stored value) and the method
  *      names and argument counts IRIS compiled (`compiledMethods`, an abstract method without an entry) or the authored sources
@@ -158,6 +160,9 @@ const structured = <T>(result: { isError?: boolean; content?: Array<{ text?: str
 
 // -- H1: the hex dump ---------------------------------------------------------
 
+/** The window of one page of the paging case. */
+const PAGE = 32;
+
 describe("Epic 46 capstone H1: the hex dump tool returns every ZZDUMP capture unchanged", () => {
   let server: Awaited<ReturnType<typeof overStub>>;
 
@@ -178,7 +183,12 @@ describe("Epic 46 capstone H1: the hex dump tool returns every ZZDUMP capture un
   beforeAll(async () => {
     server = await overStub("/api/executemcp/v2/global/dump", (query) => {
       const capture = DUMPS.find((entry) => `"${entry.id}"` === query["subscripts"]) as DumpCapture;
-      return answer(capture);
+      if (capture.id !== "narrow-300" || query["maxLength"] !== String(PAGE)) return answer(capture);
+      // One page: the capture's lines for the query's window (16 characters to a line).
+      const offset = Number(query["offset"]);
+      const returned = Math.min(PAGE, capture.length - offset);
+      const dump = capture.dump.split("\n").slice(offset / 16, Math.ceil((offset + returned) / 16)).join("\n");
+      return { ...answer(capture), offset, returned, truncated: offset + returned < capture.length, dump };
     });
   }, TEST_TIMEOUT_MS);
 
@@ -203,6 +213,25 @@ describe("Epic 46 capstone H1: the hex dump tool returns every ZZDUMP capture un
         expect(structured(result), capture.id).toEqual(answer(capture));
         if (capture.dump !== "") expect(firstText(result).endsWith(`\n\n${capture.dump}`), capture.id).toBe(true);
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "narrow-300 read 32 characters at a time by nextOffset alone gives the whole captured dump",
+    async () => {
+      const capture = DUMPS.find((entry) => entry.id === "narrow-300") as DumpCapture;
+      const pages: string[] = [];
+      for (let offset: number | undefined = 0; offset !== undefined; ) {
+        expect(pages.length, "the paging ends").toBeLessThan(20);
+        const out: { dump: string; nextOffset?: number } = structured(
+          await server.session.call("iris_global_hexdump", { global: DUMP_GLOBAL, subscripts: `"${capture.id}"`, offset, maxLength: PAGE }),
+        );
+        pages.push(out.dump);
+        offset = out.nextOffset;
+      }
+      expect(pages).toHaveLength(Math.ceil(capture.length / PAGE));
+      expect(pages.join("\n")).toBe(capture.dump);
     },
     TEST_TIMEOUT_MS,
   );
@@ -245,7 +274,7 @@ async function tableOf(session: WireSession, name: string, namespace?: string): 
   let total = 0;
   for (let offset: number | undefined = 0; offset !== undefined; ) {
     const out: { routines: Entry[] } = structured(
-      await session.call("iris_routine_objcode", { name, offset, maxBytes: 16, ...(namespace === undefined ? {} : { namespace }) }),
+      await session.call("iris_routine_objcode", { name, offset, maxLength: 16, ...(namespace === undefined ? {} : { namespace }) }),
     );
     if (offset === 0) routines = out.routines;
     const table = out.routines[0]?.methodTable;

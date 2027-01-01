@@ -2,13 +2,21 @@
 title: 'Story 46.4: One Vocabulary for the Two Inspection Tools'
 type: 'refactor'
 created: '2027-01-01'
-status: 'ready-for-dev'
+status: 'done'
+baseline_revision: '57692681941b43b575d673a82f71f3ae16d18cb0'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-46-context.md'
 warnings: ['oversized']
-deferred: []
+deferred:
+  - summary: >-
+      The README payload table states other bytes for the `@iris-mcp/admin` and `@iris-mcp/data` rows than `pnpm measure:tools-payload` gives.
+    evidence: |-
+      Measured by the implement stage; this story does not touch those servers, and only their tool counts are test-pinned.
+    location: >-
+      README.md payload table
+    severity: low
 ---
 
 <intent-contract>
@@ -73,15 +81,15 @@ The old `inference`, parent and input-description texts are pinned only by the l
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] Baseline, before the first edit -- build, then record what the built handlers return (Design Notes, Differential check). -- Rules #19, #36.
-- [ ] `packages/iris-dev-mcp/src/tools/global.ts` -- W1; W5 as one exported constant beside `globalNamespaceField`; `nextOffset` in `structuredContent` when `result.truncated`, and the summary built from it. -- AC 46.4.2, 46.4.3.
-- [ ] `packages/iris-dev-mcp/src/tools/routine.ts` -- the rename; `nextOffset` after `truncated` in the window; W2 to W6; `countText` by W7; `methodMissing` by W8; keep every routine when the class's method table was not decoded. -- AC 46.4.1 to 46.4.5.
-- [ ] `packages/iris-dev-mcp/src/__tests__/global-hexdump.test.ts`, `routine-objcode.test.ts`, `routine-objcode-dist-e2e.test.ts` -- move the pins; cover the matrix. Through the built server: paging the payload of `Sample.1` by `nextOffset` equals the payload; W8 (the route answers `classDefined: false` for `X.1`); the unread table (the file's `derived` map). Pin W2, W3, W4, and that both descriptions contain W5. -- Rules #19, #46.
-- [ ] `global-hexdump-live-gate.test.ts:247`, `routine-objcode-live-gate.test.ts` -- rename; the second `narrow-300` page uses the first one's `nextOffset`; W8 for `ZZ46ObjGate.Sample.1`. -- Live evidence.
-- [ ] `packages/iris-mcp-all/src/__tests__/epic46-capstone-gate.test.ts` -- rename; one case in H1 that pages `narrow-300` with `maxLength: 32` by `nextOffset` and gets the whole captured dump (the stub answers the capture's lines for the query's window); its line in the header. -- Integration AC.
-- [ ] Goldens -- the two ledger inserts, `OBJCODE_SPEC.inputs`, `story-43-4-qa-sanctioned-wire.test.ts`; then, on fresh builds, `node scripts/gen-tools-list-snapshot.mjs --force`. -- AC 46.4.7.
-- [ ] Documents by W9 and W10 -- dev README; `tool_support.md` (rows 33 and 34, the scope row, a `**Story 46.4 (2027-01-01)` note above the 46.3 note); `README.md` (payload row re-measured with `pnpm measure:tools-payload`, and its sentence); `CHANGELOG.md`; the 46.2 changeset; `.changeset/story-46-4-one-vocabulary.md` (`@iris-mcp/dev` minor); `packages/iris-dev-mcp/scripts/prepublish-gate.mjs:136` gains `ZZ46ObjGate.Wide`. -- AC 46.4.4, 46.4.6; Rules #30, #43, #51.
-- [ ] `packages/iris-mcp-all/src/__tests__/story-46-4-doc-claims.test.ts` (new, on the pattern of `story-46-3-doc-claims.test.ts`) -- pins the README and scope-row clauses of W9, the 46.4 CHANGELOG entry, no `Story 46.3` in the 46.2 entry, and that the gate's comment names every `ZZ46ObjGate.*` constant read from the live gate file. Move the pins of the 46.2, 46.3 and 42.9 doc-claims tests. -- AC 46.4.6.
+- [x] Baseline, before the first edit -- build, then record what the built handlers return (Design Notes, Differential check). -- Rules #19, #36.
+- [x] `packages/iris-dev-mcp/src/tools/global.ts` -- W1; W5 as one exported constant beside `globalNamespaceField`; `nextOffset` in `structuredContent` when `result.truncated`, and the summary built from it. -- AC 46.4.2, 46.4.3.
+- [x] `packages/iris-dev-mcp/src/tools/routine.ts` -- the rename; `nextOffset` after `truncated` in the window; W2 to W6; `countText` by W7; `methodMissing` by W8; keep every routine when the class's method table was not decoded. -- AC 46.4.1 to 46.4.5.
+- [x] `packages/iris-dev-mcp/src/__tests__/global-hexdump.test.ts`, `routine-objcode.test.ts`, `routine-objcode-dist-e2e.test.ts` -- move the pins; cover the matrix. Through the built server: paging the payload of `Sample.1` by `nextOffset` equals the payload; W8 (the route answers `classDefined: false` for `X.1`); the unread table (the file's `derived` map). Pin W2, W3, W4, and that both descriptions contain W5. -- Rules #19, #46.
+- [x] `global-hexdump-live-gate.test.ts:247`, `routine-objcode-live-gate.test.ts` -- rename; the second `narrow-300` page uses the first one's `nextOffset`; W8 for `ZZ46ObjGate.Sample.1`. -- Live evidence.
+- [x] `packages/iris-mcp-all/src/__tests__/epic46-capstone-gate.test.ts` -- rename; one case in H1 that pages `narrow-300` with `maxLength: 32` by `nextOffset` and gets the whole captured dump (the stub answers the capture's lines for the query's window); its line in the header. -- Integration AC.
+- [x] Goldens -- the two ledger inserts, `OBJCODE_SPEC.inputs`, `story-43-4-qa-sanctioned-wire.test.ts`; then, on fresh builds, `node scripts/gen-tools-list-snapshot.mjs --force`. -- AC 46.4.7.
+- [x] Documents by W9 and W10 -- dev README; `tool_support.md` (rows 33 and 34, the scope row, a `**Story 46.4 (2027-01-01)` note above the 46.3 note); `README.md` (payload row re-measured with `pnpm measure:tools-payload`, and its sentence); `CHANGELOG.md`; the 46.2 changeset; `.changeset/story-46-4-one-vocabulary.md` (`@iris-mcp/dev` minor); `packages/iris-dev-mcp/scripts/prepublish-gate.mjs:136` gains `ZZ46ObjGate.Wide`. -- AC 46.4.4, 46.4.6; Rules #30, #43, #51.
+- [x] `packages/iris-mcp-all/src/__tests__/story-46-4-doc-claims.test.ts` (new, on the pattern of `story-46-3-doc-claims.test.ts`) -- pins the README and scope-row clauses of W9, the 46.4 CHANGELOG entry, no `Story 46.3` in the 46.2 entry, and that the gate's comment names every `ZZ46ObjGate.*` constant read from the live gate file. Move the pins of the 46.2, 46.3 and 42.9 doc-claims tests. -- AC 46.4.6.
 
 **Acceptance Criteria:**
 - Given the finished tree, when `R` runs, then it prints nothing, and each tool's `maxLength` states its unit (46.4.1).
@@ -95,6 +103,27 @@ The old `inference`, parent and input-description texts are pinned only by the l
 - 2027-01-01, plan stage (Rule 5, apply and report; `epics.md` amended, so the lead re-runs the epic-context pre-warm). AC 46.4.3 had both the `offset` and the `maxLength` input say that they apply to the method table, the strings and the method blocks. `maxLength` has no effect on the table or the strings (`routine.ts:428-470`, fixed limits of 64), so the text would be false. Now `offset` applies to all three and `maxLength` also limits the method blocks. The intent, "the texts say what the tools do", is unchanged.
 
 ## Review Triage Log
+
+### 2027-01-01 — Review pass
+- verdicts: 17 findings — high 0, medium 0, low 9, false 7, maybe-false 1
+- findings:
+  - `[low]` `[reject]` edge: with `method`, the `offset` input description (W3) says the method table starts at `offset`, but the method's row is not paged — true; W3 is required verbatim, so the fix is to this spec. Recommended amendment: append "with 'method', the method's row is not paged" to W3.
+  - `[low]` `[patch]` blind: the same claim in the dev README input paragraph, against its own `method` bullet — patched: "(with `method`, not to the method's row)". The schema text is the row above; the tool description's "each list and block dump starts at it" is outside W6 and unchanged.
+  - `[low]` `[reject]` blind: the `method` input and tool descriptions do not say that an unread table returns every code routine — the response itself says it (`methodReason`, each window), and a text change would move the goldens past W6.
+  - `[low]` `[patch]` blind: the "one list at a time" warning does not name the window's `nextOffset` — patched: one sentence in the dev README "Limits and paging".
+  - `[low]` `[patch]` blind: the cached-query residual is only in `tool_support.md`; the CHANGELOG entry omits the AC 46.4.6 change — patched: one clause in the inspector's "Default state" paragraph of the dev README and one CHANGELOG bullet.
+  - `[false]` `[reject]` blind: paging a class by `nextOffset` is untested and unexplained — every cut window of one response has the same `nextOffset` (`offset` plus `maxLength`), and a finished routine returns an empty window, so following any of them reads each byte once.
+  - `[low]` `[reject]` blind: the old-name test builds `maxBytes` from two parts, so `R` does not find it — deliberate and commented; `R` and the matrix row are both kept, and the alternative edits this spec.
+  - `[low]` `[patch]` gap: the scope-row pin "`block` leaves it on" was satisfied by the older sentence of the same row — patched: the pin is now joined to the owner's decision; observed red.
+  - `[low]` `[patch]` gap: some pins had no `mutation:` line — patched: mutations run and recorded.
+  - `[false]` `[reject]` gap: the changeset case passes when the file is absent — `changeset version` consumes it at the release (Story 42.1's rule).
+  - `[false]` `[reject]` gap: `(once)` lines not run and `Status: ready-for-dev` — both are the order of this run; they are done before the commit.
+  - `[false]` `[reject]` intent: the hex dump does not echo `maxLength` — the contract keeps the route's nine fields.
+  - `[maybe-false]` `[reject]` intent: a class response with no `.0` and `method` keeps no window — unchanged by this story, and `low` if true; settling it needs a compiled class with object code but no `.0`.
+  - `[false]` `[reject]` intent: the capstone stub computes the page fields itself — the real route's `nextOffset` paging is in `global-hexdump-live-gate`.
+  - `[false]` `[reject]` intent: the undecodable window is tested at `maxLength` 64, not 32 — the same code path; the size does not change it.
+  - `[false]` `[reject]` intent: the old-name case depends on the server dropping undeclared keys — that is the matrix row's "ignored like any unknown key".
+  - `[low]` `[reject]` intent: the documents are pinned by clauses, not every stated fact — the spec pins the quoted parts.
 
 ## Design Notes
 
@@ -158,7 +187,54 @@ Every test added or changed passes on a fresh environment, in either order.
 - AC 46.4.6: the `((literal))` clause, or `ZZ46ObjGate.Wide` in the gate comment, removed -> `story-46-4-doc-claims.test.ts` red.
 - AC 46.4.7: a word added to either description without the ledger -> wire golden red; `returned` dropped from a cut window -> back-compat proof red.
 
+**Observed (implement stage, 2027-01-01).** Each was applied, seen red, and reverted; `git diff` outside `_bmad-output` hashed the same after the reverts (`4d9668db`).
+
+- mutation: echo `maxBytes` in `structuredContent` -> red, `routine-objcode-dist-e2e` 3 tests (default window, back-compat key list, other-name case).
+- mutation: input renamed back to `maxBytes` in the schema -> red, `story-43-1-sdk-wire-golden` 2 and `story-43-4-qa-sanctioned-wire` 4. `story-43-4-sanctioned-golden-changes` stays green, as it reads the ledger, not the build.
+- mutation: the input key renamed in the ledger's 46.2 insert -> red, `story-43-4-sanctioned-golden-changes` (`OBJCODE_SPEC.inputs`).
+- mutation: the other name declared in the schema and read by the handler -> red, the e2e other-name case. Reading it in the handler alone stays green: the server strips undeclared keys.
+- mutation: no `nextOffset` in the hex dump -> red, `global-hexdump.test.ts` 2, capstone H1 paging case, and on a throwaway the `narrow-300` case of `global-hexdump-live-gate`.
+- mutation: `nextOffset: result.returned` in the hex dump -> red, the later-window case of `global-hexdump.test.ts`.
+- mutation: `nextOffset: returned` in the window -> red, the e2e payload paging case.
+- mutation: `nextOffset` also when nothing was cut -> red, e2e back-compat proof and paging, `routine-objcode.test.ts` 2.
+- mutation: the old unknown-bytes clause in `inference` -> red, the e2e tools-list pin.
+- mutation: one word of W5 changed in the hex dump's description -> red, `global-hexdump.test.ts` and the e2e tools-list pin.
+- mutation: the `method` note of W7 dropped, and separately the `skipped` note -> red, 3 e2e tests each, among them "every heading, row, string and block of the text matches".
+- mutation: the W8 sentence removed -> red, one unit and one e2e case, and on a throwaway the `.1` case of `routine-objcode-live-gate`.
+- mutation: the code routines filtered again with an unread table -> red, `routine-objcode.test.ts` 3 (the three moved pins) and the e2e unread-table case.
+- mutation: the `((literal))` clause removed from the scope row -> red, `story-46-4-doc-claims`.
+- mutation: `ZZ46ObjGate.Wide` removed from the gate comment -> red, `story-46-4-doc-claims`.
+- mutation: the unread-table clause removed from the dev README, and a `Story 46.3` sentence added to the 46.2 entry -> red, one `story-46-4-doc-claims` case each.
+- mutation: a word added to the inspector's description without the ledger -> red, `story-43-1-sdk-wire-golden` 2.
+- mutation: `returned` dropped from a cut window -> red, e2e back-compat proof and 5 others.
+- mutation: `nextOffset` added outside the window fields, so a left-out window carries it -> red, e2e "a window that is left out has no nextOffset".
+- mutation (review pass): "`block` leaves it on, " removed from the cached-query sentence -> red, the `story-46-4-doc-claims` scope-row case.
+- mutation (review pass): `whole` dropped from the README `total` clause, and the CHANGELOG 46.4 heading cut short -> red, one `story-46-4-doc-claims` case each.
+- mutation (review pass): "to pass to continue" changed in the hex dump's description -> red, `global-hexdump.test.ts` declarations case. `nextOffset` added to an uncut hex dump -> red, 4 `global-hexdump.test.ts` cases.
+- mutation (review pass): `all` dropped from the `offset` input description -> red, the e2e tools-list pin.
+
 ## Auto Run Result
 
-Status: ready-for-dev
+Status: done
 Blocking condition: none
+
+**Summary.** The inspector's window input and echo are `maxLength`; a cut hex dump and a cut payload window carry `nextOffset`; W1 to W8 are applied; with an unread method table every code routine keeps its window. No `.cls`, route, bootstrap, governance, preset or count change.
+
+**Files changed.**
+- `packages/iris-dev-mcp/src/tools/global.ts`, `routine.ts` -- the change itself.
+- Dev tests `global-hexdump`, `routine-objcode`, `routine-objcode-dist-e2e` and the two live gates -- moved pins and the matrix rows.
+- `epic46-capstone-gate.test.ts` -- rename and the `nextOffset` paging case.
+- `sdk-golden-sanctioned-changes.json`, `tools-list-snapshot.json`, `story-43-4-sanctioned-golden-changes`, `story-43-4-qa-sanctioned-wire` -- goldens of the two tools.
+- `story-46-4-doc-claims.test.ts` (new); `story-46-2`, `story-46-3`, `story-42-9` doc claims -- moved pins.
+- Dev README, `tool_support.md`, root `README.md`, `CHANGELOG.md`, the 46.2 changeset, `.changeset/story-46-4-one-vocabulary.md`, the `prepublish-gate.mjs` comment -- documents.
+
+**Review.** 17 findings (see the triage log). Patched: 5 `low` entries, no `medium` or `high` (dev README three clauses, one CHANGELOG bullet, one scope-row pin, mutation records). Deferred by review: none. Rejected, each with its reason in the log: 12. Also added at the Matrix Test Audit: the e2e case "a window that is left out has no nextOffset". Follow-up review recommended: false.
+
+**Verification** (after the last patch).
+- Build and lint exit 0; `R` prints nothing; governance, IPM, snapshot and bootstrap checks show no diff (`1.3.0+15.ffa7ae64ec9d`).
+- Targeted: dev 175 passed; all 432 passed, 3 armed legs skipped.
+- Differential check: 14 object-code fixtures, 12 ZZDUMP captures, 123 calls, only the allowed differences. The golden diff is two files, lines of the two tools (and the snapshot's `capturedAt`).
+- Full suites (passed/skipped): dev 1873/420, shared 2976/0, all 2246/363 + 2560/202 + 2012/211, data 232/2, admin 518/8, interop 754/0, ops 350/0; no failure.
+- Throwaway on 52991 (removed): dev live gates 76 of 76, capstone 7 of 7, `prepublish-dev` 421/0/0, `prepublish-all` 452 + 458 passed, 4 skipped.
+
+**Residual risk.** W3 and W6 are required verbatim, so the `offset` input description and "each list and block dump starts at it" do not say that `method` leaves the method's row unpaged; the dev README does. If wanted, amend W3 with "with 'method', the method's row is not paged".

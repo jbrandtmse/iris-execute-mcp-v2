@@ -116,6 +116,8 @@ interface ToolStructured {
   classDefined: boolean;
   reason?: string;
   irisVersion: string;
+  methodFound?: boolean;
+  methodReason?: string;
   routines: Array<{
     routine: string;
     decoded: boolean;
@@ -352,6 +354,18 @@ describe("iris_routine_objcode reads a class in two namespaces (Story 46.2, Inte
     expect(asRoutine).toMatchObject({ resolvedAs: "routine" });
     expect(asRoutine.routines.map((entry) => entry.routine)).toEqual([`${SAMPLE}.1`]);
   }, 60000);
+
+  it("method on the class's code routine .1 is answered with how to ask for the class", async (testCtx) => {
+    if (skipReason) return testCtx.skip();
+
+    const out = await inspect(ctx, { name: `${SAMPLE}.1`, namespace: NS1, method: "Marker" });
+
+    expect(out).toMatchObject({
+      resolvedAs: "routine",
+      methodFound: false,
+      methodReason: `'${SAMPLE}.1' is a routine: only a class has a method table; if it is a code routine of the class '${SAMPLE}', ask for '${SAMPLE}'`,
+    });
+  }, 60000);
 });
 
 // -- The same through the built server and an MCP client ----------------
@@ -371,7 +385,7 @@ describe("the built server answers an MCP client from the deployed route (Story 
 
         const result = (await mcp.callTool({
           name: "iris_routine_objcode",
-          arguments: { name: `${SAMPLE}.1`, offset: at, maxBytes: 16, ...args },
+          arguments: { name: `${SAMPLE}.1`, offset: at, maxLength: 16, ...args },
         })) as { isError?: boolean; content: Array<{ text: string }>; structuredContent?: { routines: Array<{ dump: string }> } };
 
         expect(result.isError, result.content[0]?.text).toBeFalsy();
@@ -427,7 +441,7 @@ describe("the route and decoder on system routines, asserted on decoded fields o
       if (skipReason) return testCtx.skip();
 
       const result = await route(entry.name, NS1);
-      const out = await inspect(ctx, { name: entry.name, namespace: NS1, maxBytes: 64 });
+      const out = await inspect(ctx, { name: entry.name, namespace: NS1, maxLength: 64 });
 
       expect(result.resolvedAs).toBe(entry.resolvedAs);
       expect(result.routines.map((routineEntry) => routineEntry.routine)).toEqual(entry.routines);
@@ -533,7 +547,7 @@ describe("a raw segment of exactly 65,536 bytes decodes (Story 46.2, DW-800)", (
     if (skipReason) return testCtx.skip();
 
     const entry = (await route(WIDE, NS1)).routines[1] as RouteRoutine;
-    const out = await inspect(ctx, { name: `${WIDE}.1`, namespace: NS1, offset: 65520, maxBytes: 32 });
+    const out = await inspect(ctx, { name: `${WIDE}.1`, namespace: NS1, offset: 65520, maxLength: 32 });
 
     expect(entry.routine).toBe(`${WIDE}.1`);
     const stored = Buffer.from(entry.storedBase64, "base64");
@@ -748,7 +762,7 @@ async function allRows(cls: string): Promise<Row[]> {
   const rows: Row[] = [];
   let total = -1;
   for (let offset: number | undefined = 0; offset !== undefined; ) {
-    const table: StructureEntry["methodTable"] = (await structureOf({ name: cls, namespace: NS1, offset, maxBytes: 16 }))[0]?.methodTable;
+    const table: StructureEntry["methodTable"] = (await structureOf({ name: cls, namespace: NS1, offset, maxLength: 16 }))[0]?.methodTable;
     expect(table?.decoded, `${cls}: ${table?.reason}`).toBe(true);
     total = table?.total ?? -1;
     rows.push(...(table?.entries ?? []));
@@ -834,7 +848,7 @@ describe("the structure of system classes, asserted on decoded fields only (Stor
         let count = 0;
         let total = -1;
         for (let offset: number | undefined = 0; offset !== undefined; ) {
-          const read: StructureEntry | undefined = (await structureOf({ name: routine, namespace: NS1, offset, maxBytes: 16 }))[0];
+          const read: StructureEntry | undefined = (await structureOf({ name: routine, namespace: NS1, offset, maxLength: 16 }))[0];
           expect(read?.strings?.decoded, `${routine}: ${read?.strings?.reason}`).toBe(true);
           for (const item of read?.strings?.items ?? []) {
             expect(item.offset + item.length * (item.wide ? 2 : 1), routine).toBeLessThan(read?.decompressedLength as number);
@@ -846,9 +860,9 @@ describe("the structure of system classes, asserted on decoded fields only (Stor
         expect(count, `${routine}: strings paged to the end`).toBe(total);
       }
 
-      // The longest block of the class, asked for by name: the dump may use all of maxBytes.
+      // The longest block of the class, asked for by name: the dump may use all of maxLength.
       const longest = await longestBlock(entry.cls);
-      const one = await structureOf({ name: entry.cls, namespace: NS1, method: longest.methods[0], maxBytes: 4096 });
+      const one = await structureOf({ name: entry.cls, namespace: NS1, method: longest.methods[0], maxLength: 4096 });
       const shown = one.flatMap((routine) => routine.methodBlocks?.items ?? []).find((block) => block.offset === longest.offset);
       expect(shown, `${entry.cls} ${longest.methods[0]}`).toMatchObject({ length: longest.length, returned: Math.min(longest.length, 4096) });
     }, 300000);

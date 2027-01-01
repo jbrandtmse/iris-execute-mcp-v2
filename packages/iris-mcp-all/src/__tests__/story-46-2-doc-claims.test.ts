@@ -40,7 +40,7 @@ describe("Story 46.2: the dev README documents the tool at its point of use (Rul
   it("lists it in the tool table with its inputs and hints", () => {
     const row = devReadme.split("\n").find((line) => line.startsWith(`| \`${KEY}\``));
     expect(row, "a table row for the tool").toBeDefined();
-    expect(row).toContain("`name`, `namespace?`, `offset?`, `maxBytes?`");
+    expect(row).toContain("`name`, `namespace?`, `offset?`, `maxLength?`");
     expect(row).toMatch(/readOnly/);
   });
 
@@ -48,7 +48,7 @@ describe("Story 46.2: the dev README documents the tool at its point of use (Rul
     const block = detailsBlock();
 
     expect(block).toContain("`offset` (an integer from 0, default 0)");
-    expect(block).toContain("`maxBytes` (an integer from 1 to 4096, default 1024)");
+    expect(block).toContain("`maxLength` (an integer from 1 to 4096, default 1024)");
     expect(block).toContain("inferred from IRIS 2026.2 Build 221U");
     expect(block).toContain("not a disassembler or a decompiler");
     expect(block).toContain("`decoded: false`");

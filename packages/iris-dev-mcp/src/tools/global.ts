@@ -38,6 +38,10 @@ export const globalNamespaceField = z
   .optional()
   .describe("Target namespace (default: configured)");
 
+/** The last sentence of the descriptions of the tools whose parent key is `iris_global_get`. */
+export const GLOBAL_GET_PARENT_SENTENCE =
+  "Explicitly disabling iris_global_get also turns this tool off, unless this tool's own governance key is set.";
+
 // ── iris_global_get ──────────────────────────────────────────────
 
 export const globalGetTool: ToolDefinition = {
@@ -369,7 +373,7 @@ export const globalListTool: ToolDefinition = {
 
 // -- iris_global_hexdump ------------------------------------------
 
-/** Fields of the dump route's `result`, passed through unchanged as `structuredContent`. */
+/** Fields of the dump route's `result`, passed through unchanged; a cut dump adds `nextOffset` in `structuredContent`. */
 interface GlobalHexdumpResult {
   dump: string;
   defined: boolean;
@@ -398,9 +402,10 @@ export const globalHexdumpTool: ToolDefinition = {
     "its serialized form). Returns the dump with $Data, the full length, whether the value is wide and " +
     "whether it was a $vector. Reads one window of the value: 'offset' (default 0) is the number of " +
     "characters to skip and 'maxLength' (default 1024, maximum 4096) the number of characters to dump; " +
-    "when the value is longer the response says truncated and the offset to continue from. " +
+    "when the value is longer the response says truncated and gives nextOffset, the 'offset' to pass to continue. " +
     "An undefined node is a normal response (defined false). " +
-    "Read-only; enabled by default and turned off under dataPolicy: block.",
+    "Read-only; enabled by default and turned off under dataPolicy: block. " +
+    GLOBAL_GET_PARENT_SENTENCE,
   inputSchema: z.object({
     global: globalNameField,
     subscripts: globalSubscriptsField,
@@ -457,14 +462,15 @@ export const globalHexdumpTool: ToolDefinition = {
         `${node} in ${ns}: ${result.length} characters, ${result.wide ? "wide" : "narrow"}` +
         `${result.vector ? ", $vector" : ""}, $Data ${result.dollarData}; ` +
         `showing ${result.returned} from offset ${result.offset}`;
-      if (result.truncated) {
-        summary += `; truncated, pass offset=${result.offset + result.returned} to continue`;
+      const structured = result.truncated ? { ...result, nextOffset: result.offset + result.returned } : result;
+      if ("nextOffset" in structured) {
+        summary += `; truncated, pass offset=${structured.nextOffset} to continue`;
       }
       const text = result.dump === "" ? summary : `${summary}\n\n${result.dump}`;
 
       return {
         content: [{ type: "text", text }],
-        structuredContent: result,
+        structuredContent: structured,
       };
     } catch (error: unknown) {
       if (error instanceof IrisApiError) {

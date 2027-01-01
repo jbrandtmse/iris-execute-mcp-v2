@@ -90,7 +90,7 @@ describe("iris_global_hexdump handler (Story 46.1)", () => {
     expect(url.searchParams.get("maxLength")).toBe("4096");
   });
 
-  it("passes the route's result through as structuredContent unchanged, and names the window and the offset to continue from when truncated", async () => {
+  it("passes the route's result through as structuredContent, adds nextOffset to a cut dump, and names the offset to continue from", async () => {
     const full = capture("narrow-300");
     const result = {
       dump: full.dump.split("\n").slice(0, 2).join("\n"),
@@ -107,13 +107,30 @@ describe("iris_global_hexdump handler (Story 46.1)", () => {
 
     const response = await globalHexdumpTool.handler({ global: "G", subscripts: '"narrow-300"', maxLength: 32 }, ctx);
 
-    expect(response.structuredContent).toEqual(result);
-    expect(Object.keys(response.structuredContent as object)).toEqual(Object.keys(result));
+    expect(response.structuredContent).toEqual({ ...result, nextOffset: 32 });
+    expect(Object.keys(response.structuredContent as object)).toEqual([...Object.keys(result), "nextOffset"]);
     expect(response.isError).toBeUndefined();
     expect(response.content).toHaveLength(1);
     expect(response.content[0]?.text).toBe(
       `^G("narrow-300") in USER: 300 characters, narrow, $Data 1; showing 32 from offset 0; truncated, pass offset=32 to continue\n\n${result.dump}`,
     );
+  });
+
+  it("nextOffset of a later window is its offset plus what it returned, and a dump that reaches the end has no nextOffset", async () => {
+    const lines = capture("narrow-300").dump.split("\n");
+    const base = { defined: true, dollarData: 1, length: 300, wide: false, vector: false };
+    const cut = { ...base, dump: lines.slice(2, 4).join("\n"), offset: 32, returned: 32, truncated: true };
+    mockHttp.get.mockResolvedValue(envelope(cut));
+
+    const second = await globalHexdumpTool.handler({ global: "G", offset: 32, maxLength: 32 }, ctx);
+
+    expect(second.structuredContent).toEqual({ ...cut, nextOffset: 64 });
+    expect(second.content[0]?.text.split("\n")[0]).toContain("; truncated, pass offset=64 to continue");
+
+    mockHttp.get.mockResolvedValue(envelope({ ...base, dump: lines.slice(18).join("\n"), offset: 288, returned: 12, truncated: false }));
+    const last = await globalHexdumpTool.handler({ global: "G", offset: 288 }, ctx);
+
+    expect(last.structuredContent).not.toHaveProperty("nextOffset");
   });
 
   it("says wide in the summary, and omits the truncation clause when the window reaches the end", async () => {
@@ -148,6 +165,7 @@ describe("iris_global_hexdump handler (Story 46.1)", () => {
 
     expect(response.isError).toBeUndefined();
     expect(response.structuredContent).toEqual(result);
+    expect(response.structuredContent).not.toHaveProperty("nextOffset");
     expect(response.content[0]?.text).toBe("^Absent in USER: 0 characters, narrow, $Data 0; showing 0 from offset 0");
   });
 
@@ -191,6 +209,8 @@ describe("iris_global_hexdump declarations (Story 46.1)", () => {
     expect(text).toContain("maximum 4096");
     expect(text).toContain("enabled by default");
     expect(text).toContain("dataPolicy: block");
+    expect(text).toContain("the response says truncated and gives nextOffset, the 'offset' to pass to continue. ");
+    expect(text.endsWith("Explicitly disabling iris_global_get also turns this tool off, unless this tool's own governance key is set.")).toBe(true);
     expect(text).not.toMatch(/\/api\/|\/global\/dump/);
   });
 

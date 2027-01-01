@@ -661,7 +661,7 @@ const OBJCODE_SPEC: NewToolSpec = {
   story: "46.2",
   tool: "iris_routine_objcode",
   title: "Object Code",
-  inputs: ["name", "namespace", "offset", "maxBytes", "method", "server"],
+  inputs: ["name", "namespace", "offset", "maxLength", "method", "server"],
   required: ["name"],
   earlierInserts: 1,
 };

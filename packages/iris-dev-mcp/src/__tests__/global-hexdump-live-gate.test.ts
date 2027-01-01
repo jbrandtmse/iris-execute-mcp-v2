@@ -82,6 +82,7 @@ interface DumpResult {
   offset: number;
   returned: number;
   truncated: boolean;
+  nextOffset?: number;
 }
 
 const CAPTURES: Capture[] = (
@@ -244,17 +245,17 @@ describe("iris_global_hexdump against the deployed route equals the ZZDUMP captu
     }, 60000);
   }
 
-  it("narrow-300 with maxLength 32 is the first two capture lines and says to continue; offset 32 is lines 3 and 4", async (testCtx) => {
+  it("narrow-300 with maxLength 32 is the first two capture lines and says to continue; its nextOffset gives lines 3 and 4", async (testCtx) => {
     if (skipReason) return testCtx.skip();
     const full = capture("narrow-300").dump;
 
     const first = await dump(ctx, { subscripts: subscript("narrow-300"), namespace: NS1, maxLength: 32 });
-    const second = await dump(ctx, { subscripts: subscript("narrow-300"), namespace: NS1, offset: 32, maxLength: 32 });
+    const second = await dump(ctx, { subscripts: subscript("narrow-300"), namespace: NS1, offset: first.nextOffset, maxLength: 32 });
 
     expect(first.dump).toBe(lines(full, 1, 2));
-    expect(first).toMatchObject({ length: 300, offset: 0, returned: 32, truncated: true });
+    expect(first).toMatchObject({ length: 300, offset: 0, returned: 32, truncated: true, nextOffset: 32 });
     expect(second.dump).toBe(lines(full, 3, 4));
-    expect(second).toMatchObject({ length: 300, offset: 32, returned: 32, truncated: true });
+    expect(second).toMatchObject({ length: 300, offset: 32, returned: 32, truncated: true, nextOffset: 64 });
   }, 60000);
 
   it("long-65539 with offset 65520 crosses the 0x10000 label and equals the captured lines (FFF0 and 10000)", async (testCtx) => {

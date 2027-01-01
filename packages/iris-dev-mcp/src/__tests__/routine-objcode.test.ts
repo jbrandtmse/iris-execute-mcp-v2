@@ -78,7 +78,7 @@ interface Structured {
   classDefined: boolean;
   reason?: string;
   offset: number;
-  maxBytes: number;
+  maxLength: number;
   routines: Array<{
     routine: string;
     database: { system: string; directory: string };
@@ -94,6 +94,7 @@ interface Structured {
     offset: number;
     returned: number;
     truncated: boolean;
+    nextOffset?: number;
     dump: string;
   }>;
 }
@@ -153,7 +154,7 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
       found: true,
       classDefined: true,
       offset: 0,
-      maxBytes: 1024,
+      maxLength: 1024,
     });
     expect(out.inference).toContain("2026.2 Build 221U");
     expect(out.inference).toContain("inferred");
@@ -193,23 +194,23 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
     );
   });
 
-  it("windows the payload: maxBytes 32 then offset 32 give labels 0000/0010 then 0020/0030, and the continuation offset", async () => {
+  it("windows the payload: maxLength 32 then offset 32 give labels 0000/0010 then 0020/0030, and the continuation offset", async () => {
     const captured = fixture("user-pair").routines[1] as CapturedRoutine;
     mockHttp.get.mockResolvedValue(envelope(routeResult("user-pair", { routines: [captured], resolvedAs: "routine" })));
     const payload = payloadOf(captured);
 
-    const first = await routineObjcodeTool.handler({ name: captured.routine, maxBytes: 32 }, ctx);
-    const second = await routineObjcodeTool.handler({ name: captured.routine, offset: 32, maxBytes: 32 }, ctx);
+    const first = await routineObjcodeTool.handler({ name: captured.routine, maxLength: 32 }, ctx);
+    const second = await routineObjcodeTool.handler({ name: captured.routine, offset: 32, maxLength: 32 }, ctx);
 
     const one = (first.structuredContent as unknown as Structured).routines[0] as Structured["routines"][number];
     const two = (second.structuredContent as unknown as Structured).routines[0] as Structured["routines"][number];
-    expect(one).toMatchObject({ offset: 0, returned: 32, truncated: true });
-    expect(two).toMatchObject({ offset: 32, returned: 32, truncated: true });
+    expect(one).toMatchObject({ offset: 0, returned: 32, truncated: true, nextOffset: 32 });
+    expect(two).toMatchObject({ offset: 32, returned: 32, truncated: true, nextOffset: 64 });
     expect(one.dump.split("\n").map((line) => line.slice(0, 4))).toEqual(["0000", "0010"]);
     expect(two.dump.split("\n").map((line) => line.slice(0, 4))).toEqual(["0020", "0030"]);
     expect(one.dump).toBe(formatHexDump(payload.subarray(0, 32), 0));
     expect(two.dump).toBe(formatHexDump(payload.subarray(32, 64), 32));
-    expect((first.structuredContent as unknown as Structured).maxBytes).toBe(32);
+    expect((first.structuredContent as unknown as Structured).maxLength).toBe(32);
     expect(first.content[0]?.text.split("\n")[0]).toMatch(/showing 32 bytes from offset 0; truncated, pass offset=32 to continue$/);
     expect(second.content[0]?.text.split("\n")[0]).toMatch(/showing 32 bytes from offset 32; truncated, pass offset=64 to continue$/);
   });
@@ -223,9 +224,10 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
 
     const routine = (response.structuredContent as unknown as Structured).routines[0] as Structured["routines"][number];
     expect(routine).toMatchObject({ returned: 0, dump: "", truncated: false, decoded: true });
+    expect(routine).not.toHaveProperty("nextOffset");
     expect(response.content[0]?.text).toBe(
       `ZZ46ObjFixture.Sample.1: stored 259 bytes, 1 segment, decompressed ${length} bytes, compiled ${routine.header?.compiledAt}; showing 0 bytes from offset ${length + 100}\n\n` +
-        "Strings of ZZ46ObjFixture.Sample.1 (inferred from IRIS 2026.2 Build 221U): 0 of 7 strings",
+        "Strings of ZZ46ObjFixture.Sample.1 (inferred from IRIS 2026.2 Build 221U): 0 of 7 strings (7 skipped by offset)",
     );
   });
 
@@ -234,15 +236,16 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
     const length = payloadOf(captured).length;
     mockHttp.get.mockResolvedValue(envelope(routeResult("user-pair", { routines: [captured], resolvedAs: "routine" })));
 
-    const response = await routineObjcodeTool.handler({ name: captured.routine, offset: length - 16, maxBytes: 16 }, ctx);
+    const response = await routineObjcodeTool.handler({ name: captured.routine, offset: length - 16, maxLength: 16 }, ctx);
 
     expect((response.structuredContent as unknown as Structured).routines[0]).toMatchObject({ returned: 16, truncated: false });
+    expect((response.structuredContent as unknown as Structured).routines[0]).not.toHaveProperty("nextOffset");
   });
 
   it("a class returns every code routine, both decoded, separated by a blank line", async () => {
     mockHttp.get.mockResolvedValue(envelope(routeResult("mvbasic")));
 
-    const response = await routineObjcodeTool.handler({ name: "ZZ46ObjFixture.Mv", maxBytes: 16 }, ctx);
+    const response = await routineObjcodeTool.handler({ name: "ZZ46ObjFixture.Mv", maxLength: 16 }, ctx);
     const out = response.structuredContent as unknown as Structured;
 
     expect(out).toMatchObject({ resolvedAs: "class", found: true, classDefined: true });
@@ -284,7 +287,7 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
   it("returns the subnodes as hex, with text only for printable values", async () => {
     mockHttp.get.mockResolvedValue(envelope(routeResult("routine")));
 
-    const response = await routineObjcodeTool.handler({ name: "ZZ46ObjFixtureRtn", maxBytes: 16 }, ctx);
+    const response = await routineObjcodeTool.handler({ name: "ZZ46ObjFixtureRtn", maxLength: 16 }, ctx);
 
     const subnodes = ((response.structuredContent as unknown as Structured).routines[0] as Structured["routines"][number]).subnodes;
     expect(subnodes.map((sub) => sub.name)).toEqual(["INT", "MAC"]);
@@ -300,7 +303,7 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
     const derived = { ...captured, subnodes: [{ name: "hash", length: 20, base64: twenty.toString("base64") }] };
     mockHttp.get.mockResolvedValue(envelope(routeResult("routine", { routines: [derived] })));
     const hashed = await (async () => {
-      const r = await routineObjcodeTool.handler({ name: "ZZ46ObjFixtureRtn", maxBytes: 16 }, ctx);
+      const r = await routineObjcodeTool.handler({ name: "ZZ46ObjFixtureRtn", maxLength: 16 }, ctx);
       return ((r.structuredContent as unknown as Structured).routines[0] as Structured["routines"][number]).subnodes[0];
     })();
     expect(hashed?.name).toBe("hash");
@@ -328,7 +331,7 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
       classDefined: false,
       reason,
       offset: 0,
-      maxBytes: 1024,
+      maxLength: 1024,
       routines: [],
     });
   });
@@ -351,11 +354,11 @@ describe("iris_routine_objcode handler (Story 46.2)", () => {
     const damaged = { ...captured, storedBase64: stored.toString("base64") };
     mockHttp.get.mockResolvedValue(envelope(routeResult("user-pair", { routines: [damaged], resolvedAs: "routine" })));
 
-    const response = await routineObjcodeTool.handler({ name: captured.routine, maxBytes: 64 }, ctx);
+    const response = await routineObjcodeTool.handler({ name: captured.routine, maxLength: 64 }, ctx);
 
     const routine = (response.structuredContent as unknown as Structured).routines[0] as Structured["routines"][number];
     expect(response.isError).toBeUndefined();
-    expect(routine).toMatchObject({ decoded: false, dumpOf: "stored", storedLength: 259, returned: 64, truncated: true });
+    expect(routine).toMatchObject({ decoded: false, dumpOf: "stored", storedLength: 259, returned: 64, truncated: true, nextOffset: 64 });
     expect(routine.reason).toMatch(/bytes 10-13 are 0B090001/);
     expect(routine.header).toBeUndefined();
     expect(routine.segments).toBeUndefined();
@@ -440,8 +443,11 @@ describe("the structure parts of the response (Story 46.3, AC 46.3.5)", () => {
 
     const asked = await inspect("user-pair", { method: "Add" }, [cut, one]);
     expect(asked.text).toContain("ZZ46ObjFixture.Sample.0 was not decoded: ");
-    // With one method the undecoded routine keeps its stored bytes, its only content.
-    expect(asked.entries.map((entry) => [entry.routine, entry.dumpOf])).toEqual([["ZZ46ObjFixture.Sample.0", "stored"]]);
+    // With one method and an unread table every code routine stays, each with its bytes.
+    expect(asked.entries.map((entry) => [entry.routine, entry.dumpOf])).toEqual([
+      ["ZZ46ObjFixture.Sample.0", "stored"],
+      ["ZZ46ObjFixture.Sample.1", "decompressed"],
+    ]);
   });
 
   it("a string with a control character or an unpaired surrogate is shown as at most 40 bytes of hex, and says it is cut", async () => {
@@ -540,7 +546,10 @@ describe("the structure parts: cut, hex and the answers for a method that cannot
     ]);
 
     const table = pairWith(0, (payload) => (payload[16] = 0));
-    expect(await windows({ method: "Greet" }, table.routines)).toEqual([[zero.routine, "decompressed", formatHexDump(table.payload, 0)]]);
+    expect(await windows({ method: "Greet" }, table.routines)).toEqual([
+      [zero.routine, "decompressed", formatHexDump(table.payload, 0)],
+      [one.routine, "decompressed", formatHexDump(payloadOf(one), 0)],
+    ]);
 
     // The code's last byte is not B8, so there are no blocks; the row is still read.
     const code = payloadOf(one);
@@ -553,7 +562,7 @@ describe("the structure parts: cut, hex and the answers for a method that cannot
 
     // Greet's block starts with an unknown flag byte, so only its row is unread: its bytes are in the window.
     const row = pairWith(1, (payload) => (payload[63] = 1));
-    expect(await windows({ method: "Greet", offset: 62, maxBytes: 6 }, row.routines)).toEqual([
+    expect(await windows({ method: "Greet", offset: 62, maxLength: 6 }, row.routines)).toEqual([
       [zero.routine, undefined, undefined],
       [one.routine, "decompressed", formatHexDump(row.payload.subarray(62, 68), 62)],
     ]);
@@ -667,7 +676,28 @@ describe("the structure parts: cut, hex and the answers for a method that cannot
       methodFound: false,
       methodReason: "the method table was not decoded: bytes 16-18 are not the descriptor marker C39706",
     });
-    expect(out.routines.map((entry) => entry.routine)).toEqual([zero.routine]);
+    expect(out.routines.map((entry) => entry.routine)).toEqual([zero.routine, one.routine]);
+  });
+
+  it("method on a name X.1 to X.15 read as a routine: the reason says how to ask for the class, if it is one of its routines", async () => {
+    const reasonFor = async (name: string, extra: Record<string, unknown> = {}): Promise<string | undefined> =>
+      (await inspect("routine", { name, method: "Add" }, extra)).methodReason;
+
+    for (const [name, cls] of [
+      ["ZZ46.X.1", "ZZ46.X"],
+      ["ZZ46.X.15", "ZZ46.X"],
+    ] as const) {
+      expect(await reasonFor(name)).toBe(
+        `'${name}' is a routine: only a class has a method table; if it is a code routine of the class '${cls}', ask for '${cls}'`,
+      );
+    }
+    for (const name of ["ZZ46.X.16", "ZZ46.X.01"]) {
+      expect(await reasonFor(name)).toBe(`'${name}' is a routine: only a class has a method table`);
+    }
+    // A class of that whole name: the `.cls` hint.
+    expect(await reasonFor("ZZ46.X.1", { classDefined: true })).toBe(
+      "'ZZ46.X.1' is a routine: only a class has a method table; for the class of that name, pass 'ZZ46.X.1.cls'",
+    );
   });
 
   it("method on a name with no object code: methodFound false with that reason", async () => {
@@ -717,7 +747,7 @@ describe("iris_routine_objcode declarations (Story 46.2)", () => {
       "the strings of its string table and a hex dump of each method's block",
       "'method' (exact, case-sensitive) limits the output to one method",
       "64 method-table rows, 64 strings per code routine of at most 80 characters each (40 bytes when shown as hex)",
-      "min(maxBytes, 1024) bytes of block dumps per code routine (all of maxBytes with 'method')",
+      "min(maxLength, 1024) bytes of block dumps per code routine (all of maxLength with 'method')",
       "gives nextOffset",
       "so follow one list at a time (method-table rows are paged by the place of their entry in '.0', not by the code offset they show)",
       "a method table, string list or set of blocks that cannot be read says decoded false with its reason, beside the payload dump",
@@ -735,16 +765,16 @@ describe("iris_routine_objcode declarations (Story 46.2)", () => {
     expect(routineObjcodeTool.inputSchema.shape.namespace).toBe(globalNamespaceField);
   });
 
-  it("refuses maxBytes 5000 and 0, offset -1 and 1.5, a fractional maxBytes, an empty name and a 261-character name, and accepts the bounds", () => {
+  it("refuses maxLength 5000 and 0, offset -1 and 1.5, a fractional maxLength, an empty name and a 261-character name, and accepts the bounds", () => {
     const schema = routineObjcodeTool.inputSchema;
 
-    for (const bad of [{ maxBytes: 5000 }, { maxBytes: 0 }, { maxBytes: 1.5 }, { offset: -1 }, { offset: 1.5 }, { name: "" }, { name: "A".repeat(261) }]) {
+    for (const bad of [{ maxLength: 5000 }, { maxLength: 0 }, { maxLength: 1.5 }, { offset: -1 }, { offset: 1.5 }, { name: "" }, { name: "A".repeat(261) }]) {
       expect(schema.safeParse({ name: "ZZ46ObjFixtureRtn", ...bad }).success, JSON.stringify(bad)).toBe(false);
     }
     expect(schema.safeParse({ name: "ZZ46ObjFixtureRtn", method: "" }).success).toBe(false);
     expect(schema.safeParse({ name: "ZZ46ObjFixtureRtn", method: "M".repeat(221) }).success).toBe(false);
     expect(schema.safeParse({ name: "ZZ46ObjFixtureRtn", method: "M".repeat(220) }).success).toBe(true);
-    for (const good of [{}, { maxBytes: 1 }, { maxBytes: 4096 }, { offset: 0 }, { offset: 65536, maxBytes: 32 }, { name: "A".repeat(260) }]) {
+    for (const good of [{}, { maxLength: 1 }, { maxLength: 4096 }, { offset: 0 }, { offset: 65536, maxLength: 32 }, { name: "A".repeat(260) }]) {
       expect(schema.safeParse({ name: "ZZ46ObjFixtureRtn", ...good }).success, JSON.stringify(good)).toBe(true);
     }
     expect(schema.safeParse({}).success, "name is required").toBe(false);
@@ -758,8 +788,8 @@ describe("iris_routine_objcode declarations (Story 46.2)", () => {
     await Promise.all([server.server.connect(serverTransport), client.connect(clientTransport)]);
     try {
       for (const [bad, parameter] of [
-        [{ maxBytes: 5000 }, "maxBytes"],
-        [{ maxBytes: 0 }, "maxBytes"],
+        [{ maxLength: 5000 }, "maxLength"],
+        [{ maxLength: 0 }, "maxLength"],
         [{ offset: -1 }, "offset"],
         [{ offset: 1.5 }, "offset"],
       ] as const) {

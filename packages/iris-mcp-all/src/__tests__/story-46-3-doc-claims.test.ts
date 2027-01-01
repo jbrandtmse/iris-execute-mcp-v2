@@ -33,7 +33,7 @@ function detailsBlock(): string {
 describe("Story 46.3: the dev README documents the structure parts at the point of use", () => {
   it("lists the method input in the tool table", () => {
     const row = devReadme.split("\n").find((line) => line.startsWith(`| \`${KEY}\``));
-    expect(row).toContain("`offset?`, `maxBytes?`, `method?`");
+    expect(row).toContain("`offset?`, `maxLength?`, `method?`");
   });
 
   it("states the input, the parts, what verified means, the limits, paging, what is not listed and the default state", () => {
